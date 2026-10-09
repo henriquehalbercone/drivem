@@ -1,24 +1,40 @@
-import { drizzle } from "drizzle-orm/node-postgres";
+import { drizzle as drizzlePg, type NodePgDatabase } from "drizzle-orm/node-postgres";
+import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import { Pool } from "pg";
+import { PGlite } from "@electric-sql/pglite";
+import path from "path";
 
 const databaseUrl = process.env.DATABASE_URL;
 
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL is required");
-}
-
 const globalForDb = globalThis as typeof globalThis & {
-  __arenaNextJsPostgresqlPool?: Pool;
+  __mecoraPool?: Pool;
+  __mecoraPglite?: PGlite;
+  __mecoraDb?: NodePgDatabase;
 };
 
-export const pool =
-  globalForDb.__arenaNextJsPostgresqlPool ??
-  new Pool({
-    connectionString: databaseUrl,
-  });
+function getDbInstance(): NodePgDatabase {
+  if (databaseUrl) {
+    const pool =
+      globalForDb.__mecoraPool ??
+      new Pool({
+        connectionString: databaseUrl,
+      });
+    if (process.env.NODE_ENV !== "production") {
+      globalForDb.__mecoraPool = pool;
+    }
+    return drizzlePg(pool);
+  }
 
-if (process.env.NODE_ENV !== "production") {
-  globalForDb.__arenaNextJsPostgresqlPool = pool;
+  // Fallback para PostgreSQL embutido (PGlite) com persistência local em disco
+  const dbPath = path.resolve(process.cwd(), ".mecora_data");
+  const pglite =
+    globalForDb.__mecoraPglite ??
+    new PGlite(dbPath);
+
+  if (process.env.NODE_ENV !== "production") {
+    globalForDb.__mecoraPglite = pglite;
+  }
+  return drizzlePglite(pglite) as unknown as NodePgDatabase;
 }
 
-export const db = drizzle(pool);
+export const db = (globalForDb.__mecoraDb ??= getDbInstance());

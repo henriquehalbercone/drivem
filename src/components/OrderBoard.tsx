@@ -42,9 +42,11 @@ export function OrderBoard({
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
-  useEffect(() => {
+  const [prevOrders, setPrevOrders] = useState(orders);
+  if (prevOrders !== orders) {
+    setPrevOrders(orders);
     setItems(orders);
-  }, [orders]);
+  }
 
   function move(id: number, status: OsStatus) {
     const current = items.find((i) => i.id === id);

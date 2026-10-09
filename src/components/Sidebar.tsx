@@ -32,9 +32,11 @@ export function Sidebar({ counts }: { counts: Counts }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  useEffect(() => {
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
     setOpen(false);
-  }, [pathname]);
+  }
 
   const groups: { label: string; items: NavItem[] }[] = [
     {
