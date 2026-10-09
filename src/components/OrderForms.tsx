@@ -22,6 +22,8 @@ export function OrderDetailsForm({
     mechanicId: number | null;
     promisedAt: string;
     mileageIn: number;
+    fuelLevel?: string;
+    checklist?: string;
   };
 }) {
   const [pending, startTransition] = useTransition();
@@ -32,6 +34,26 @@ export function OrderDetailsForm({
     mechanicId: initial.mechanicId ?? ("" as number | ""),
     promisedAt: initial.promisedAt,
     mileageIn: String(initial.mileageIn || ""),
+    fuelLevel: initial.fuelLevel || "1/2",
+  });
+
+  const parsedInitialChecklist = (() => {
+    try {
+      return initial.checklist ? JSON.parse(initial.checklist) : {};
+    } catch {
+      return {};
+    }
+  })();
+
+  const [checklist, setChecklist] = useState<Record<string, boolean>>({
+    estepe: parsedInitialChecklist.estepe ?? true,
+    macaco: parsedInitialChecklist.macaco ?? true,
+    chaveRoda: parsedInitialChecklist.chaveRoda ?? true,
+    documento: parsedInitialChecklist.documento ?? true,
+    pertencesPessoais: parsedInitialChecklist.pertencesPessoais ?? false,
+    riscosAmassados: parsedInitialChecklist.riscosAmassados ?? false,
+    arCondicionadoOk: parsedInitialChecklist.arCondicionadoOk ?? true,
+    luzesOk: parsedInitialChecklist.luzesOk ?? true,
   });
 
   function save() {
@@ -43,6 +65,8 @@ export function OrderDetailsForm({
         mechanicId: f.mechanicId ? Number(f.mechanicId) : null,
         promisedAt: f.promisedAt,
         mileageIn: Number(f.mileageIn) || 0,
+        fuelLevel: f.fuelLevel,
+        checklist: JSON.stringify(checklist),
       });
       if (res.ok) setSaved(true);
     });
@@ -106,6 +130,68 @@ export function OrderDetailsForm({
           }}
         />
       </Field>
+      <div className="rounded-xl border border-line bg-stone-50/60 p-3.5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-ink">Checklist de entrada & Combustível</p>
+          <span className="text-[11px] text-muted">Combustível: <b className="text-ink">{f.fuelLevel}</b></span>
+        </div>
+        <div className="grid grid-cols-5 gap-1.5">
+          {["Reserva", "1/4", "1/2", "3/4", "Cheio"].map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              disabled={readOnly}
+              onClick={() => {
+                setSaved(false);
+                setF({ ...f, fuelLevel: lvl });
+              }}
+              className={`rounded-md border py-1 text-[11px] font-medium transition-all ${
+                f.fuelLevel === lvl
+                  ? "border-brand-500 bg-brand-50 text-brand-700 font-semibold"
+                  : "border-line bg-white text-muted hover:border-stone-300"
+              }`}
+            >
+              {lvl}
+            </button>
+          ))}
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs pt-1">
+          {[
+            { key: "estepe", label: "Estepe" },
+            { key: "macaco", label: "Macaco" },
+            { key: "chaveRoda", label: "Chave de roda" },
+            { key: "documento", label: "Doc. no veículo" },
+            { key: "arCondicionadoOk", label: "Ar gelando" },
+            { key: "luzesOk", label: "Faróis/Lanternas" },
+            { key: "riscosAmassados", label: "Avarias/Riscos" },
+            { key: "pertencesPessoais", label: "Pertences deixados" },
+          ].map((item) => (
+            <label
+              key={item.key}
+              className={`flex items-center gap-1.5 rounded-lg border p-2 select-none ${
+                readOnly ? "cursor-default" : "cursor-pointer"
+              } ${
+                checklist[item.key]
+                  ? "border-emerald-200 bg-emerald-50/70 text-emerald-900 font-medium"
+                  : "border-line bg-white text-muted opacity-75"
+              }`}
+            >
+              <input
+                type="checkbox"
+                disabled={readOnly}
+                checked={!!checklist[item.key]}
+                onChange={(e) => {
+                  setSaved(false);
+                  setChecklist((prev) => ({ ...prev, [item.key]: e.target.checked }));
+                }}
+                className="rounded border-stone-300 text-brand-600 focus:ring-brand-500 size-3.5"
+              />
+              <span className="truncate">{item.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
       <Field label="Observações internas">
         <textarea
           className="input min-h-16 resize-y"

@@ -108,6 +108,7 @@ export function VehicleModalButton({ customerId, vehicle }: { customerId: number
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [lookupLoading, setLookupLoading] = useState(false);
   const [f, setF] = useState({
     plate: vehicle?.plate ?? "",
     brand: vehicle?.brand ?? "",
@@ -118,6 +119,30 @@ export function VehicleModalButton({ customerId, vehicle }: { customerId: number
   });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF((p) => ({ ...p, [k]: e.target.value }));
+
+  async function handlePlateBlur() {
+    const clean = f.plate.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (clean.length < 7 || f.brand || f.model) return;
+    setLookupLoading(true);
+    try {
+      const res = await fetch(`/api/plate-lookup?plate=${clean}`);
+      const data = await res.json();
+      if (data.found) {
+        setF((prev) => ({
+          ...prev,
+          plate: data.plate || prev.plate,
+          brand: data.brand || prev.brand,
+          model: data.model || prev.model,
+          year: data.year ? String(data.year) : prev.year,
+          color: data.color || prev.color,
+        }));
+      }
+    } catch {
+      // silencioso
+    } finally {
+      setLookupLoading(false);
+    }
+  }
 
   function save() {
     setError(null);
@@ -167,8 +192,16 @@ export function VehicleModalButton({ customerId, vehicle }: { customerId: number
         }
       >
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Placa *">
-            <input className="input uppercase" maxLength={8} placeholder="ABC1D23" value={f.plate} onChange={set("plate")} autoFocus />
+          <Field label={lookupLoading ? "Placa (buscando dados...)" : "Placa *"}>
+            <input
+              className="input uppercase font-semibold tracking-wider"
+              maxLength={8}
+              placeholder="ABC1D23"
+              value={f.plate}
+              onChange={set("plate")}
+              onBlur={handlePlateBlur}
+              autoFocus
+            />
           </Field>
           <Field label="Ano">
             <input className="input" inputMode="numeric" maxLength={4} value={f.year} onChange={set("year")} />

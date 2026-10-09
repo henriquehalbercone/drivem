@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, MessageCircle, PiggyBank, Receipt, TrendingUp, Wallet } from "lucide-react";
+import { CheckCircle2, MessageCircle, PiggyBank, Receipt, TrendingUp, UserCheck, Wallet } from "lucide-react";
 import { getFinance } from "@/lib/queries";
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/lib/domain";
 import {
@@ -162,6 +162,42 @@ export default async function FinancePage() {
                     </tr>
                   );
                 })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card title="Produtividade e comissões dos mecânicos" description="Calculado sobre o faturamento de OS entregues no mês atual" bodyClassName="p-0" className="mb-5 overflow-hidden">
+        {f.commissions.length === 0 ? (
+          <EmptyState title="Nenhum mecânico ativo cadastrado" />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="tbl">
+              <thead>
+                <tr>
+                  <th>Mecânico</th>
+                  <th>Especialidade</th>
+                  <th className="text-center">Taxa de comissão</th>
+                  <th className="text-center">OS entregues</th>
+                  <th className="text-right">Volume produzido</th>
+                  <th className="text-right">Comissão a pagar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {f.commissions.map((m) => (
+                  <tr key={m.id} className="row-hover">
+                    <td className="font-semibold text-ink flex items-center gap-2">
+                      <UserCheck className="size-4 text-brand-600" />
+                      {m.name}
+                    </td>
+                    <td className="text-muted">{m.specialty || "Geral"}</td>
+                    <td className="text-center font-medium">{m.rate}%</td>
+                    <td className="text-center tabular-nums">{m.orderCount}</td>
+                    <td className="text-right tabular-nums text-muted">{money(m.volume)}</td>
+                    <td className="text-right font-bold tabular-nums text-emerald-700">{money(m.commission)}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

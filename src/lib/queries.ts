@@ -227,6 +227,8 @@ export async function getWorkOrder(id: number) {
       diagnosis: workOrders.diagnosis,
       notes: workOrders.notes,
       mileageIn: workOrders.mileageIn,
+      fuelLevel: workOrders.fuelLevel,
+      checklist: workOrders.checklist,
       discount: workOrders.discount,
       openedAt: workOrders.openedAt,
       promisedAt: workOrders.promisedAt,
@@ -407,7 +409,7 @@ export async function getFormOptions() {
       })
       .from(vehicles)
       .orderBy(asc(vehicles.id)),
-    db.select({ id: mechanics.id, name: mechanics.name, specialty: mechanics.specialty }).from(mechanics).where(eq(mechanics.active, true)).orderBy(asc(mechanics.name)),
+    db.select({ id: mechanics.id, name: mechanics.name, specialty: mechanics.specialty, commissionRate: mechanics.commissionRate }).from(mechanics).where(eq(mechanics.active, true)).orderBy(asc(mechanics.name)),
     db
       .select({
         id: catalogItems.id,
@@ -520,7 +522,7 @@ function monthBuckets(rows: { amount: number; paidAt: Date }[]) {
 
 export async function getFinance() {
   const start = monthStartUTC(5);
-  const [payRows, receivables, recent, deliveredRows] = await Promise.all([
+  const [payRows, receivables, recent, deliveredRows, activeMechanics] = await Promise.all([
     db.select({ amount: payments.amount, method: payments.method, paidAt: payments.paidAt }).from(payments).where(gte(payments.paidAt, start)),
     db
       .select({ ...osListSelect, cost: osCost })
@@ -549,9 +551,10 @@ export async function getFinance() {
       .orderBy(desc(payments.paidAt), desc(payments.id))
       .limit(12),
     db
-      .select({ id: workOrders.id, deliveredAt: workOrders.deliveredAt, discount: workOrders.discount, subtotal: osSubtotal, cost: osCost })
+      .select({ id: workOrders.id, mechanicId: workOrders.mechanicId, deliveredAt: workOrders.deliveredAt, discount: workOrders.discount, subtotal: osSubtotal, cost: osCost })
       .from(workOrders)
       .where(and(eq(workOrders.status, "entregue"), gte(workOrders.deliveredAt, monthStartUTC(1)))),
+    db.select({ id: mechanics.id, name: mechanics.name, specialty: mechanics.specialty, commissionRate: mechanics.commissionRate }).from(mechanics).where(eq(mechanics.active, true)),
   ]);
 
   const buckets = monthBuckets(payRows);
@@ -576,6 +579,21 @@ export async function getFinance() {
     return { ...r, total, balance: total - r.paid };
   });
 
+  const commissions = activeMechanics.map((m) => {
+    const mechOrders = deliveredThisMonth.filter((d) => d.mechanicId === m.id);
+    const mechVolume = mechOrders.reduce((s, d) => s + (d.subtotal - d.discount), 0);
+    const commissionTotal = Math.round(mechVolume * (m.commissionRate / 100));
+    return {
+      id: m.id,
+      name: m.name,
+      specialty: m.specialty,
+      rate: m.commissionRate,
+      orderCount: mechOrders.length,
+      volume: mechVolume,
+      commission: commissionTotal,
+    };
+  });
+
   return {
     buckets,
     received: cur.total,
@@ -585,6 +603,7 @@ export async function getFinance() {
     receivables: recv,
     recent,
     methodTotals,
+    commissions,
     avgTicket: deliveredThisMonth.length ? Math.round(revenueOs / deliveredThisMonth.length) : 0,
     deliveredCount: deliveredThisMonth.length,
     margin: revenueOs - costOs,

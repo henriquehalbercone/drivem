@@ -45,6 +45,8 @@ export async function createWorkOrder(input: {
   discount: number;
   promisedAt: string;
   mileageIn: number;
+  fuelLevel?: string;
+  checklist?: string;
   items: ItemInput[];
 }): Promise<ActionResult<{ id: number }>> {
   const customerId = toInt(input.customerId);
@@ -75,6 +77,8 @@ export async function createWorkOrder(input: {
         complaint: String(input.complaint ?? "").trim().slice(0, 1000),
         notes: String(input.notes ?? "").trim().slice(0, 2000),
         mileageIn,
+        fuelLevel: String(input.fuelLevel ?? "").trim(),
+        checklist: String(input.checklist ?? "").trim(),
         discount,
         openedAt: now,
         promisedAt: fromDateInput(input.promisedAt),
@@ -191,17 +195,23 @@ export async function updateOrderDetails(
     mechanicId: number | null;
     promisedAt: string;
     mileageIn: number;
+    fuelLevel?: string;
+    checklist?: string;
   },
 ): Promise<ActionResult> {
+  const updateData: Record<string, any> = {
+    diagnosis: String(input.diagnosis ?? "").trim().slice(0, 3000),
+    notes: String(input.notes ?? "").trim().slice(0, 3000),
+    mechanicId: input.mechanicId ? toInt(input.mechanicId) : null,
+    promisedAt: fromDateInput(input.promisedAt),
+    mileageIn: Math.max(0, toInt(input.mileageIn)),
+  };
+  if (input.fuelLevel !== undefined) updateData.fuelLevel = String(input.fuelLevel).trim();
+  if (input.checklist !== undefined) updateData.checklist = String(input.checklist).trim();
+
   await db
     .update(workOrders)
-    .set({
-      diagnosis: String(input.diagnosis ?? "").trim().slice(0, 3000),
-      notes: String(input.notes ?? "").trim().slice(0, 3000),
-      mechanicId: input.mechanicId ? toInt(input.mechanicId) : null,
-      promisedAt: fromDateInput(input.promisedAt),
-      mileageIn: Math.max(0, toInt(input.mileageIn)),
-    })
+    .set(updateData)
     .where(eq(workOrders.id, id));
   refreshAll();
   return { ok: true };

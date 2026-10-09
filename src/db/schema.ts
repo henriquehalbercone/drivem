@@ -50,6 +50,7 @@ export const mechanics = pgTable("mechanics", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
   specialty: text("specialty").notNull().default(""),
+  commissionRate: integer("commission_rate").notNull().default(10), // percentagem (ex: 10 = 10%)
   active: boolean("active").notNull().default(true),
 });
 
@@ -129,6 +130,8 @@ export const workOrders = pgTable(
     diagnosis: text("diagnosis").notNull().default(""),
     notes: text("notes").notNull().default(""),
     mileageIn: integer("mileage_in").notNull().default(0),
+    fuelLevel: text("fuel_level").notNull().default(""), // ex: 'vazio', '1/4', '1/2', '3/4', 'cheio'
+    checklist: text("checklist").notNull().default(""), // JSON string dos itens verificados e avarias
     discount: integer("discount").notNull().default(0),
     stockDeducted: boolean("stock_deducted").notNull().default(false),
     openedAt: timestamp("opened_at").notNull().defaultNow(),

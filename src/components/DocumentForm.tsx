@@ -85,6 +85,17 @@ export function DocumentForm({
     const v = initialCustomer?.vehicles.find((x) => x.id === defaults.vehicleId);
     return v ? String(v.mileage) : "";
   });
+  const [fuelLevel, setFuelLevel] = useState("1/2");
+  const [checklist, setChecklist] = useState<Record<string, boolean>>({
+    estepe: true,
+    macaco: true,
+    chaveRoda: true,
+    documento: true,
+    pertencesPessoais: false,
+    riscosAmassados: false,
+    arCondicionadoOk: true,
+    luzesOk: true,
+  });
 
   const [quickOpen, setQuickOpen] = useState(false);
 
@@ -183,6 +194,8 @@ export function DocumentForm({
           discount: discountCents,
           promisedAt,
           mileageIn: Number(mileage) || 0,
+          fuelLevel,
+          checklist: JSON.stringify(checklist),
           items,
         });
         if (!res.ok) return setError(res.error);
@@ -254,6 +267,71 @@ export function DocumentForm({
             </Field>
           </div>
         </Card>
+
+        {mode === "os" && (
+          <Card
+            title="Checklist de entrada do veículo"
+            description="Inspeção e conferência de itens no ato do recebimento para garantia e segurança."
+          >
+            <div className="space-y-4">
+              <Field label="Nível de combustível">
+                <div className="grid grid-cols-5 gap-2">
+                  {["Reserva", "1/4", "1/2", "3/4", "Cheio"].map((lvl) => (
+                    <button
+                      key={lvl}
+                      type="button"
+                      onClick={() => setFuelLevel(lvl)}
+                      className={cn(
+                        "rounded-lg border py-2 text-xs font-semibold transition-all",
+                        fuelLevel === lvl
+                          ? "border-brand-500 bg-brand-50 text-brand-700 ring-2 ring-brand-500/20"
+                          : "border-line bg-white text-muted hover:border-stone-300",
+                      )}
+                    >
+                      {lvl}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+
+              <div className="border-t border-line/70 pt-3">
+                <p className="mb-2.5 text-xs font-medium text-ink">Itens conferidos na chegada:</p>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs">
+                  {[
+                    { key: "estepe", label: "Estepe" },
+                    { key: "macaco", label: "Macaco" },
+                    { key: "chaveRoda", label: "Chave de roda" },
+                    { key: "documento", label: "Doc. no veículo" },
+                    { key: "arCondicionadoOk", label: "Ar gelando" },
+                    { key: "luzesOk", label: "Faróis/Lanternas" },
+                    { key: "riscosAmassados", label: "Avarias/Riscos" },
+                    { key: "pertencesPessoais", label: "Pertences deixados" },
+                  ].map((item) => (
+                    <label
+                      key={item.key}
+                      className={cn(
+                        "flex items-center gap-2 rounded-lg border p-2.5 cursor-pointer select-none transition-colors",
+                        checklist[item.key]
+                          ? "border-emerald-200 bg-emerald-50/50 text-emerald-900 font-medium"
+                          : "border-line bg-white text-muted",
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={!!checklist[item.key]}
+                        onChange={(e) =>
+                          setChecklist((prev) => ({ ...prev, [item.key]: e.target.checked }))
+                        }
+                        className="rounded border-stone-300 text-brand-600 focus:ring-brand-500 size-4"
+                      />
+                      <span>{item.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </Card>
+        )}
 
         <Card
           title="Serviços e peças"
@@ -502,9 +580,33 @@ function QuickCustomerModal({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [lookupLoading, setLookupLoading] = useState(false);
   const [f, setF] = useState({ name: "", phone: "", plate: "", brand: "", model: "", year: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF((p) => ({ ...p, [k]: e.target.value }));
+
+  async function handlePlateBlur() {
+    const clean = f.plate.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (clean.length < 7 || f.brand || f.model) return;
+    setLookupLoading(true);
+    try {
+      const res = await fetch(`/api/plate-lookup?plate=${clean}`);
+      const data = await res.json();
+      if (data.found) {
+        setF((prev) => ({
+          ...prev,
+          plate: data.plate || prev.plate,
+          brand: data.brand || prev.brand,
+          model: data.model || prev.model,
+          year: data.year ? String(data.year) : prev.year,
+        }));
+      }
+    } catch {
+      // silencioso
+    } finally {
+      setLookupLoading(false);
+    }
+  }
 
   function save() {
     setError(null);
@@ -548,8 +650,15 @@ function QuickCustomerModal({
         <Field label="Telefone / WhatsApp" className="sm:col-span-2">
           <input className="input" placeholder="(11) 90000-0000" value={f.phone} onChange={set("phone")} />
         </Field>
-        <Field label="Placa *">
-          <input className="input uppercase" maxLength={8} placeholder="ABC1D23" value={f.plate} onChange={set("plate")} />
+        <Field label={lookupLoading ? "Placa (buscando dados...)" : "Placa *"}>
+          <input
+            className="input uppercase font-semibold tracking-wider"
+            maxLength={8}
+            placeholder="ABC1D23"
+            value={f.plate}
+            onChange={set("plate")}
+            onBlur={handlePlateBlur}
+          />
         </Field>
         <Field label="Ano">
           <input className="input" inputMode="numeric" maxLength={4} placeholder="2020" value={f.year} onChange={set("year")} />

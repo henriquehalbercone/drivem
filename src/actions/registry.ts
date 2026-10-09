@@ -2,7 +2,7 @@
 
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { catalogItems, customers, followups, vehicles } from "@/db/schema";
+import { catalogItems, customers, followups, mechanics, vehicles } from "@/db/schema";
 import { ITEM_TYPES, type ItemType } from "@/lib/domain";
 import { addDays, normalizePlate } from "@/lib/format";
 import { fail, refreshAll, toInt, type ActionResult } from "@/lib/server-utils";
@@ -190,6 +190,31 @@ export async function adjustStock(id: number, delta: number): Promise<ActionResu
     .where(and(eq(catalogItems.id, id), eq(catalogItems.type, "peca")));
   refreshAll();
   return { ok: true };
+}
+
+/* ------------------------------- Mecânicos -------------------------------- */
+
+export async function saveMechanic(
+  id: number | null,
+  input: { name: string; specialty: string; commissionRate: number; active?: boolean },
+): Promise<ActionResult<{ id: number }>> {
+  const name = String(input.name ?? "").trim().slice(0, 100);
+  if (name.length < 2) return fail("Informe o nome do mecânico.");
+  const specialty = String(input.specialty ?? "").trim().slice(0, 100);
+  const commissionRate = Math.min(100, Math.max(0, toInt(input.commissionRate, 10)));
+  const active = input.active ?? true;
+
+  if (id) {
+    await db.update(mechanics).set({ name, specialty, commissionRate, active }).where(eq(mechanics.id, id));
+    refreshAll();
+    return { ok: true, id };
+  }
+  const [m] = await db
+    .insert(mechanics)
+    .values({ name, specialty, commissionRate, active })
+    .returning({ id: mechanics.id });
+  refreshAll();
+  return { ok: true, id: m.id };
 }
 
 /* ----------------------------- Pós-atendimento ---------------------------- */

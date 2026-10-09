@@ -140,6 +140,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 mechanicId: os.mechanicId,
                 promisedAt: toDateInput(os.promisedAt),
                 mileageIn: os.mileageIn,
+                fuelLevel: os.fuelLevel,
+                checklist: os.checklist,
               }}
             />
           </Card>
@@ -277,6 +279,24 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               <ArrowUpRight className="ml-auto size-4 text-stone-400" />
             </Link>
           )}
+
+          {/* Termo e Assinatura exclusivo para impressão / via do cliente */}
+          <div className="hidden border-t-2 border-dashed border-stone-300 pt-8 mt-10 print:block">
+            <p className="text-xs text-stone-600 mb-8 leading-relaxed">
+              Declaro que recebi o veículo acima especificado com os serviços concluídos a contento e os itens/peças conferidos.
+              Garantia legal de 90 dias conforme Código de Defesa do Consumidor (CDC) para serviços executados e peças novas aplicadas.
+            </p>
+            <div className="grid grid-cols-2 gap-12 text-center text-xs text-stone-700">
+              <div>
+                <div className="border-b border-stone-800 pb-1 mb-1 font-semibold">{os.customerName}</div>
+                <p>Assinatura do Cliente</p>
+              </div>
+              <div>
+                <div className="border-b border-stone-800 pb-1 mb-1 font-semibold">Mecora · Gestão Automotiva</div>
+                <p>Responsável Técnico / Oficina</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

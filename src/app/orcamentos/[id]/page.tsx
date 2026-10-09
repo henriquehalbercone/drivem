@@ -191,13 +191,30 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
                   </div>
                 </li>
               ))}
-              {quote.status === "recusado" && (
+          {quote.status === "recusado" && (
                 <li className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-200">
                   O cliente recusou este orçamento.
                 </li>
               )}
             </ol>
           </Card>
+
+          {/* Termo e Assinatura exclusivo para impressão */}
+          <div className="hidden border-t-2 border-dashed border-stone-300 pt-8 mt-10 print:block">
+            <p className="text-xs text-stone-600 mb-8 leading-relaxed">
+              Orçamento preliminar válido pelo prazo informado acima. Havendo necessidade de serviços ou peças adicionais decorrentes da desmontagem, será solicitada nova autorização prévia.
+            </p>
+            <div className="grid grid-cols-2 gap-12 text-center text-xs text-stone-700">
+              <div>
+                <div className="border-b border-stone-800 pb-1 mb-1 font-semibold">{quote.customerName}</div>
+                <p>Aprovação do Cliente</p>
+              </div>
+              <div>
+                <div className="border-b border-stone-800 pb-1 mb-1 font-semibold">Mecora · Gestão Automotiva</div>
+                <p>Orçamentista / Consultor Técnico</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
