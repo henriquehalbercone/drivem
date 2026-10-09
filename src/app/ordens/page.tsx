@@ -66,7 +66,7 @@ export default async function OrdersPage({
             : "Histórico completo de ordens de serviço."
         }
         actions={
-          <Link href="/ordens/nova" className="btn btn-primary">
+          <Link href="/ordens/nova" className="btn btn-primary hidden sm:inline-flex">
             <Plus className="size-4" />
             Nova OS
           </Link>

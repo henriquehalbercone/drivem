@@ -57,9 +57,9 @@ export default async function DashboardPage() {
   const titleMonth = currentMonthName.charAt(0).toUpperCase() + currentMonthName.slice(1) + `, ${currentYear}`;
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="space-y-5 sm:space-y-6 animate-fade-up">
       {/* LINHA SUPERIOR: Cards de Resumo Rápido ("New Courses" no modelo Eduplex) + Card "Go Premium / Oficina Pro" */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         {/* Card 1: Orçamentos em Aberto */}
         <Link
           href="/orcamentos"
@@ -201,10 +201,10 @@ export default async function DashboardPage() {
                 {d.active.slice(0, 4).map((o) => {
                   const late = o.status !== "pronto" && !!o.promisedAt && dayDiff(o.promisedAt) < 0;
                   return (
-                    <div key={o.id} className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 hover:bg-stone-50/60 transition-colors">
-                      <div className="flex items-center gap-3.5 min-w-0">
+                    <div key={o.id} className="p-3.5 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 hover:bg-stone-50/60 transition-colors">
+                      <div className="flex items-center gap-3 min-w-0">
                         {/* Ícone estilizado com caixinha colorida */}
-                        <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-stone-100 text-stone-700 font-mono font-bold text-xs ring-1 ring-black/5">
+                        <div className="grid size-10 sm:size-12 shrink-0 place-items-center rounded-2xl bg-stone-100 text-stone-700 font-mono font-bold text-xs ring-1 ring-black/5">
                           {orderNumber(o.id).replace("#", "")}
                         </div>
                         <div className="min-w-0">
@@ -218,16 +218,16 @@ export default async function DashboardPage() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-4 sm:gap-6 ml-auto">
-                        <div className="text-right">
-                          <p className="text-xs font-semibold text-muted">Previsão</p>
+                      <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6 pt-2 sm:pt-0 border-t border-line/40 sm:border-none">
+                        <div className="text-left sm:text-right">
+                          <p className="text-[11px] sm:text-xs font-semibold text-muted">Previsão</p>
                           <p className={cn("text-xs font-bold", late ? "text-rose-600" : "text-ink")}>
                             {o.promisedAt ? fmtDateShort(o.promisedAt) : "Sem data"}
                           </p>
                         </div>
 
-                        <div className="text-right min-w-20">
-                          <p className="text-xs font-semibold text-muted">Total</p>
+                        <div className="text-left sm:text-right min-w-16">
+                          <p className="text-[11px] sm:text-xs font-semibold text-muted">Total</p>
                           <p className="text-sm font-extrabold text-ink tabular-nums">{money(o.total)}</p>
                         </div>
 
@@ -235,7 +235,7 @@ export default async function DashboardPage() {
 
                         <Link
                           href={`/ordens/${o.id}`}
-                          className="grid size-8 place-items-center rounded-xl bg-stone-100 hover:bg-[#cbf348] hover:text-[#14151b] transition-all text-stone-600"
+                          className="grid size-8 place-items-center rounded-xl bg-stone-100 hover:bg-[#cbf348] hover:text-[#14151b] transition-all text-stone-600 shrink-0"
                         >
                           <ChevronRight className="size-4" />
                         </Link>
