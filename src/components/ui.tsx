@@ -1,0 +1,298 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
+import {
+  OS_STATUS_META,
+  QUOTE_STATUS_META,
+  TONE_CLASSES,
+  TONE_DOT,
+  type OsStatus,
+  type QuoteStatus,
+  type Tone,
+} from "@/lib/domain";
+import { initials } from "@/lib/format";
+
+export function cn(...parts: (string | false | null | undefined)[]) {
+  return parts.filter(Boolean).join(" ");
+}
+
+export function LogoMark({ size = 32 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden>
+      <rect width="32" height="32" rx="9" fill="#f96a10" />
+      <path
+        d="M8 23V11.5l8 6.5 8-6.5V23"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="16" cy="8.5" r="1.9" fill="#fff" />
+    </svg>
+  );
+}
+
+export function Badge({
+  tone = "slate",
+  dot,
+  children,
+  className,
+}: {
+  tone?: Tone;
+  dot?: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset",
+        TONE_CLASSES[tone],
+        className,
+      )}
+    >
+      {dot && <span className={cn("size-1.5 rounded-full", TONE_DOT[tone])} />}
+      {children}
+    </span>
+  );
+}
+
+export function QuoteBadge({ status, expired }: { status: QuoteStatus; expired?: boolean }) {
+  if (expired && status === "enviado") {
+    return (
+      <Badge tone="amber" dot>
+        Expirado
+      </Badge>
+    );
+  }
+  const m = QUOTE_STATUS_META[status];
+  return (
+    <Badge tone={m.tone} dot>
+      {m.label}
+    </Badge>
+  );
+}
+
+export function OsBadge({ status }: { status: OsStatus }) {
+  const m = OS_STATUS_META[status];
+  return (
+    <Badge tone={m.tone} dot>
+      {m.label}
+    </Badge>
+  );
+}
+
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+  back,
+  badge,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+  back?: { href: string; label: string };
+  badge?: ReactNode;
+}) {
+  return (
+    <div className="mb-6 print:mb-4">
+      {back && (
+        <Link
+          href={back.href}
+          className="mb-2 inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-ink print:hidden"
+        >
+          <ArrowLeft className="size-4" />
+          {back.label}
+        </Link>
+      )}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[1.7rem]">{title}</h1>
+            {badge}
+          </div>
+          {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
+      </div>
+    </div>
+  );
+}
+
+export function Card({
+  title,
+  description,
+  action,
+  children,
+  className,
+  bodyClassName,
+}: {
+  title?: ReactNode;
+  description?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  bodyClassName?: string;
+}) {
+  return (
+    <section className={cn("card", className)}>
+      {(title || action) && (
+        <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-3.5">
+          <div>
+            {title && <h2 className="text-[15px] font-semibold text-ink">{title}</h2>}
+            {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
+          </div>
+          {action}
+        </header>
+      )}
+      <div className={cn("p-5", bodyClassName)}>{children}</div>
+    </section>
+  );
+}
+
+export function Stat({
+  label,
+  value,
+  hint,
+  icon,
+  tone = "slate",
+  href,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: ReactNode;
+  icon?: ReactNode;
+  tone?: Tone;
+  href?: string;
+}) {
+  const body = (
+    <div className="card h-full p-5 transition-shadow hover:shadow-md">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[13px] font-medium text-muted">{label}</p>
+        {icon && (
+          <span className={cn("grid size-8 place-items-center rounded-lg ring-1 ring-inset", TONE_CLASSES[tone])}>
+            {icon}
+          </span>
+        )}
+      </div>
+      <p className="mt-3 text-[1.65rem] font-semibold leading-none tracking-tight text-ink tabular-nums">{value}</p>
+      {hint && <div className="mt-2.5 text-xs text-muted">{hint}</div>}
+    </div>
+  );
+  return href ? (
+    <Link href={href} className="block h-full">
+      {body}
+    </Link>
+  ) : (
+    body
+  );
+}
+
+export function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon?: ReactNode;
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center px-6 py-12 text-center">
+      {icon && <div className="mb-3 grid size-12 place-items-center rounded-2xl bg-stone-100 text-stone-500">{icon}</div>}
+      <p className="text-sm font-semibold text-ink">{title}</p>
+      {description && <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>}
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+/** Placa no padrão Mercosul. */
+export function Plate({ plate, size = "md" }: { plate: string; size?: "sm" | "md" | "lg" }) {
+  const p = plate.toUpperCase();
+  const text = p.length > 3 ? `${p.slice(0, 3)}${p.slice(3)}` : p;
+  const sizes = {
+    sm: { wrap: "rounded-[5px]", top: "px-1.5 py-px text-[5.5px]", txt: "px-1.5 py-0.5 text-[11px]" },
+    md: { wrap: "rounded-md", top: "px-2 py-[2px] text-[6.5px]", txt: "px-2 py-[3px] text-[13px]" },
+    lg: { wrap: "rounded-lg", top: "px-3 py-[3px] text-[8px]", txt: "px-3 py-1 text-[18px]" },
+  }[size];
+  return (
+    <span
+      className={cn(
+        "inline-flex flex-col overflow-hidden border border-slate-300 bg-white text-center font-mono leading-none shadow-sm",
+        sizes.wrap,
+      )}
+    >
+      <span className={cn("bg-[#1d4ba5] font-bold tracking-[0.25em] text-white", sizes.top)}>BRASIL</span>
+      <span className={cn("font-bold tracking-[0.14em] text-slate-900", sizes.txt)}>{text}</span>
+    </span>
+  );
+}
+
+const AVATAR_TONES = [
+  "bg-orange-100 text-orange-700",
+  "bg-sky-100 text-sky-700",
+  "bg-emerald-100 text-emerald-700",
+  "bg-violet-100 text-violet-700",
+  "bg-rose-100 text-rose-700",
+  "bg-amber-100 text-amber-800",
+];
+
+export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
+  const idx = [...name].reduce((s, c) => s + c.charCodeAt(0), 0) % AVATAR_TONES.length;
+  const sz = { sm: "size-7 text-[10px]", md: "size-9 text-xs", lg: "size-12 text-base" }[size];
+  return (
+    <span className={cn("grid shrink-0 place-items-center rounded-full font-semibold", sz, AVATAR_TONES[idx])}>
+      {initials(name)}
+    </span>
+  );
+}
+
+export function ProgressBar({
+  value,
+  tone = "emerald",
+  className,
+}: {
+  value: number;
+  tone?: "emerald" | "brand" | "amber" | "rose";
+  className?: string;
+}) {
+  const colors = {
+    emerald: "bg-emerald-500",
+    brand: "bg-brand-500",
+    amber: "bg-amber-500",
+    rose: "bg-rose-500",
+  };
+  return (
+    <div className={cn("h-2 w-full overflow-hidden rounded-full bg-stone-100", className)}>
+      <div
+        className={cn("h-full rounded-full transition-all", colors[tone])}
+        style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
+      />
+    </div>
+  );
+}
+
+export function Field({
+  label,
+  children,
+  hint,
+  className,
+}: {
+  label: string;
+  children: ReactNode;
+  hint?: string;
+  className?: string;
+}) {
+  return (
+    <label className={cn("block", className)}>
+      <span className="label">{label}</span>
+      {children}
+      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
+    </label>
+  );
+}
