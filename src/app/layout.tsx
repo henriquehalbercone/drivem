@@ -28,11 +28,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     <html lang="pt-BR">
-      <body className="bg-canvas font-sans text-ink antialiased">
+      <body className="bg-canvas font-sans text-ink antialiased selection:bg-lime-primary selection:text-ink">
         <Sidebar counts={counts} />
-        <div className="lg:pl-64 print:pl-0">
+        <div className="lg:pl-72 print:pl-0 min-h-screen flex flex-col">
           <Topbar />
-          <main className="mx-auto max-w-[1360px] px-4 pb-16 pt-6 sm:px-6 lg:px-8">{children}</main>
+          <main className="flex-1 mx-auto w-full max-w-[1440px] px-4 pb-16 pt-2 sm:px-6 lg:px-8">
+            {children}
+          </main>
         </div>
       </body>
     </html>

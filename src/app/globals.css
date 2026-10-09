@@ -1,112 +1,156 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-canvas: #f5f4f0;
-  --color-line: #e7e4dd;
-  --color-ink: #16181d;
-  --color-muted: #6a6e78;
+  /* Fundo sutil do app inspirado no dashboard moderno */
+  --color-canvas: #f4f5fa;
+  --color-canvas-subtle: #f8f9fd;
+  --color-line: #ebebf2;
+  --color-line-strong: #dedee8;
+  --color-ink: #14151b;
+  --color-ink-muted: #6f7282;
+  --color-muted: #828698;
 
-  --color-graphite-950: #0d0f13;
-  --color-graphite-900: #14171c;
-  --color-graphite-800: #1c2027;
-  --color-graphite-700: #2a2f38;
-  --color-graphite-600: #3b414c;
-  --color-graphite-500: #545b68;
+  /* Sidebar dark neo/clean */
+  --color-sidebar-bg: #14151b;
+  --color-sidebar-card: #1d1e26;
+  --color-sidebar-border: #262732;
+  --color-sidebar-hover: #21222c;
 
-  --color-brand-50: #fff5ed;
-  --color-brand-100: #ffe8d4;
-  --color-brand-200: #ffcfa8;
-  --color-brand-300: #ffae70;
-  --color-brand-400: #ff8838;
-  --color-brand-500: #f96a10;
-  --color-brand-600: #e04f06;
-  --color-brand-700: #b93a08;
+  /* Cor de destaque principal: Verde Lima Neon / Lime Glow */
+  --color-lime-primary: #cbf348;
+  --color-lime-hover: #bded34;
+  --color-lime-dark: #a8db1c;
+  --color-lime-bg: #f4fbe3;
+  --color-lime-text: #172404;
+
+  /* Paleta base de grafite */
+  --color-graphite-950: #0a0b0e;
+  --color-graphite-900: #14151b;
+  --color-graphite-850: #181922;
+  --color-graphite-800: #1f212c;
+  --color-graphite-700: #2c2e3d;
+  --color-graphite-600: #414457;
+  --color-graphite-500: #62657d;
+
+  /* Cores de acento da marca */
+  --color-brand-50: #f4fbe3;
+  --color-brand-100: #e8f9b9;
+  --color-brand-200: #d8f685;
+  --color-brand-300: #cbf348;
+  --color-brand-400: #bded34;
+  --color-brand-500: #a2d718;
+  --color-brand-600: #84b30e;
+  --color-brand-700: #64890c;
 }
 
 html {
   scroll-behavior: smooth;
+  background-color: var(--color-canvas);
 }
 
 body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
   font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: var(--color-brand-200);
+  background: var(--color-lime-primary);
+  color: #14151b;
 }
 
 @layer components {
+  /* Cards brancos super limpos estilo Bento Grid */
   .card {
-    @apply rounded-2xl border border-line bg-white shadow-[0_1px_2px_rgba(20,23,28,0.04)];
+    @apply rounded-3xl border border-line bg-white shadow-[0_2px_12px_rgba(20,21,27,0.03)] transition-all;
+  }
+
+  .card-hover {
+    @apply transition-all hover:border-line-strong hover:shadow-[0_8px_24px_rgba(20,21,27,0.06)];
   }
 
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-2xl px-4 py-2.5 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime-primary disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98];
   }
+
+  /* Botão de destaque verde-lima com texto escuro (como o "Get Access" e ativo da sidebar) */
   .btn-primary {
-    @apply bg-brand-500 text-white shadow-sm hover:bg-brand-600;
+    @apply bg-lime-primary text-lime-text shadow-sm hover:bg-lime-hover hover:shadow;
   }
+
+  /* Botão escuro */
   .btn-dark {
-    @apply bg-graphite-900 text-white hover:bg-graphite-700;
+    @apply bg-graphite-900 text-white hover:bg-graphite-800 shadow-sm;
   }
+
   .btn-secondary {
-    @apply border border-line bg-white text-ink hover:bg-stone-50;
+    @apply border border-line bg-white text-ink hover:bg-stone-50/80 hover:border-stone-300;
   }
+
   .btn-ghost {
-    @apply text-muted hover:bg-stone-100 hover:text-ink;
+    @apply text-muted hover:bg-black/5 hover:text-ink;
   }
+
   .btn-danger {
-    @apply border border-rose-200 bg-white text-rose-600 hover:bg-rose-50;
+    @apply border border-rose-200 bg-rose-50/50 text-rose-600 hover:bg-rose-100/60;
   }
+
   .btn-success {
     @apply bg-emerald-600 text-white hover:bg-emerald-700;
   }
+
   .btn-sm {
-    @apply px-2.5 py-1.5 text-xs;
+    @apply rounded-xl px-3 py-1.5 text-xs;
   }
 
-  .input {
-    @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-stone-400 focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200 disabled:bg-stone-50 disabled:text-muted;
+  .btn-pill {
+    @apply rounded-full px-5 py-2;
   }
+
+  /* Inputs arredondados estilo clean */
+  .input {
+    @apply w-full rounded-2xl border border-line bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-stone-400 focus:border-graphite-800 focus:outline-none focus:ring-2 focus:ring-lime-primary/30 disabled:bg-stone-50 disabled:text-muted transition-all;
+  }
+
   .label {
-    @apply mb-1.5 block text-xs font-medium text-muted;
+    @apply mb-1.5 block text-xs font-semibold text-muted;
   }
 
   .tbl {
     @apply w-full text-sm;
   }
   .tbl thead th {
-    @apply whitespace-nowrap border-b border-line bg-stone-50/70 px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted;
+    @apply whitespace-nowrap border-b border-line bg-stone-50/70 px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-muted;
   }
   .tbl tbody td {
-    @apply border-b border-line/70 px-4 py-3 align-middle;
+    @apply border-b border-line/70 px-4 py-3.5 align-middle;
   }
   .tbl tbody tr:last-child td {
     @apply border-b-0;
   }
   .tbl tbody tr.row-hover:hover {
-    @apply bg-stone-50/80;
+    @apply bg-stone-50/60;
   }
 }
 
 /* Quadro Kanban: rolagem horizontal discreta */
 .scroll-thin::-webkit-scrollbar {
-  height: 8px;
-  width: 8px;
+  height: 6px;
+  width: 6px;
 }
 .scroll-thin::-webkit-scrollbar-thumb {
-  background: #d6d2c8;
+  background: #d4d6e0;
   border-radius: 999px;
 }
 
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -114,7 +158,7 @@ body {
   }
 }
 .animate-fade-up {
-  animation: fade-up 0.35s ease-out both;
+  animation: fade-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes pop {
@@ -137,5 +181,6 @@ body {
   }
   .card {
     box-shadow: none !important;
+    border-radius: 0.5rem !important;
   }
 }

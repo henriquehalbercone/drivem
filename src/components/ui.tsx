@@ -16,19 +16,18 @@ export function cn(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
 }
 
+/* Novo LogoMark Mecora inspirado no visual moderno com toque arredondado */
 export function LogoMark({ size = 32 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden>
-      <rect width="32" height="32" rx="9" fill="#f96a10" />
+    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden className="shrink-0">
+      <rect width="32" height="32" rx="10" fill="#cbf348" />
+      <circle cx="16" cy="16" r="7" fill="#14151b" />
       <path
-        d="M8 23V11.5l8 6.5 8-6.5V23"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="3"
+        d="M12 16a4 4 0 0 1 8 0"
+        stroke="#cbf348"
+        strokeWidth="2.5"
         strokeLinecap="round"
-        strokeLinejoin="round"
       />
-      <circle cx="16" cy="8.5" r="1.9" fill="#fff" />
     </svg>
   );
 }
@@ -47,7 +46,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset",
         TONE_CLASSES[tone],
         className,
       )}
@@ -101,7 +100,7 @@ export function PageHeader({
       {back && (
         <Link
           href={back.href}
-          className="mb-2 inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-ink print:hidden"
+          className="mb-2.5 inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-ink print:hidden"
         >
           <ArrowLeft className="size-4" />
           {back.label}
@@ -110,10 +109,10 @@ export function PageHeader({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[1.7rem]">{title}</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[1.8rem]">{title}</h1>
             {badge}
           </div>
-          {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+          {subtitle && <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
       </div>
@@ -139,15 +138,15 @@ export function Card({
   return (
     <section className={cn("card", className)}>
       {(title || action) && (
-        <header className="flex items-start justify-between gap-3 border-b border-line px-5 py-3.5">
+        <header className="flex items-start justify-between gap-3 border-b border-line/80 px-6 py-4">
           <div>
-            {title && <h2 className="text-[15px] font-semibold text-ink">{title}</h2>}
-            {description && <p className="mt-0.5 text-xs text-muted">{description}</p>}
+            {title && <h2 className="text-[15px] font-bold tracking-tight text-ink">{title}</h2>}
+            {description && <p className="mt-0.5 text-xs text-ink-muted">{description}</p>}
           </div>
           {action}
         </header>
       )}
-      <div className={cn("p-5", bodyClassName)}>{children}</div>
+      <div className={cn("p-6", bodyClassName)}>{children}</div>
     </section>
   );
 }
@@ -168,17 +167,17 @@ export function Stat({
   href?: string;
 }) {
   const body = (
-    <div className="card h-full p-5 transition-shadow hover:shadow-md">
+    <div className="card h-full p-6 transition-all hover:border-line-strong hover:shadow-[0_8px_24px_rgba(20,21,27,0.05)]">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[13px] font-medium text-muted">{label}</p>
+        <p className="text-xs font-semibold text-muted uppercase tracking-wider">{label}</p>
         {icon && (
-          <span className={cn("grid size-8 place-items-center rounded-lg ring-1 ring-inset", TONE_CLASSES[tone])}>
+          <span className={cn("grid size-9 place-items-center rounded-2xl ring-1 ring-inset", TONE_CLASSES[tone])}>
             {icon}
           </span>
         )}
       </div>
-      <p className="mt-3 text-[1.65rem] font-semibold leading-none tracking-tight text-ink tabular-nums">{value}</p>
-      {hint && <div className="mt-2.5 text-xs text-muted">{hint}</div>}
+      <p className="mt-4 text-[1.8rem] font-bold leading-none tracking-tight text-ink tabular-nums">{value}</p>
+      {hint && <div className="mt-3 text-xs text-ink-muted">{hint}</div>}
     </div>
   );
   return href ? (
@@ -216,9 +215,9 @@ export function Plate({ plate, size = "md" }: { plate: string; size?: "sm" | "md
   const p = plate.toUpperCase();
   const text = p.length > 3 ? `${p.slice(0, 3)}${p.slice(3)}` : p;
   const sizes = {
-    sm: { wrap: "rounded-[5px]", top: "px-1.5 py-px text-[5.5px]", txt: "px-1.5 py-0.5 text-[11px]" },
-    md: { wrap: "rounded-md", top: "px-2 py-[2px] text-[6.5px]", txt: "px-2 py-[3px] text-[13px]" },
-    lg: { wrap: "rounded-lg", top: "px-3 py-[3px] text-[8px]", txt: "px-3 py-1 text-[18px]" },
+    sm: { wrap: "rounded-[6px]", top: "px-1.5 py-px text-[5.5px]", txt: "px-1.5 py-0.5 text-[11px]" },
+    md: { wrap: "rounded-lg", top: "px-2 py-[2px] text-[6.5px]", txt: "px-2 py-[3px] text-[13px]" },
+    lg: { wrap: "rounded-xl", top: "px-3 py-[3px] text-[8px]", txt: "px-3 py-1 text-[18px]" },
   }[size];
   return (
     <span
@@ -234,19 +233,19 @@ export function Plate({ plate, size = "md" }: { plate: string; size?: "sm" | "md
 }
 
 const AVATAR_TONES = [
-  "bg-orange-100 text-orange-700",
-  "bg-sky-100 text-sky-700",
-  "bg-emerald-100 text-emerald-700",
-  "bg-violet-100 text-violet-700",
-  "bg-rose-100 text-rose-700",
   "bg-amber-100 text-amber-800",
+  "bg-sky-100 text-sky-800",
+  "bg-emerald-100 text-emerald-800",
+  "bg-violet-100 text-violet-800",
+  "bg-rose-100 text-rose-800",
+  "bg-lime-bg text-lime-text",
 ];
 
 export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
   const idx = [...name].reduce((s, c) => s + c.charCodeAt(0), 0) % AVATAR_TONES.length;
-  const sz = { sm: "size-7 text-[10px]", md: "size-9 text-xs", lg: "size-12 text-base" }[size];
+  const sz = { sm: "size-8 text-[11px]", md: "size-10 text-xs", lg: "size-12 text-sm" }[size];
   return (
-    <span className={cn("grid shrink-0 place-items-center rounded-full font-semibold", sz, AVATAR_TONES[idx])}>
+    <span className={cn("grid shrink-0 place-items-center rounded-2xl font-bold tracking-tight shadow-xs", sz, AVATAR_TONES[idx])}>
       {initials(name)}
     </span>
   );
@@ -263,14 +262,14 @@ export function ProgressBar({
 }) {
   const colors = {
     emerald: "bg-emerald-500",
-    brand: "bg-brand-500",
+    brand: "bg-lime-primary",
     amber: "bg-amber-500",
     rose: "bg-rose-500",
   };
   return (
-    <div className={cn("h-2 w-full overflow-hidden rounded-full bg-stone-100", className)}>
+    <div className={cn("h-2.5 w-full overflow-hidden rounded-full bg-stone-100", className)}>
       <div
-        className={cn("h-full rounded-full transition-all", colors[tone])}
+        className={cn("h-full rounded-full transition-all duration-500", colors[tone])}
         style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
       />
     </div>

@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
+  ArrowUpRight,
+  Calendar,
   FileText,
   HeartHandshake,
   LayoutDashboard,
   Menu,
+  MessageCircle,
   Package,
+  Settings,
   Users,
   Wallet,
   Wrench,
@@ -25,7 +29,6 @@ type NavItem = {
   icon: LucideIcon;
   badge?: number;
   alert?: boolean;
-  step?: number;
 };
 
 export function Sidebar({ counts }: { counts: Counts }) {
@@ -38,98 +41,93 @@ export function Sidebar({ counts }: { counts: Counts }) {
     setOpen(false);
   }
 
-  const groups: { label: string; items: NavItem[] }[] = [
-    {
-      label: "Visão geral",
-      items: [{ href: "/", label: "Dashboard", icon: LayoutDashboard }],
-    },
-    {
-      label: "Jornada do cliente",
-      items: [
-        { href: "/orcamentos", label: "Orçamentos", icon: FileText, badge: counts.quotes, step: 1 },
-        { href: "/ordens", label: "Ordens de serviço", icon: Wrench, badge: counts.orders, step: 2 },
-        { href: "/financeiro", label: "Financeiro", icon: Wallet, step: 3 },
-        { href: "/pos-atendimento", label: "Pós-atendimento", icon: HeartHandshake, badge: counts.followups, alert: true, step: 4 },
-      ],
-    },
-    {
-      label: "Cadastros",
-      items: [
-        { href: "/clientes", label: "Clientes e veículos", icon: Users },
-        { href: "/estoque", label: "Estoque e serviços", icon: Package },
-      ],
-    },
+  const navItems: NavItem[] = [
+    { href: "/", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/ordens", label: "Ordens de Serviço", icon: Wrench, badge: counts.orders },
+    { href: "/orcamentos", label: "Orçamentos", icon: FileText, badge: counts.quotes },
+    { href: "/clientes", label: "Clientes & Frotas", icon: Users },
+    { href: "/estoque", label: "Estoque & Peças", icon: Package },
+    { href: "/financeiro", label: "Financeiro", icon: Wallet },
+    { href: "/pos-atendimento", label: "Pós-atendimento", icon: HeartHandshake, badge: counts.followups, alert: true },
   ];
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 
-  const nav = (
-    <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-      {groups.map((g) => (
-        <div key={g.label}>
-          <p className="mb-2 px-3 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-graphite-500">
-            {g.label}
-          </p>
-          <ul className="space-y-0.5">
-            {g.items.map((item) => {
-              const active = isActive(item.href);
-              const Icon = item.icon;
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className={cn(
-                      "group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                      active
-                        ? "bg-graphite-700/80 text-white"
-                        : "text-stone-400 hover:bg-graphite-800 hover:text-stone-100",
-                    )}
-                  >
-                    {active && <span className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-brand-500" />}
-                    <Icon className={cn("size-[18px] shrink-0", active ? "text-brand-400" : "text-stone-500 group-hover:text-stone-300")} />
-                    <span className="flex-1 truncate">{item.label}</span>
-                    {item.badge ? (
-                      <span
-                        className={cn(
-                          "min-w-5 rounded-full px-1.5 py-0.5 text-center text-[10.5px] font-semibold tabular-nums",
-                          item.alert
-                            ? "bg-brand-500 text-white"
-                            : "bg-graphite-700 text-stone-300",
-                        )}
-                      >
-                        {item.badge}
-                      </span>
-                    ) : null}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </nav>
-  );
-
   const brand = (
-    <div className="flex items-center gap-3 px-6 pt-6">
-      <LogoMark size={34} />
+    <div className="flex items-center gap-3.5 px-6 pt-6 pb-2">
+      <LogoMark size={36} />
       <div className="leading-tight">
-        <p className="text-[17px] font-semibold tracking-tight text-white">Mecora</p>
-        <p className="text-[11px] text-stone-500">Gestão de oficina</p>
+        <p className="text-[19px] font-bold tracking-tight text-white">Mecora</p>
+        <p className="text-[11px] font-medium text-stone-400">Oficina & Gestão</p>
       </div>
     </div>
   );
 
-  const footer = (
-    <div className="m-3 rounded-xl border border-graphite-700 bg-graphite-800/60 p-3.5">
-      <div className="flex items-center gap-3">
-        <div className="grid size-9 place-items-center rounded-full bg-brand-500/15 text-xs font-semibold text-brand-300">
-          OC
-        </div>
-        <div className="min-w-0 leading-tight">
-          <p className="truncate text-sm font-medium text-stone-100">Oficina Central</p>
-          <p className="truncate text-xs text-stone-500">Unidade matriz</p>
+  const nav = (
+    <nav className="flex-1 space-y-1.5 overflow-y-auto px-4 py-6">
+      <ul className="space-y-1.5">
+        {navItems.map((item) => {
+          const active = isActive(item.href);
+          const Icon = item.icon;
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                className={cn(
+                  "group relative flex items-center gap-3.5 rounded-2xl px-4 py-3 text-sm font-semibold transition-all duration-200",
+                  active
+                    ? "bg-[#cbf348] text-[#14151b] shadow-md shadow-[#cbf348]/20 font-bold"
+                    : "text-stone-400 hover:bg-[#1d1e26] hover:text-white",
+                )}
+              >
+                <Icon
+                  className={cn(
+                    "size-5 shrink-0 transition-colors",
+                    active ? "text-[#14151b]" : "text-stone-400 group-hover:text-stone-200",
+                  )}
+                />
+                <span className="flex-1 truncate">{item.label}</span>
+                {item.badge ? (
+                  <span
+                    className={cn(
+                      "min-w-5 rounded-full px-2 py-0.5 text-center text-[11px] font-bold tabular-nums",
+                      active
+                        ? "bg-[#14151b] text-white"
+                        : item.alert
+                          ? "bg-rose-500 text-white"
+                          : "bg-[#262732] text-stone-300",
+                    )}
+                  >
+                    {item.badge}
+                  </span>
+                ) : null}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+
+  /* Banner promocional/mobile no estilo exato do Eduplex "Download our mobile app" com botão verde-lima */
+  const promoCard = (
+    <div className="m-4">
+      <div className="relative overflow-hidden rounded-3xl bg-[#1d1e26] border border-[#282936] p-4">
+        {/* Ilustração / Detalhe verde com botão circular com seta */}
+        <div className="flex items-start justify-between">
+          <div className="space-y-1">
+            <span className="inline-block rounded-full bg-[#cbf348]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#cbf348] uppercase tracking-wider">
+              Mecora App
+            </span>
+            <p className="text-sm font-bold text-white pt-1">Acesso Oficina Mobile</p>
+            <p className="text-xs text-stone-400 leading-snug">
+              Consulte ordens e envie no WhatsApp pelo celular
+            </p>
+          </div>
+          <div className="grid size-9 shrink-0 place-items-center rounded-full bg-[#cbf348] text-[#14151b] shadow-sm">
+            <ArrowUpRight className="size-4 stroke-[2.5]" />
+          </div>
         </div>
       </div>
     </div>
@@ -137,44 +135,45 @@ export function Sidebar({ counts }: { counts: Counts }) {
 
   return (
     <>
-      {/* Desktop */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-graphite-900 lg:flex print:hidden">
+      {/* Desktop Sidebar: esticado com cantos arredondados externos modernos */}
+      <aside className="fixed inset-y-3 left-3 z-30 hidden w-64 flex-col rounded-3xl bg-[#14151b] text-white shadow-xl lg:flex print:hidden border border-white/5">
         {brand}
         {nav}
-        {footer}
+        {promoCard}
       </aside>
 
-      {/* Mobile */}
-      <div className="sticky top-0 z-30 flex items-center justify-between bg-graphite-900 px-4 py-3 lg:hidden print:hidden">
-        <div className="flex items-center gap-2.5">
-          <LogoMark size={28} />
-          <span className="text-base font-semibold tracking-tight text-white">Mecora</span>
+      {/* Mobile Topbar */}
+      <div className="sticky top-0 z-30 flex items-center justify-between bg-[#14151b] px-4 py-3 lg:hidden print:hidden border-b border-white/10 shadow-sm">
+        <div className="flex items-center gap-3">
+          <LogoMark size={30} />
+          <span className="text-base font-bold tracking-tight text-white">Mecora</span>
         </div>
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="rounded-lg p-2 text-stone-300 hover:bg-graphite-800"
+          className="rounded-xl p-2 text-stone-300 hover:bg-[#1d1e26]"
           aria-label="Abrir menu"
         >
           <Menu className="size-6" />
         </button>
       </div>
 
+      {/* Mobile Modal Drawer */}
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden print:hidden">
-          <div className="absolute inset-0 bg-graphite-950/60" onClick={() => setOpen(false)} />
-          <aside className="animate-fade-up absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-graphite-900">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-xs" onClick={() => setOpen(false)} />
+          <aside className="animate-fade-up absolute inset-y-2 left-2 flex w-72 max-w-[85vw] flex-col rounded-3xl bg-[#14151b] text-white shadow-2xl border border-white/10">
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="absolute right-3 top-4 rounded-lg p-2 text-stone-400 hover:bg-graphite-800"
+              className="absolute right-4 top-5 rounded-xl p-2 text-stone-400 hover:bg-[#1d1e26] hover:text-white"
               aria-label="Fechar menu"
             >
               <X className="size-5" />
             </button>
             {brand}
             {nav}
-            {footer}
+            {promoCard}
           </aside>
         </div>
       )}

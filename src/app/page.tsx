@@ -2,27 +2,29 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
+  ArrowUpRight,
+  Calendar as CalendarIcon,
   CalendarClock,
+  Check,
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
-  ClipboardCheck,
+  Clock,
   FileText,
   HeartHandshake,
+  MessageCircle,
   Package,
-  Percent,
+  Plus,
   Receipt,
   Smile,
-  TrendingDown,
+  Sparkles,
   TrendingUp,
+  UserCheck,
   Wallet,
   Wrench,
 } from "lucide-react";
 import { getDashboard } from "@/lib/queries";
-import {
-  OS_STATUS_META,
-  TONE_DOT,
-  type OsStatus,
-} from "@/lib/domain";
+import { OS_STATUS_META, TONE_DOT, type OsStatus } from "@/lib/domain";
 import {
   dayDiff,
   fmtDateShort,
@@ -34,8 +36,9 @@ import {
   plural,
   relativeDay,
   quoteNumber,
+  whatsappUrl,
 } from "@/lib/format";
-import { Avatar, Card, EmptyState, OsBadge, PageHeader, Plate, Stat, cn } from "@/components/ui";
+import { Avatar, Card, EmptyState, OsBadge, Plate, cn } from "@/components/ui";
 import { RevenueChart, SegmentBar } from "@/components/charts";
 
 export const dynamic = "force-dynamic";
@@ -46,436 +49,315 @@ export default async function DashboardPage() {
   const inService = d.active.filter((o) => o.status !== "pronto").length;
   const delta = d.revenue.delta;
 
-  const attention: {
-    key: string;
-    tone: "rose" | "amber" | "sky" | "emerald";
-    icon: React.ReactNode;
-    title: string;
-    detail: string;
-    href: string;
-  }[] = [];
-
-  if (d.lateOrders.length)
-    attention.push({
-      key: "late",
-      tone: "rose",
-      icon: <AlertTriangle className="size-4" />,
-      title: `${d.lateOrders.length} ${plural(d.lateOrders.length, "OS atrasada", "OS atrasadas")}`,
-      detail: d.lateOrders
-        .slice(0, 2)
-        .map((o) => `${orderNumber(o.id)} · ${o.plate}`)
-        .join(", "),
-      href: "/ordens",
-    });
-  if (d.ready.count)
-    attention.push({
-      key: "ready",
-      tone: "emerald",
-      icon: <CheckCircle2 className="size-4" />,
-      title: `${d.ready.count} ${plural(d.ready.count, "veículo pronto", "veículos prontos")} p/ retirada`,
-      detail: "Avise o cliente e registre o pagamento na entrega.",
-      href: "/ordens",
-    });
-  if (d.quotes.approved.count)
-    attention.push({
-      key: "approved",
-      tone: "sky",
-      icon: <ClipboardCheck className="size-4" />,
-      title: `${d.quotes.approved.count} ${plural(d.quotes.approved.count, "orçamento aprovado", "orçamentos aprovados")}`,
-      detail: `${money(d.quotes.approved.value)} aguardando abertura de OS.`,
-      href: "/orcamentos?status=aprovado",
-    });
-  if (d.quotes.expiring.length)
-    attention.push({
-      key: "expiring",
-      tone: "amber",
-      icon: <CalendarClock className="size-4" />,
-      title: `${d.quotes.expiring.length} ${plural(d.quotes.expiring.length, "orçamento vence", "orçamentos vencem")} em até 24h`,
-      detail: "Faça um contato rápido para fechar o serviço.",
-      href: "/orcamentos?status=enviado",
-    });
-  if (d.quotes.expired.length)
-    attention.push({
-      key: "expired",
-      tone: "amber",
-      icon: <FileText className="size-4" />,
-      title: `${d.quotes.expired.length} ${plural(d.quotes.expired.length, "orçamento expirado", "orçamentos expirados")}`,
-      detail: "Renove a proposta ou registre a recusa.",
-      href: "/orcamentos?status=expirado",
-    });
-  if (d.followups.overdue)
-    attention.push({
-      key: "followups",
-      tone: "amber",
-      icon: <HeartHandshake className="size-4" />,
-      title: `${d.followups.overdue} ${plural(d.followups.overdue, "contato de pós-atendimento atrasado", "contatos de pós-atendimento atrasados")}`,
-      detail: "Clientes aguardando pesquisa ou checagem de garantia.",
-      href: "/pos-atendimento",
-    });
-  if (d.lowStock.length)
-    attention.push({
-      key: "stock",
-      tone: "rose",
-      icon: <Package className="size-4" />,
-      title: `${d.lowStock.length} ${plural(d.lowStock.length, "peça com estoque baixo", "peças com estoque baixo")}`,
-      detail: d.lowStock
-        .slice(0, 2)
-        .map((s) => s.name)
-        .join(", "),
-      href: "/estoque?filtro=baixo",
-    });
-
-  const toneBox = {
-    rose: "bg-rose-50 text-rose-600 ring-rose-200",
-    amber: "bg-amber-50 text-amber-700 ring-amber-200",
-    sky: "bg-sky-50 text-sky-700 ring-sky-200",
-    emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  } as const;
-
-  const journey = [
-    {
-      step: 1,
-      label: "Orçamentos em aberto",
-      value: d.quotes.open.count,
-      sub: money(d.quotes.open.value),
-      href: "/orcamentos?status=enviado",
-      icon: <FileText className="size-4" />,
-    },
-    {
-      step: 2,
-      label: "Aprovados p/ virar OS",
-      value: d.quotes.approved.count,
-      sub: money(d.quotes.approved.value),
-      href: "/orcamentos?status=aprovado",
-      icon: <ClipboardCheck className="size-4" />,
-    },
-    {
-      step: 3,
-      label: "Veículos em serviço",
-      value: inService,
-      sub: d.lateOrders.length ? `${d.lateOrders.length} atrasada(s)` : "Tudo no prazo",
-      href: "/ordens",
-      icon: <Wrench className="size-4" />,
-    },
-    {
-      step: 4,
-      label: "Prontos / a receber",
-      value: d.ready.count,
-      sub: `${moneyCompact(d.receivable)} a receber`,
-      href: "/financeiro",
-      icon: <Wallet className="size-4" />,
-    },
-    {
-      step: 5,
-      label: "Pós-atendimento hoje",
-      value: d.followups.due,
-      sub: `${d.followups.pending} agendados no total`,
-      href: "/pos-atendimento",
-      icon: <HeartHandshake className="size-4" />,
-    },
-  ];
-
-  const statusSegments = (Object.keys(OS_STATUS_META) as OsStatus[])
-    .filter((s) => s !== "entregue" && s !== "cancelada")
-    .map((s) => ({
-      label: OS_STATUS_META[s].label,
-      value: d.byStatus[s] ?? 0,
-      color: TONE_DOT[OS_STATUS_META[s].tone],
-      status: s,
-    }));
-
-  const maxLoad = Math.max(...d.mechanics.map((m) => m.count), 4);
+  // Dias da semana para o mini-calendário do Bento Grid
+  const currentDate = new Date();
+  const currentDay = currentDate.getDate();
+  const currentMonthName = currentDate.toLocaleString("pt-BR", { month: "long" });
+  const currentYear = currentDate.getFullYear();
+  const titleMonth = currentMonthName.charAt(0).toUpperCase() + currentMonthName.slice(1) + `, ${currentYear}`;
 
   return (
-    <div className="animate-fade-up">
-      <PageHeader
-        title="Visão geral"
-        subtitle="Acompanhe a jornada de cada cliente: do orçamento ao pós-atendimento."
-        actions={
-          <>
-            <Link href="/orcamentos/novo" className="btn btn-secondary lg:hidden">
-              Novo orçamento
-            </Link>
-            <Link href="/ordens/nova" className="btn btn-primary lg:hidden">
-              Nova OS
-            </Link>
-          </>
-        }
-      />
-
-      {/* Jornada do cliente */}
-      <section className="card mb-5 overflow-hidden">
-        <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
-          {journey.map((j, i) => (
-            <Link
-              key={j.step}
-              href={j.href}
-              className="group relative flex flex-col gap-3 p-5 transition-colors hover:bg-stone-50/80"
-            >
-              <div className="flex items-center gap-2">
-                <span className="grid size-6 place-items-center rounded-full bg-graphite-900 text-[11px] font-semibold text-white">
-                  {j.step}
-                </span>
-                <span className="text-[13px] font-medium text-muted">{j.label}</span>
-              </div>
-              <div className="flex items-end justify-between">
-                <span className="text-3xl font-semibold leading-none tracking-tight tabular-nums">{j.value}</span>
-                <span className="text-stone-300 transition-colors group-hover:text-brand-500">{j.icon}</span>
-              </div>
-              <p className="text-xs text-muted">{j.sub}</p>
-              {i < journey.length - 1 && (
-                <ChevronRight className="absolute -right-2.5 top-1/2 z-10 hidden size-5 -translate-y-1/2 rounded-full border border-line bg-white p-0.5 text-stone-400 lg:block" />
-              )}
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* KPIs */}
-      <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat
-          label="Faturamento do mês"
-          value={money(d.revenue.current)}
-          tone="emerald"
-          icon={<Receipt className="size-4" />}
-          href="/financeiro"
-          hint={
-            delta === null ? (
-              <>
-                Mês anterior:{" "}
-                <b className="text-ink">{money(d.revenue.buckets[d.revenue.buckets.length - 2].total)}</b>
-              </>
-            ) : (
-              <span className="flex items-center gap-1.5">
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 font-semibold",
-                    delta >= 0 ? "text-emerald-600" : "text-rose-600",
-                  )}
-                >
-                  {delta >= 0 ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}
-                  {pct(Math.abs(delta))}
-                </span>
-                vs. mesmo período do mês anterior
-              </span>
-            )
-          }
-        />
-        <Stat
-          label="Ticket médio (30 dias)"
-          value={money(d.avgTicket)}
-          tone="sky"
-          icon={<Wallet className="size-4" />}
-          hint={`${d.deliveredCount} ${plural(d.deliveredCount, "OS entregue", "OS entregues")} no período`}
-        />
-        <Stat
-          label="Conversão de orçamentos"
-          value={d.quotes.conversion === null ? "—" : pct(d.quotes.conversion)}
-          tone="violet"
-          icon={<Percent className="size-4" />}
+    <div className="space-y-6 animate-fade-up">
+      {/* LINHA SUPERIOR: Cards de Resumo Rápido ("New Courses" no modelo Eduplex) + Card "Go Premium / Oficina Pro" */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+        {/* Card 1: Orçamentos em Aberto */}
+        <Link
           href="/orcamentos"
-          hint={`${d.quotes.sent30} ${plural(d.quotes.sent30, "orçamento decidido", "orçamentos decididos")} em 30 dias`}
-        />
-        <Stat
-          label="Satisfação (NPS)"
-          value={d.nps.nps === null ? "—" : d.nps.nps}
-          tone="amber"
-          icon={<Smile className="size-4" />}
-          href="/pos-atendimento"
-          hint={
-            d.nps.avg === null
-              ? "Nenhuma pesquisa respondida"
-              : `Nota média ${d.nps.avg.toFixed(1).replace(".", ",")} · ${d.nps.total} respostas`
-          }
-        />
-      </div>
-
-      <div className="mb-5 grid gap-5 xl:grid-cols-3">
-        <Card
-          className="xl:col-span-2"
-          title="Faturamento mensal"
-          description="Valores recebidos nos últimos 6 meses"
-          action={<span className="text-sm font-semibold tabular-nums">{money(d.revenue.current)}</span>}
+          className="card p-5 hover:border-line-strong hover:shadow-md transition-all flex flex-col justify-between group"
         >
-          <RevenueChart buckets={d.revenue.buckets} />
-        </Card>
-
-        <Card title="Atenção necessária" description="O que precisa de uma ação hoje" bodyClassName="p-2">
-          {attention.length === 0 ? (
-            <EmptyState
-              icon={<CheckCircle2 className="size-6" />}
-              title="Tudo em dia"
-              description="Nenhuma pendência crítica no momento."
-            />
-          ) : (
-            <ul className="max-h-[22rem] divide-y divide-line/70 overflow-y-auto">
-              {attention.map((a) => (
-                <li key={a.key}>
-                  <Link href={a.href} className="group flex items-start gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-stone-50">
-                    <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg ring-1 ring-inset", toneBox[a.tone])}>
-                      {a.icon}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-ink">{a.title}</span>
-                      <span className="block truncate text-xs text-muted">{a.detail}</span>
-                    </span>
-                    <ArrowRight className="mt-1.5 size-4 shrink-0 text-stone-300 transition-all group-hover:translate-x-0.5 group-hover:text-brand-500" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
-
-      <div className="space-y-5">
-        <Card
-          title="Pátio da oficina"
-          description={`${d.active.length} ${plural(d.active.length, "ordem de serviço ativa", "ordens de serviço ativas")}`}
-          action={
-            <Link href="/ordens" className="btn btn-secondary btn-sm">
-              Ver quadro
-              <ArrowRight className="size-3.5" />
-            </Link>
-          }
-          bodyClassName="p-0"
-        >
-          <div className="border-b border-line px-5 py-4">
-            <SegmentBar segments={statusSegments} />
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5">
-              {statusSegments.map((s) => (
-                <span key={s.status} className="flex items-center gap-1.5 text-xs text-muted">
-                  <span className={cn("size-2 rounded-full", s.color)} />
-                  {OS_STATUS_META[s.status].short}
-                  <b className="font-semibold text-ink tabular-nums">{s.value}</b>
-                </span>
-              ))}
+          <div className="flex items-start gap-3.5">
+            <div className="grid size-11 place-items-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-200">
+              <FileText className="size-5.5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-ink group-hover:text-amber-800 transition-colors">
+                Orçamentos Abertos
+              </p>
+              <p className="text-xs text-muted font-medium">
+                {d.quotes.open.count} aguardando resposta
+              </p>
             </div>
           </div>
-          {d.active.length === 0 ? (
-            <EmptyState icon={<Wrench className="size-6" />} title="Nenhum veículo no pátio" description="Abra uma nova OS ou converta um orçamento aprovado." />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th>OS</th>
-                    <th>Veículo</th>
-                    <th>Cliente</th>
-                    <th>Status</th>
-                    <th>Previsão</th>
-                    <th className="text-right">Valor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.active.slice(0, 8).map((o) => {
-                    const late = o.status !== "pronto" && o.promisedAt && dayDiff(o.promisedAt) < 0;
-                    return (
-                      <tr key={o.id} className="row-hover">
-                        <td className="whitespace-nowrap">
-                          <Link href={`/ordens/${o.id}`} className="font-semibold text-ink hover:text-brand-600">
-                            {orderNumber(o.id)}
-                          </Link>
-                        </td>
-                        <td>
-                          <div className="flex items-center gap-3">
-                            <Plate plate={o.plate} size="sm" />
-                            <span className="hidden text-muted md:inline">{o.vehicle}</span>
-                          </div>
-                        </td>
-                        <td className="max-w-[10rem] truncate">{o.customerName}</td>
-                        <td>
-                          <OsBadge status={o.status} />
-                        </td>
-                        <td className={cn("whitespace-nowrap", late && "font-medium text-rose-600")}>
-                          {o.promisedAt ? (
-                            <>
-                              {fmtDateShort(o.promisedAt)}
-                              <span className="ml-1 text-xs opacity-70">({relativeDay(o.promisedAt)})</span>
-                            </>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                        <td className="text-right font-medium tabular-nums">{money(o.total)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
+          <div className="mt-4 pt-3 border-t border-line/60 flex items-center justify-between text-xs">
+            <span className="font-semibold text-muted">Volume:</span>
+            <span className="font-bold text-ink tabular-nums">{money(d.quotes.open.value)}</span>
+          </div>
+        </Link>
 
-        <div className="grid gap-5 lg:grid-cols-2">
-          <Card title="Carga da equipe" description="Veículos ativos por mecânico">
-            <ul className="space-y-4">
+        {/* Card 2: Veículos em Manutenção */}
+        <Link
+          href="/ordens"
+          className="card p-5 hover:border-line-strong hover:shadow-md transition-all flex flex-col justify-between group"
+        >
+          <div className="flex items-start gap-3.5">
+            <div className="grid size-11 place-items-center rounded-2xl bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200">
+              <Wrench className="size-5.5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-ink group-hover:text-indigo-800 transition-colors">
+                Veículos no Box
+              </p>
+              <p className="text-xs text-muted font-medium">
+                {inService} em diagnóstico/execução
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 pt-3 border-t border-line/60 flex items-center justify-between text-xs">
+            <span className="font-semibold text-muted">Atrasadas:</span>
+            <span className={cn("font-bold tabular-nums", d.lateOrders.length ? "text-rose-600" : "text-emerald-700")}>
+              {d.lateOrders.length ? `${d.lateOrders.length} OS no alerta` : "Zero atrasos"}
+            </span>
+          </div>
+        </Link>
+
+        {/* Card 3: Prontos para Retirada */}
+        <Link
+          href="/ordens?status=pronto"
+          className="card p-5 hover:border-line-strong hover:shadow-md transition-all flex flex-col justify-between group"
+        >
+          <div className="flex items-start gap-3.5">
+            <div className="grid size-11 place-items-center rounded-2xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
+              <CheckCircle2 className="size-5.5" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-ink group-hover:text-emerald-800 transition-colors">
+                Prontos p/ Retirada
+              </p>
+              <p className="text-xs text-muted font-medium">
+                {d.ready.count} {plural(d.ready.count, "veículo", "veículos")} finalizados
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 pt-3 border-t border-line/60 flex items-center justify-between text-xs">
+            <span className="font-semibold text-muted">A receber:</span>
+            <span className="font-bold text-emerald-800 tabular-nums">{moneyCompact(d.receivable)}</span>
+          </div>
+        </Link>
+
+        {/* Card 4 Destaque Dark: Estilo "Go Premium / Mecora Pro" */}
+        <div className="relative overflow-hidden rounded-3xl bg-[#14151b] p-5 text-white shadow-lg border border-white/5 flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="size-2 rounded-full bg-[#cbf348] animate-pulse" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-stone-300">
+                Oficina Pro
+              </span>
+            </div>
+            <Sparkles className="size-4 text-[#cbf348]" />
+          </div>
+
+          <div className="my-3">
+            <p className="text-lg font-extrabold tracking-tight text-white leading-tight">
+              Metas do Mês
+            </p>
+            <p className="text-xs text-stone-400 mt-1">
+              Faturamento atingiu {moneyCompact(d.revenue.current)}
+            </p>
+          </div>
+
+          <Link
+            href="/financeiro"
+            className="btn btn-primary !py-2 text-xs font-bold w-full !rounded-xl justify-between"
+          >
+            <span>Ver Métricas & DRE</span>
+            <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
+      </div>
+
+      {/* 3. GRID PRINCIPAL BENTO: Gráfico de Atividade + Agenda do Dia + Calendário & Tarefas */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* BLOCO DA ESQUERDA (8 colunas no desktop) */}
+        <div className="lg:col-span-8 space-y-5">
+          {/* Gráfico de Faturamento / Horas de Produção (Hours Activity) */}
+          <Card
+            title="Produção & Faturamento"
+            description="Histórico comparativo dos últimos 6 meses"
+            action={
+              <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full ring-1 ring-emerald-200">
+                <TrendingUp className="size-3.5" />
+                {delta !== null ? `${delta >= 0 ? "+" : "−"}${pct(Math.abs(delta))} vs anterior` : "Mês atual"}
+              </div>
+            }
+          >
+            <RevenueChart buckets={d.revenue.buckets} />
+          </Card>
+
+          {/* Lista de Ordens de Serviço Ativas no Pátio ("Courses You're Taking" no modelo) */}
+          <Card
+            title="Ordens em Andamento no Box"
+            description={`${d.active.length} ordens ativas no momento`}
+            action={
+              <Link href="/ordens" className="text-xs font-bold text-ink hover:text-stone-600 flex items-center gap-1">
+                Ver todas <ArrowUpRight className="size-3.5" />
+              </Link>
+            }
+            bodyClassName="p-0"
+          >
+            {d.active.length === 0 ? (
+              <EmptyState title="Nenhum veículo no pátio" description="Abra uma nova OS para iniciar o fluxo." />
+            ) : (
+              <div className="divide-y divide-line/70">
+                {d.active.slice(0, 4).map((o) => {
+                  const late = o.status !== "pronto" && !!o.promisedAt && dayDiff(o.promisedAt) < 0;
+                  return (
+                    <div key={o.id} className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 hover:bg-stone-50/60 transition-colors">
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        {/* Ícone estilizado com caixinha colorida */}
+                        <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-stone-100 text-stone-700 font-mono font-bold text-xs ring-1 ring-black/5">
+                          {orderNumber(o.id).replace("#", "")}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <Plate plate={o.plate} size="sm" />
+                            <p className="font-bold text-sm text-ink truncate">{o.vehicle}</p>
+                          </div>
+                          <p className="text-xs text-muted truncate mt-0.5">
+                            Cliente: <span className="text-ink font-medium">{o.customerName}</span> · Mecânico: {o.mechanicName || "A definir"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-4 sm:gap-6 ml-auto">
+                        <div className="text-right">
+                          <p className="text-xs font-semibold text-muted">Previsão</p>
+                          <p className={cn("text-xs font-bold", late ? "text-rose-600" : "text-ink")}>
+                            {o.promisedAt ? fmtDateShort(o.promisedAt) : "Sem data"}
+                          </p>
+                        </div>
+
+                        <div className="text-right min-w-20">
+                          <p className="text-xs font-semibold text-muted">Total</p>
+                          <p className="text-sm font-extrabold text-ink tabular-nums">{money(o.total)}</p>
+                        </div>
+
+                        <OsBadge status={o.status} />
+
+                        <Link
+                          href={`/ordens/${o.id}`}
+                          className="grid size-8 place-items-center rounded-xl bg-stone-100 hover:bg-[#cbf348] hover:text-[#14151b] transition-all text-stone-600"
+                        >
+                          <ChevronRight className="size-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+        </div>
+
+        {/* BLOCO DA DIREITA (4 colunas no desktop) */}
+        <div className="lg:col-span-4 space-y-5">
+          {/* Mini Calendário idêntico ao modelo Eduplex */}
+          <Card className="p-5">
+            <div className="flex items-center justify-between pb-3 border-b border-line/70">
+              <span className="text-sm font-bold text-ink">{titleMonth}</span>
+              <div className="flex items-center gap-1 text-stone-400">
+                <button type="button" className="p-1 hover:text-ink rounded-lg"><ChevronLeft className="size-4" /></button>
+                <button type="button" className="p-1 hover:text-ink rounded-lg"><ChevronRight className="size-4" /></button>
+              </div>
+            </div>
+
+            {/* Grid dos dias */}
+            <div className="mt-3 grid grid-cols-7 gap-1 text-center text-xs">
+              {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
+                <span key={i} className="text-[11px] font-bold text-muted py-1">{d}</span>
+              ))}
+              {Array.from({ length: 31 }).map((_, idx) => {
+                const dayNum = idx + 1;
+                const isToday = dayNum === currentDay;
+                return (
+                  <span
+                    key={idx}
+                    className={cn(
+                      "grid size-8 place-items-center rounded-xl font-semibold transition-colors mx-auto text-xs",
+                      isToday
+                        ? "bg-[#cbf348] text-[#14151b] font-extrabold shadow-sm ring-2 ring-[#cbf348]/40"
+                        : "text-ink-muted hover:bg-stone-100",
+                    )}
+                  >
+                    {dayNum}
+                  </span>
+                );
+              })}
+            </div>
+          </Card>
+
+          {/* Agenda / Compromissos de Pós-Atendimento e Revisão ("Assignments" no modelo) */}
+          <Card
+            title="Lembretes & Revisões"
+            description="Contatos prioritários para hoje"
+            action={
+              <Link href="/pos-atendimento" className="grid size-7 place-items-center rounded-full bg-[#cbf348] text-[#14151b] hover:scale-105 transition-transform">
+                <Plus className="size-4 stroke-[3]" />
+              </Link>
+            }
+          >
+            {d.recentReviews.length === 0 && d.followups.due === 0 ? (
+              <p className="text-xs text-muted">Nenhum lembrete pendente para hoje.</p>
+            ) : (
+              <ul className="space-y-3">
+                {d.recentReviews.slice(0, 3).map((r) => (
+                  <li key={r.id} className="p-3 rounded-2xl bg-stone-50 border border-line flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="grid size-8 place-items-center rounded-xl bg-amber-100 text-amber-800 font-bold text-xs">
+                        {r.rating || 10}★
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-ink truncate">{r.customerName}</p>
+                        <p className="text-[11px] text-muted truncate">{r.vehicle}</p>
+                      </div>
+                    </div>
+                    <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                      Feito
+                    </span>
+                  </li>
+                ))}
+
+                <li className="p-3 rounded-2xl bg-stone-50 border border-line flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="grid size-8 place-items-center rounded-xl bg-[#cbf348]/40 text-[#14151b] font-bold text-xs">
+                      OS
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-ink truncate">Troca de Óleo / Revisão</p>
+                      <p className="text-[11px] text-muted truncate">{d.followups.pending} agendados</p>
+                    </div>
+                  </div>
+                  <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-[#cbf348] text-[#14151b]">
+                    Ativo
+                  </span>
+                </li>
+              </ul>
+            )}
+          </Card>
+
+          {/* Equipe & Produtividade Rápida */}
+          <Card title="Carga da Oficina" description="Distribuição de veículos por mecânico">
+            <ul className="space-y-3.5">
               {d.mechanics.map((m) => (
                 <li key={m.id} className="flex items-center gap-3">
                   <Avatar name={m.name} size="sm" />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="truncate text-sm font-medium">{m.name}</span>
-                      <span className="text-xs font-semibold tabular-nums">{m.count}</span>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-ink truncate">{m.name}</span>
+                      <span className="font-extrabold text-ink tabular-nums">{m.count} OS</span>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-stone-100">
+                    <div className="mt-1.5 h-2 rounded-full bg-stone-100 overflow-hidden">
                       <div
-                        className={cn("h-full rounded-full", m.count >= 4 ? "bg-rose-500" : m.count >= 3 ? "bg-amber-500" : "bg-brand-500")}
-                        style={{ width: `${(m.count / maxLoad) * 100}%` }}
+                        className="h-full rounded-full bg-[#14151b]"
+                        style={{ width: `${Math.min(100, Math.max(10, (m.count / 4) * 100))}%` }}
                       />
                     </div>
-                    <p className="mt-1 truncate text-[11px] text-muted">{m.specialty}</p>
                   </div>
                 </li>
               ))}
             </ul>
           </Card>
-
-          <Card
-            title="Últimas avaliações"
-            action={
-              <Link href="/pos-atendimento" className="text-xs font-medium text-brand-600 hover:underline">
-                Ver todas
-              </Link>
-            }
-          >
-            {d.recentReviews.length === 0 ? (
-              <p className="text-sm text-muted">Ainda não há avaliações.</p>
-            ) : (
-              <ul className="space-y-4">
-                {d.recentReviews.map((r) => (
-                  <li key={r.id} className="flex gap-3">
-                    <span
-                      className={cn(
-                        "grid size-9 shrink-0 place-items-center rounded-lg text-sm font-bold tabular-nums ring-1 ring-inset",
-                        (r.rating ?? 0) >= 9
-                          ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                          : (r.rating ?? 0) >= 7
-                            ? "bg-amber-50 text-amber-700 ring-amber-200"
-                            : "bg-rose-50 text-rose-700 ring-rose-200",
-                      )}
-                    >
-                      {r.rating}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">
-                        {firstName(r.customerName)} <span className="font-normal text-muted">· {r.vehicle}</span>
-                      </p>
-                      <p className="line-clamp-2 text-xs text-muted">{r.feedback || "Sem comentário."}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
         </div>
       </div>
-
-      {d.quotes.expired.length > 0 && (
-        <p className="mt-6 text-center text-xs text-muted">
-          Dica: orçamentos expirados como {quoteNumber(d.quotes.expired[0].id)} podem ser reenviados com nova validade.
-        </p>
-      )}
     </div>
   );
 }

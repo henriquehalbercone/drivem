@@ -66,12 +66,12 @@ export function OrderBoard({
   return (
     <div>
       {error && (
-        <p className="mb-3 flex items-center gap-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-inset ring-rose-200">
+        <p className="mb-4 flex items-center gap-2 rounded-2xl bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">
           <AlertCircle className="size-4" />
           {error}
         </p>
       )}
-      <div className="scroll-thin -mx-4 flex gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
+      <div className="scroll-thin -mx-4 flex gap-4 overflow-x-auto px-4 pb-6 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
         {COLUMNS.map((col) => {
           const meta = OS_STATUS_META[col];
           const list = items.filter((i) => i.status === col);
@@ -95,25 +95,25 @@ export function OrderBoard({
                 if (id) move(id, col);
               }}
               className={cn(
-                "flex min-w-[16.5rem] flex-1 flex-col rounded-2xl border bg-stone-100/70 transition-colors",
-                isOver ? "border-brand-400 bg-brand-50/60" : "border-line",
+                "flex min-w-[17.5rem] flex-1 flex-col rounded-3xl border bg-white/70 backdrop-blur-xs p-2 transition-all shadow-xs",
+                isOver ? "border-[#cbf348] bg-[#f4fbe3]/70 ring-2 ring-[#cbf348]/40" : "border-line",
               )}
             >
-              <header className="px-3.5 pb-2 pt-3.5">
+              <header className="px-3.5 pb-2.5 pt-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="flex items-center gap-2 text-sm font-semibold">
-                    <span className={cn("size-2 rounded-full", TONE_DOT[meta.tone])} />
+                  <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
+                    <span className={cn("size-2.5 rounded-full", TONE_DOT[meta.tone])} />
                     {meta.label}
                   </h3>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold tabular-nums text-muted ring-1 ring-inset ring-line">
+                  <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-bold tabular-nums text-ink">
                     {list.length}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-muted">{value > 0 ? money(value) : meta.hint}</p>
+                <p className="mt-1 text-xs font-medium text-muted">{value > 0 ? money(value) : meta.hint}</p>
               </header>
-              <div className="flex min-h-24 flex-1 flex-col gap-2.5 p-2.5 pt-1">
+              <div className="flex min-h-28 flex-1 flex-col gap-3 p-1">
                 {list.length === 0 && (
-                  <div className="grid flex-1 place-items-center rounded-xl border border-dashed border-stone-300/80 px-3 py-6 text-center text-xs text-stone-400">
+                  <div className="grid flex-1 place-items-center rounded-2xl border border-dashed border-stone-200 px-3 py-8 text-center text-xs font-medium text-stone-400">
                     Arraste uma OS para cá
                   </div>
                 )}
@@ -139,22 +139,22 @@ export function OrderBoard({
           );
         })}
 
-        <section className="flex min-w-[16.5rem] flex-1 flex-col rounded-2xl border border-line bg-stone-100/40">
-          <header className="px-3.5 pb-2 pt-3.5">
+        <section className="flex min-w-[17.5rem] flex-1 flex-col rounded-3xl border border-line bg-white/40 p-2">
+          <header className="px-3.5 pb-2.5 pt-3">
             <div className="flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-sm font-semibold">
-                <span className={cn("size-2 rounded-full", TONE_DOT.indigo)} />
+              <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
+                <span className={cn("size-2.5 rounded-full", TONE_DOT.indigo)} />
                 Entregues
               </h3>
-              <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold tabular-nums text-muted ring-1 ring-inset ring-line">
+              <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-bold tabular-nums text-muted">
                 {delivered.length}
               </span>
             </div>
-            <p className="mt-1 text-xs text-muted">Últimos 7 dias</p>
+            <p className="mt-1 text-xs font-medium text-muted">Últimos 7 dias</p>
           </header>
-          <div className="flex flex-col gap-2.5 p-2.5 pt-1">
+          <div className="flex flex-col gap-3 p-1">
             {delivered.length === 0 && (
-              <div className="grid place-items-center rounded-xl border border-dashed border-stone-300/80 px-3 py-6 text-center text-xs text-stone-400">
+              <div className="grid place-items-center rounded-2xl border border-dashed border-stone-200 px-3 py-8 text-center text-xs font-medium text-stone-400">
                 Nenhuma entrega recente
               </div>
             )}
@@ -193,14 +193,14 @@ function OrderCard({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       className={cn(
-        "group rounded-xl border bg-white p-3 shadow-[0_1px_2px_rgba(20,23,28,0.05)] transition-all",
-        readonly ? "border-line opacity-80" : "cursor-grab border-line hover:border-stone-300 hover:shadow-md active:cursor-grabbing",
-        dragging && "rotate-1 opacity-40",
-        late && "border-l-[3px] border-l-rose-400",
+        "group rounded-2xl border bg-white p-3.5 shadow-sm transition-all",
+        readonly ? "border-line opacity-85" : "cursor-grab border-line hover:border-line-strong hover:shadow-md active:cursor-grabbing",
+        dragging && "rotate-1 opacity-40 scale-95",
+        late && "border-l-[4px] border-l-rose-500",
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <Link href={`/ordens/${o.id}`} className="text-xs font-semibold text-muted hover:text-brand-600">
+        <Link href={`/ordens/${o.id}`} className="text-xs font-bold text-ink hover:text-stone-600">
           {orderNumber(o.id)}
         </Link>
         <div className="flex items-center gap-1.5">
@@ -208,45 +208,40 @@ function OrderCard({
           {!readonly && <GripVertical className="size-3.5 text-stone-300 group-hover:text-stone-400" />}
         </div>
       </div>
-      <Link href={`/ordens/${o.id}`} className="mt-2 block">
-        <p className="text-sm font-semibold leading-snug text-ink">{o.vehicle}</p>
-        <p className="text-xs text-muted">{o.customerName}</p>
+      <Link href={`/ordens/${o.id}`} className="mt-2.5 block">
+        <p className="text-sm font-bold leading-snug text-ink">{o.vehicle}</p>
+        <p className="text-xs text-muted font-medium mt-0.5">{o.customerName}</p>
         {o.complaint && <p className="mt-2 line-clamp-2 text-xs text-stone-500">{o.complaint}</p>}
       </Link>
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-line/70 pt-2.5">
         <div className="flex min-w-0 items-center gap-2">
           {o.mechanicName ? <Avatar name={o.mechanicName} size="sm" /> : <span className="size-7 rounded-full border border-dashed border-stone-300" />}
-          <span className={cn("min-w-0 text-xs leading-tight", late ? "font-semibold text-rose-600" : "text-muted")}>
+          <span className={cn("min-w-0 text-xs leading-tight font-medium", late ? "font-bold text-rose-600" : "text-muted")}>
             <span className="flex items-center gap-1">
               <CalendarClock className="size-3.5 shrink-0" />
               <span className="truncate">
                 {readonly ? fmtDateShort(o.deliveredAt) : o.promisedAt ? fmtDateShort(o.promisedAt) : "Sem previsão"}
               </span>
             </span>
-            {!readonly && o.promisedAt && (
-              <span className="mt-0.5 block truncate pl-[18px] text-[11px] font-normal opacity-80">
-                {relativeDay(o.promisedAt)}
-              </span>
-            )}
           </span>
         </div>
-        <span className="text-xs font-semibold tabular-nums">{money(o.total)}</span>
+        <span className="text-xs font-extrabold tabular-nums text-ink">{money(o.total)}</span>
       </div>
       {!readonly && o.status === "pronto" && o.balance > 0 && (
-        <p className="mt-2 rounded-md bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800">
+        <p className="mt-2 rounded-xl bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
           Saldo a receber: {money(o.balance)}
         </p>
       )}
       {next && (
-        <div className="mt-2.5">
+        <div className="mt-3">
           {goesToDelivery ? (
-            <Link href={`/ordens/${o.id}`} className="btn btn-secondary btn-sm w-full">
+            <Link href={`/ordens/${o.id}`} className="btn btn-primary btn-sm w-full font-bold">
               <PackageCheck className="size-3.5" />
               Registrar entrega
             </Link>
           ) : (
-            <button type="button" onClick={() => onAdvance?.(next)} className="btn btn-secondary btn-sm w-full">
-              Avançar para {OS_STATUS_META[next].short}
+            <button type="button" onClick={() => onAdvance?.(next)} className="btn btn-secondary btn-sm w-full font-bold">
+              Avançar p/ {OS_STATUS_META[next].short}
               <ArrowRight className="size-3.5" />
             </button>
           )}
