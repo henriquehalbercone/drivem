@@ -55,7 +55,7 @@ export async function listQuotes(opts: { status?: string; q?: string } = {}) {
   const now = new Date();
   if (opts.status === "expirado") {
     conds.push(eq(quotes.status, "enviado"));
-    conds.push(sql`${quotes.validUntil} < ${now.toISOString()}`);
+    conds.push(sql`${quotes.validUntil} < now()`);
   } else if (opts.status && (QUOTE_STATUSES as readonly string[]).includes(opts.status)) {
     conds.push(eq(quotes.status, opts.status as QuoteStatus));
   }
@@ -107,7 +107,7 @@ export async function getQuoteStatusCounts() {
     .select({ n: sql<number>`count(*)`.mapWith(Number) })
     .from(quotes)
     .where(
-      and(eq(quotes.status, "enviado"), sql`${quotes.validUntil} < ${new Date().toISOString()}`),
+      and(eq(quotes.status, "enviado"), sql`${quotes.validUntil} < now()`),
     );
   const counts: Record<string, number> = { todos: 0, expirado: expired };
   for (const r of rows) {

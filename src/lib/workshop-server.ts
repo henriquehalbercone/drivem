@@ -5,7 +5,7 @@ import { WORKSHOP_CONFIG, type WorkshopConfig } from "@/lib/workshop";
 
 async function ensureTable() {
   try {
-    await db.execute(sql`
+    await db.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS workshop_settings (
         id serial PRIMARY KEY,
         name text NOT NULL DEFAULT 'Oficina Central',
@@ -31,7 +31,7 @@ async function ensureTable() {
         commercial_conditions text NOT NULL DEFAULT '["Orçamento preliminar válido pelo prazo indicado a contar da data de emissão.","Formas de pagamento: Pix, Cartão de Débito ou Cartão de Crédito em até 12x.","Havendo necessidade de substituição de componentes adicionais identificados após a desmontagem técnica, será solicitada nova autorização prévia ao cliente.","As peças substituídas ficarão à disposição do proprietário até a entrega do veículo."]',
         updated_at timestamp DEFAULT now() NOT NULL
       )
-    `);
+    `));
   } catch {
     // Tabela já existe ou não pôde ser criada agora
   }
@@ -48,17 +48,17 @@ export async function getWorkshopConfig(): Promise<WorkshopConfig> {
         name: WORKSHOP_CONFIG.name,
         legalName: WORKSHOP_CONFIG.legalName,
         document: WORKSHOP_CONFIG.document,
-        stateRegistration: WORKSHOP_CONFIG.stateRegistration,
+        stateRegistration: WORKSHOP_CONFIG.stateRegistration || "109.876.543.110",
         phone: WORKSHOP_CONFIG.phone,
         whatsapp: WORKSHOP_CONFIG.whatsapp,
         email: WORKSHOP_CONFIG.email,
-        website: WORKSHOP_CONFIG.website,
+        website: WORKSHOP_CONFIG.website || "www.oficinacentral.com.br",
         pixKey: WORKSHOP_CONFIG.pixKey,
         pixKeyType: WORKSHOP_CONFIG.pixKeyType,
         pixRecipient: WORKSHOP_CONFIG.pixRecipient,
         street: WORKSHOP_CONFIG.address.street,
         number: WORKSHOP_CONFIG.address.number,
-        complement: WORKSHOP_CONFIG.address.complement,
+        complement: WORKSHOP_CONFIG.address.complement || "Galpão A",
         neighborhood: WORKSHOP_CONFIG.address.neighborhood,
         city: WORKSHOP_CONFIG.address.city,
         state: WORKSHOP_CONFIG.address.state,
