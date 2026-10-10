@@ -45,16 +45,26 @@ function rng(seed: number) {
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-let seeding: Promise<void> | null = null;
+const globalForSeed = globalThis as typeof globalThis & {
+  __mecoraSeeding?: Promise<void>;
+  __mecoraSeedDone?: boolean;
+};
 
 export function ensureSeed(): Promise<void> {
-  if (!seeding) {
-    seeding = runSeed().catch((err) => {
-      seeding = null;
-      throw err;
-    });
+  if (globalForSeed.__mecoraSeedDone) {
+    return Promise.resolve();
   }
-  return seeding;
+  if (!globalForSeed.__mecoraSeeding) {
+    globalForSeed.__mecoraSeeding = runSeed()
+      .then(() => {
+        globalForSeed.__mecoraSeedDone = true;
+      })
+      .catch((err) => {
+        globalForSeed.__mecoraSeeding = undefined;
+        throw err;
+      });
+  }
+  return globalForSeed.__mecoraSeeding;
 }
 
 const DDL_STATEMENTS = [
@@ -262,7 +272,9 @@ async function ensureSchema() {
 }
 
 async function runSeed() {
-  await ensureSchema();
+  if (!process.env.DATABASE_URL) {
+    await ensureSchema();
+  }
 
   try {
     await db.execute(sql`ALTER TABLE quote_items ALTER COLUMN quantity TYPE double precision`);

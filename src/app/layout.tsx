@@ -20,19 +20,6 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  let counts = { orders: 0, followups: 0, quotes: 0 };
-  let session = null;
-
-  try {
-    await ensureSeed();
-    [counts, session] = await Promise.all([
-      getSidebarCounts(),
-      getSession(),
-    ]);
-  } catch (err) {
-    console.error("[mecora] falha ao preparar dados iniciais", err);
-  }
-
   const headerList = await headers();
   const pathname = headerList.get("x-pathname") || "";
   const isCleanLayout =
@@ -41,6 +28,21 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     pathname.startsWith("/rastreio") ||
     pathname.startsWith("/avaliar") ||
     pathname.startsWith("/tv");
+
+  let counts = { orders: 0, followups: 0, quotes: 0 };
+  let session = null;
+
+  if (!isCleanLayout) {
+    try {
+      await ensureSeed();
+      [counts, session] = await Promise.all([
+        getSidebarCounts().catch(() => ({ orders: 0, followups: 0, quotes: 0 })),
+        getSession().catch(() => null),
+      ]);
+    } catch (err) {
+      console.error("[mecora] falha ao preparar dados iniciais", err);
+    }
+  }
 
   return (
     <html lang="pt-BR">

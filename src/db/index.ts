@@ -27,9 +27,7 @@ function getDbInstance(): NodePgDatabase {
         idleTimeoutMillis: 30000,
         connectionTimeoutMillis: 10000,
       });
-    if (process.env.NODE_ENV !== "production") {
-      globalForDb.__mecoraPool = pool;
-    }
+    globalForDb.__mecoraPool = pool;
     return drizzlePg(pool);
   }
 
@@ -43,9 +41,7 @@ function getDbInstance(): NodePgDatabase {
     globalForDb.__mecoraPglite ??
     new PGlite(dbPath);
 
-  if (process.env.NODE_ENV !== "production") {
-    globalForDb.__mecoraPglite = pglite;
-  }
+  globalForDb.__mecoraPglite = pglite;
   return drizzlePglite(pglite) as unknown as NodePgDatabase;
 }
 
