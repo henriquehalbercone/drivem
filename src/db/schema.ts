@@ -7,6 +7,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type {
   FollowupStatus,
@@ -19,8 +20,61 @@ import type {
 
 // Todos os valores monetários são armazenados em centavos (integer).
 
+/* -------------------------- Multi-Tenancy & Auth -------------------------- */
+
+export const workshops = pgTable("workshops", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().default("Oficina Central"),
+  legalName: text("legal_name").notNull().default("Oficina Central Auto Mecânica & Serviços Ltda."),
+  document: text("document").notNull().default("24.891.432/0001-85"),
+  phone: text("phone").notNull().default("(11) 3456-7890"),
+  email: text("email").notNull().default("contato@oficinacentral.com.br"),
+  slug: text("slug").notNull().default("oficina-central"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const users = pgTable("users", {
+  id: serial("id").primaryKey(),
+  workshopId: integer("workshop_id")
+    .notNull()
+    .default(1)
+    .references(() => workshops.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  role: text("role").$type<"admin" | "operador" | "mecanico">().notNull().default("admin"),
+  active: boolean("active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: serial("id").primaryKey(),
+    token: text("token").notNull().unique(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    workshopId: integer("workshop_id")
+      .notNull()
+      .default(1)
+      .references(() => workshops.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("sessions_token_idx").on(t.token)],
+);
+
+/* ----------------------------- Cadastros Base ----------------------------- */
+
 export const customers = pgTable("customers", {
   id: serial("id").primaryKey(),
+  workshopId: integer("workshop_id")
+    .notNull()
+    .default(1)
+    .references(() => workshops.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   phone: text("phone").notNull().default(""),
   email: text("email").notNull().default(""),
@@ -44,11 +98,18 @@ export const vehicles = pgTable(
     mileage: integer("mileage").notNull().default(0),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("vehicles_customer_idx").on(t.customerId)],
+  (t) => [
+    index("vehicles_customer_idx").on(t.customerId),
+    uniqueIndex("vehicles_plate_unique").on(t.plate),
+  ],
 );
 
 export const mechanics = pgTable("mechanics", {
   id: serial("id").primaryKey(),
+  workshopId: integer("workshop_id")
+    .notNull()
+    .default(1)
+    .references(() => workshops.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   specialty: text("specialty").notNull().default(""),
   commissionRate: integer("commission_rate").notNull().default(10), // percentagem (ex: 10 = 10%)
@@ -57,6 +118,10 @@ export const mechanics = pgTable("mechanics", {
 
 export const catalogItems = pgTable("catalog_items", {
   id: serial("id").primaryKey(),
+  workshopId: integer("workshop_id")
+    .notNull()
+    .default(1)
+    .references(() => workshops.id, { onDelete: "cascade" }),
   type: text("type").$type<ItemType>().notNull(),
   name: text("name").notNull(),
   sku: text("sku").notNull().default(""),
@@ -73,6 +138,10 @@ export const quotes = pgTable(
   "quotes",
   {
     id: serial("id").primaryKey(),
+    workshopId: integer("workshop_id")
+      .notNull()
+      .default(1)
+      .references(() => workshops.id, { onDelete: "cascade" }),
     publicToken: text("public_token").notNull().$defaultFn(() => crypto.randomUUID()),
     customerId: integer("customer_id")
       .notNull()
@@ -116,6 +185,10 @@ export const workOrders = pgTable(
   "work_orders",
   {
     id: serial("id").primaryKey(),
+    workshopId: integer("workshop_id")
+      .notNull()
+      .default(1)
+      .references(() => workshops.id, { onDelete: "cascade" }),
     publicToken: text("public_token").notNull().$defaultFn(() => crypto.randomUUID()),
     quoteId: integer("quote_id").references(() => quotes.id, {
       onDelete: "set null",
@@ -227,6 +300,10 @@ export const followups = pgTable(
 
 export const workshopSettings = pgTable("workshop_settings", {
   id: serial("id").primaryKey(),
+  workshopId: integer("workshop_id")
+    .notNull()
+    .default(1)
+    .references(() => workshops.id, { onDelete: "cascade" }),
   name: text("name").notNull().default("Oficina Central"),
   legalName: text("legal_name").notNull().default("Oficina Central Auto Mecânica & Serviços Ltda."),
   document: text("document").notNull().default("24.891.432/0001-85"),

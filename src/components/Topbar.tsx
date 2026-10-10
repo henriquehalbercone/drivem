@@ -2,15 +2,40 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Plus, Search } from "lucide-react";
+import { Bell, LogOut, Plus, Search } from "lucide-react";
 import { fmtLongDate } from "@/lib/format";
+import { logoutAction } from "@/actions/auth";
 
-export function Topbar() {
+type TopbarProps = {
+  user?: {
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+  } | null;
+  workshop?: {
+    id: number;
+    name: string;
+    slug: string;
+  } | null;
+};
+
+export function Topbar({ user, workshop }: TopbarProps) {
   const pathname = usePathname();
   const raw = fmtLongDate(new Date());
   const today = raw.charAt(0).toUpperCase() + raw.slice(1);
 
   const isHome = pathname === "/";
+  const workshopName = workshop?.name || "Oficina Central";
+  const userInitials = user?.name
+    ? user.name
+        .split(" ")
+        .filter(Boolean)
+        .map((n) => n[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()
+    : "OF";
 
   return (
     <header className="lg:sticky lg:top-0 lg:z-20 w-full bg-[#f4f5fa]/95 backdrop-blur-md print:hidden transition-all border-b border-line/40 lg:border-none">
@@ -26,14 +51,14 @@ export function Topbar() {
                   <span className="inline-block animate-bounce">👋</span>
                 </h1>
                 <p className="mt-0.5 text-xs sm:text-sm text-ink-muted truncate">
-                  Painel de controle em tempo real da Oficina Central
+                  Painel de controle em tempo real da {workshopName}
                 </p>
               </div>
             ) : (
               <div className="flex items-center gap-2 sm:gap-3">
                 <span className="inline-flex items-center gap-1.5 sm:gap-2 rounded-full bg-white px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-xs font-semibold text-stone-700 border border-stone-200/80 shadow-[0_2px_8px_rgba(20,21,27,0.03)]">
                   <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                  Oficina Central
+                  {workshopName}
                 </span>
                 <span className="text-xs text-muted font-medium hidden md:inline">
                   {today}
@@ -78,11 +103,21 @@ export function Topbar() {
             {/* Avatar Redondo no Canto Direito */}
             <Link
               href="/configuracoes"
-              className="relative size-8.5 sm:size-10 rounded-full overflow-hidden ring-2 ring-white shadow-sm bg-gradient-to-tr from-amber-400 via-rose-400 to-indigo-500 flex items-center justify-center text-white font-bold text-xs shrink-0 select-none cursor-pointer hover:opacity-95 transition-opacity"
-              title="Configurações da Oficina"
+              className="relative size-8.5 sm:size-10 rounded-full overflow-hidden ring-2 ring-white shadow-sm bg-gradient-to-tr from-[#14151b] to-stone-700 flex items-center justify-center text-[#cbf348] font-bold text-xs shrink-0 select-none cursor-pointer hover:opacity-95 transition-opacity"
+              title={`${user?.name || "Administrador"} — Configurações`}
             >
-              HN
+              {userInitials}
             </Link>
+
+            {/* Botão de Encerrar Sessão (Sair) */}
+            <button
+              type="button"
+              onClick={() => logoutAction()}
+              className="grid size-8.5 sm:size-10 place-items-center rounded-full bg-white border border-stone-200/80 text-stone-500 hover:text-rose-600 hover:border-rose-200 shadow-[0_2px_8px_rgba(20,21,27,0.03)] transition-colors shrink-0"
+              title="Sair do sistema (Logout)"
+            >
+              <LogOut className="size-4" />
+            </button>
           </div>
         </div>
 

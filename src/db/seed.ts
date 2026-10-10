@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   catalogItems,
@@ -8,10 +8,13 @@ import {
   payments,
   quoteItems,
   quotes,
+  sessions,
+  users,
   vehicles,
   workOrderEvents,
   workOrderItems,
   workOrders,
+  workshops,
 } from "./schema";
 import type {
   FollowupType,
@@ -208,7 +211,44 @@ const DDL_STATEMENTS = [
     "default_warranty" text DEFAULT 'Garantia legal de 90 (noventa) dias para serviços executados e peças novas aplicadas, conforme estabelece o Art. 26 da Lei Federal nº 8.078/1990 (Código de Defesa do Consumidor).' NOT NULL,
     "commercial_conditions" text DEFAULT '["Orçamento preliminar válido pelo prazo indicado a contar da data de emissão.","Formas de pagamento: Pix, Cartão de Débito ou Cartão de Crédito em até 12x.","Havendo necessidade de substituição de componentes adicionais identificados após a desmontagem técnica, será solicitada nova autorização prévia ao cliente.","As peças substituídas ficarão à disposição do proprietário até a entrega do veículo."]' NOT NULL,
     "updated_at" timestamp DEFAULT now() NOT NULL
-  )`
+  )`,
+  `CREATE TABLE IF NOT EXISTS "workshops" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "name" text DEFAULT 'Oficina Central' NOT NULL,
+    "legal_name" text DEFAULT 'Oficina Central Auto Mecânica & Serviços Ltda.' NOT NULL,
+    "document" text DEFAULT '24.891.432/0001-85' NOT NULL,
+    "phone" text DEFAULT '(11) 3456-7890' NOT NULL,
+    "email" text DEFAULT 'contato@oficinacentral.com.br' NOT NULL,
+    "slug" text DEFAULT 'oficina-central' NOT NULL,
+    "created_at" timestamp DEFAULT now() NOT NULL,
+    "updated_at" timestamp DEFAULT now() NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "users" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "workshop_id" integer DEFAULT 1 NOT NULL,
+    "name" text NOT NULL,
+    "email" text NOT NULL,
+    "password_hash" text NOT NULL,
+    "role" text DEFAULT 'admin' NOT NULL,
+    "active" boolean DEFAULT true NOT NULL,
+    "created_at" timestamp DEFAULT now() NOT NULL,
+    "updated_at" timestamp DEFAULT now() NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "sessions" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "token" text NOT NULL,
+    "user_id" integer NOT NULL,
+    "workshop_id" integer DEFAULT 1 NOT NULL,
+    "expires_at" timestamp NOT NULL,
+    "created_at" timestamp DEFAULT now() NOT NULL
+  )`,
+  `ALTER TABLE "customers" ADD COLUMN IF NOT EXISTS "workshop_id" integer DEFAULT 1 NOT NULL`,
+  `ALTER TABLE "catalog_items" ADD COLUMN IF NOT EXISTS "workshop_id" integer DEFAULT 1 NOT NULL`,
+  `ALTER TABLE "mechanics" ADD COLUMN IF NOT EXISTS "workshop_id" integer DEFAULT 1 NOT NULL`,
+  `ALTER TABLE "quotes" ADD COLUMN IF NOT EXISTS "workshop_id" integer DEFAULT 1 NOT NULL`,
+  `ALTER TABLE "work_orders" ADD COLUMN IF NOT EXISTS "workshop_id" integer DEFAULT 1 NOT NULL`,
+  `ALTER TABLE "workshop_settings" ADD COLUMN IF NOT EXISTS "workshop_id" integer DEFAULT 1 NOT NULL`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "vehicles_plate_unique" ON "vehicles" ("plate")`,
 ];
 
 async function ensureSchema() {
@@ -243,6 +283,34 @@ async function runSeed() {
     await db.execute(sql`UPDATE work_orders SET public_token = md5(random()::text || id::text) WHERE public_token = '' OR public_token IS NULL`);
   } catch {
     // Colunas já presentes
+  }
+  try {
+    const [w] = await db.select({ id: workshops.id }).from(workshops).where(eq(workshops.id, 1)).limit(1);
+    if (!w) {
+      await db.insert(workshops).values({
+        id: 1,
+        name: "Oficina Central",
+        legalName: "Oficina Central Auto Mecânica & Serviços Ltda.",
+        document: "24.891.432/0001-85",
+        phone: "(11) 3456-7890",
+        email: "contato@oficinacentral.com.br",
+        slug: "oficina-central",
+      });
+    }
+    const [u] = await db.select({ id: users.id }).from(users).where(eq(users.email, "admin@oficina.com.br")).limit(1);
+    if (!u) {
+      const { hashPassword } = await import("@/lib/auth");
+      await db.insert(users).values({
+        workshopId: 1,
+        name: "Administrador Mecora",
+        email: "admin@oficina.com.br",
+        passwordHash: hashPassword("admin123"),
+        role: "admin",
+        active: true,
+      });
+    }
+  } catch (err) {
+    console.warn("[mecora] Aviso ao inicializar usuário/oficina admin:", err);
   }
 
   const [{ n }] = await db
