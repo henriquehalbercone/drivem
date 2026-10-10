@@ -52,9 +52,12 @@ export default async function DashboardPage() {
   // Dias da semana para o mini-calendário do Bento Grid
   const currentDate = new Date();
   const currentDay = currentDate.getDate();
-  const currentMonthName = currentDate.toLocaleString("pt-BR", { month: "long" });
+  const currentMonth = currentDate.getMonth();
   const currentYear = currentDate.getFullYear();
+  const currentMonthName = currentDate.toLocaleString("pt-BR", { month: "long" });
   const titleMonth = currentMonthName.charAt(0).toUpperCase() + currentMonthName.slice(1) + `, ${currentYear}`;
+  const daysInCurrentMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+  const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay();
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-fade-up">
@@ -265,12 +268,15 @@ export default async function DashboardPage() {
               {["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => (
                 <span key={i} className="text-[11px] font-bold text-muted py-1">{d}</span>
               ))}
-              {Array.from({ length: 31 }).map((_, idx) => {
+              {Array.from({ length: firstDayOfWeek }).map((_, idx) => (
+                <span key={`empty-${idx}`} className="size-8 mx-auto" />
+              ))}
+              {Array.from({ length: daysInCurrentMonth }).map((_, idx) => {
                 const dayNum = idx + 1;
                 const isToday = dayNum === currentDay;
                 return (
                   <span
-                    key={idx}
+                    key={dayNum}
                     className={cn(
                       "grid size-8 place-items-center rounded-xl font-semibold transition-colors mx-auto text-xs",
                       isToday

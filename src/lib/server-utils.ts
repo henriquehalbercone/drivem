@@ -25,9 +25,31 @@ export type ItemInput = {
   unitPrice: number;
 };
 
+import { parseMoney } from "@/lib/format";
+
+export function parseCents(v: unknown, fallback = 0): number {
+  if (typeof v === "number") return Number.isFinite(v) ? Math.round(v) : fallback;
+  if (typeof v === "string") {
+    const s = v.trim();
+    if (!s) return fallback;
+    if (s.includes(",")) return parseMoney(s);
+    if (/^\d+\.\d{1,2}$/.test(s)) return Math.round(Number(s) * 100);
+    const n = Number(s);
+    return Number.isFinite(n) ? Math.round(n) : fallback;
+  }
+  return fallback;
+}
+
 export function toInt(v: unknown, fallback = 0) {
-  const n = Math.round(Number(v));
-  return Number.isFinite(n) ? n : fallback;
+  if (typeof v === "number") return Number.isFinite(v) ? Math.round(v) : fallback;
+  if (typeof v === "string") {
+    const s = v.trim();
+    if (!s) return fallback;
+    const n = Number(s);
+    if (Number.isFinite(n)) return Math.round(n);
+    if (s.includes(",")) return parseMoney(s);
+  }
+  return fallback;
 }
 
 export function toFloat(v: unknown, fallback = 0): number {
@@ -46,7 +68,7 @@ export async function resolveItems(items: ItemInput[]) {
       description: String(i.description ?? "").trim().slice(0, 200),
       unit: String(i.unit ?? "un").trim().slice(0, 10) || "un",
       quantity: Math.max(0.01, toFloat(i.quantity, 1)),
-      unitPrice: Math.max(0, toInt(i.unitPrice)),
+      unitPrice: Math.max(0, parseCents(i.unitPrice)),
     }))
     .filter((i) => i.description.length > 0);
 

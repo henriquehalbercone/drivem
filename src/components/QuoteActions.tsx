@@ -42,6 +42,7 @@ export function PrintButton() {
 
 export function QuoteActions({
   id,
+  publicToken,
   status,
   expired,
   whatsappHref,
@@ -51,6 +52,7 @@ export function QuoteActions({
   defaultPromised,
 }: {
   id: number;
+  publicToken?: string;
   status: QuoteStatus;
   expired: boolean;
   whatsappHref: string;
@@ -69,9 +71,10 @@ export function QuoteActions({
   const [mileage, setMileage] = useState(defaultMileage ? String(defaultMileage) : "");
 
   function copyProposalLink() {
+    const token = publicToken || id;
     const url = typeof window !== "undefined"
-      ? `${window.location.origin}/proposta/${id}`
-      : `/proposta/${id}`;
+      ? `${window.location.origin}/proposta/${token}`
+      : `/proposta/${token}`;
     navigator.clipboard.writeText(url);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 3000);

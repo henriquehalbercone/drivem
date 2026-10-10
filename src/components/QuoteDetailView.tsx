@@ -83,6 +83,7 @@ export function QuoteDetailView({
             <div className="flex flex-wrap items-center gap-2">
               <QuoteActions
                 id={quote.id}
+                publicToken={quote.publicToken}
                 status={quote.status}
                 expired={expired}
                 whatsappHref={whatsappHref}
@@ -312,7 +313,7 @@ export function QuoteDetailView({
 
               <div className="flex flex-wrap items-center gap-2.5">
                 <Link
-                  href={`/proposta/${quote.id}`}
+                  href={`/proposta/${quote.publicToken || quote.id}`}
                   target="_blank"
                   className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 transition-all"
                 >

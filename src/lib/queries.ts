@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import {
   catalogItems,
@@ -40,7 +40,8 @@ const osPaid = sql<number>`coalesce((select sum(p.amount) from payments p where 
 const vehicleLabel = sql<string>`${vehicles.brand} || ' ' || ${vehicles.model}`;
 
 function like(q: string) {
-  return `%${q.replace(/[%_]/g, "")}%`;
+  const sanitized = q.trim().slice(0, 80).replace(/[%_]/g, "");
+  return `%${sanitized}%`;
 }
 
 function idFromSearch(q: string): number | null {
@@ -117,10 +118,16 @@ export async function getQuoteStatusCounts() {
   return counts;
 }
 
-export async function getQuote(id: number) {
+export async function getQuote(idOrToken: number | string) {
+  const isNumeric = typeof idOrToken === "number" || /^\d+$/.test(String(idOrToken).trim());
+  const whereCondition = isNumeric
+    ? or(eq(quotes.id, Number(idOrToken)), eq(quotes.publicToken, String(idOrToken).trim()))
+    : eq(quotes.publicToken, String(idOrToken).trim());
+
   const [q] = await db
     .select({
       id: quotes.id,
+      publicToken: quotes.publicToken,
       status: quotes.status,
       complaint: quotes.complaint,
       notes: quotes.notes,
@@ -145,16 +152,16 @@ export async function getQuote(id: number) {
     .from(quotes)
     .innerJoin(customers, eq(quotes.customerId, customers.id))
     .innerJoin(vehicles, eq(quotes.vehicleId, vehicles.id))
-    .where(eq(quotes.id, id))
+    .where(whereCondition)
     .limit(1);
   if (!q) return null;
 
   const [items, orders] = await Promise.all([
-    db.select().from(quoteItems).where(eq(quoteItems.quoteId, id)).orderBy(asc(quoteItems.id)),
+    db.select().from(quoteItems).where(eq(quoteItems.quoteId, q.id)).orderBy(asc(quoteItems.id)),
     db
-      .select({ id: workOrders.id, status: workOrders.status })
+      .select({ id: workOrders.id, status: workOrders.status, publicToken: workOrders.publicToken })
       .from(workOrders)
-      .where(eq(workOrders.quoteId, id))
+      .where(eq(workOrders.quoteId, q.id))
       .limit(1),
   ]);
   const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
@@ -217,10 +224,16 @@ export async function listWorkOrders(opts: { q?: string; active?: boolean; limit
   });
 }
 
-export async function getWorkOrder(id: number) {
+export async function getWorkOrder(idOrToken: number | string) {
+  const isNumeric = typeof idOrToken === "number" || /^\d+$/.test(String(idOrToken).trim());
+  const whereCondition = isNumeric
+    ? or(eq(workOrders.id, Number(idOrToken)), eq(workOrders.publicToken, String(idOrToken).trim()))
+    : eq(workOrders.publicToken, String(idOrToken).trim());
+
   const [o] = await db
     .select({
       id: workOrders.id,
+      publicToken: workOrders.publicToken,
       quoteId: workOrders.quoteId,
       status: workOrders.status,
       complaint: workOrders.complaint,
@@ -252,15 +265,15 @@ export async function getWorkOrder(id: number) {
     .innerJoin(customers, eq(workOrders.customerId, customers.id))
     .innerJoin(vehicles, eq(workOrders.vehicleId, vehicles.id))
     .leftJoin(mechanics, eq(workOrders.mechanicId, mechanics.id))
-    .where(eq(workOrders.id, id))
+    .where(whereCondition)
     .limit(1);
   if (!o) return null;
 
   const [items, events, pays, fups] = await Promise.all([
-    db.select().from(workOrderItems).where(eq(workOrderItems.workOrderId, id)).orderBy(asc(workOrderItems.id)),
-    db.select().from(workOrderEvents).where(eq(workOrderEvents.workOrderId, id)).orderBy(desc(workOrderEvents.createdAt), desc(workOrderEvents.id)),
-    db.select().from(payments).where(eq(payments.workOrderId, id)).orderBy(asc(payments.paidAt)),
-    db.select().from(followups).where(eq(followups.workOrderId, id)).orderBy(asc(followups.dueAt)),
+    db.select().from(workOrderItems).where(eq(workOrderItems.workOrderId, o.id)).orderBy(asc(workOrderItems.id)),
+    db.select().from(workOrderEvents).where(eq(workOrderEvents.workOrderId, o.id)).orderBy(desc(workOrderEvents.createdAt), desc(workOrderEvents.id)),
+    db.select().from(payments).where(eq(payments.workOrderId, o.id)).orderBy(asc(payments.paidAt)),
+    db.select().from(followups).where(eq(followups.workOrderId, o.id)).orderBy(asc(followups.dueAt)),
   ]);
   const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
   const total = subtotal - o.discount;
@@ -762,7 +775,7 @@ export async function getSidebarCounts() {
     db
       .select({ n: sql<number>`count(*)`.mapWith(Number) })
       .from(followups)
-      .where(and(eq(followups.status, "pendente"), sql`${followups.dueAt} <= ${new Date().toISOString()}`)),
+      .where(and(eq(followups.status, "pendente"), lte(followups.dueAt, new Date()))),
     db
       .select({ n: sql<number>`count(*)`.mapWith(Number) })
       .from(quotes)

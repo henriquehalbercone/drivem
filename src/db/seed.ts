@@ -97,6 +97,7 @@ const DDL_STATEMENTS = [
   )`,
   `CREATE TABLE IF NOT EXISTS "quotes" (
     "id" serial PRIMARY KEY NOT NULL,
+    "public_token" text DEFAULT '' NOT NULL,
     "customer_id" integer NOT NULL,
     "vehicle_id" integer NOT NULL,
     "status" text DEFAULT 'rascunho' NOT NULL,
@@ -121,6 +122,7 @@ const DDL_STATEMENTS = [
   )`,
   `CREATE TABLE IF NOT EXISTS "work_orders" (
     "id" serial PRIMARY KEY NOT NULL,
+    "public_token" text DEFAULT '' NOT NULL,
     "quote_id" integer,
     "customer_id" integer NOT NULL,
     "vehicle_id" integer NOT NULL,
@@ -142,6 +144,8 @@ const DDL_STATEMENTS = [
   `ALTER TABLE "mechanics" ADD COLUMN IF NOT EXISTS "commission_rate" integer DEFAULT 10 NOT NULL`,
   `ALTER TABLE "work_orders" ADD COLUMN IF NOT EXISTS "fuel_level" text DEFAULT '' NOT NULL`,
   `ALTER TABLE "work_orders" ADD COLUMN IF NOT EXISTS "checklist" text DEFAULT '' NOT NULL`,
+  `ALTER TABLE "quotes" ADD COLUMN IF NOT EXISTS "public_token" text DEFAULT '' NOT NULL`,
+  `ALTER TABLE "work_orders" ADD COLUMN IF NOT EXISTS "public_token" text DEFAULT '' NOT NULL`,
   `CREATE TABLE IF NOT EXISTS "work_order_items" (
     "id" serial PRIMARY KEY NOT NULL,
     "work_order_id" integer NOT NULL,
@@ -229,6 +233,14 @@ async function runSeed() {
   try {
     await db.execute(sql`ALTER TABLE quote_items ADD COLUMN IF NOT EXISTS unit text DEFAULT 'un' NOT NULL`);
     await db.execute(sql`ALTER TABLE work_order_items ADD COLUMN IF NOT EXISTS unit text DEFAULT 'un' NOT NULL`);
+  } catch {
+    // Colunas já presentes
+  }
+  try {
+    await db.execute(sql`ALTER TABLE quotes ADD COLUMN IF NOT EXISTS public_token text DEFAULT '' NOT NULL`);
+    await db.execute(sql`ALTER TABLE work_orders ADD COLUMN IF NOT EXISTS public_token text DEFAULT '' NOT NULL`);
+    await db.execute(sql`UPDATE quotes SET public_token = md5(random()::text || id::text) WHERE public_token = '' OR public_token IS NULL`);
+    await db.execute(sql`UPDATE work_orders SET public_token = md5(random()::text || id::text) WHERE public_token = '' OR public_token IS NULL`);
   } catch {
     // Colunas já presentes
   }
@@ -493,6 +505,7 @@ async function seedAll(tx: Tx) {
       .values({
         customerId: v.customerId,
         vehicleId: v.id,
+        publicToken: crypto.randomUUID(),
         status: o.status,
         complaint: o.complaint,
         discount: o.discount ?? 0,
@@ -531,6 +544,7 @@ async function seedAll(tx: Tx) {
         customerId: v.customerId,
         vehicleId: v.id,
         mechanicId: mechRows[o.mechanicIdx].id,
+        publicToken: crypto.randomUUID(),
         status: o.status,
         complaint: o.complaint,
         diagnosis: o.diagnosis ?? "",

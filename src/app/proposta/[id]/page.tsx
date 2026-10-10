@@ -8,19 +8,23 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const qId = Number(id);
+  const quote = await getQuote(id.trim());
   return {
-    title: `Proposta ${Number.isInteger(qId) ? quoteNumber(qId) : "Comercial"} · Mecora`,
+    title: `Proposta ${quote ? quoteNumber(quote.id) : "Comercial"} · Mecora`,
   };
 }
 
 export default async function PublicQuotePage({ params }: { params: Promise<{ id: string }> }) {
   const { id: raw } = await params;
-  const id = Number(raw);
-  if (!Number.isInteger(id)) notFound();
+  if (!raw || !raw.trim()) notFound();
+
+  const isNumeric = /^\d+$/.test(raw.trim());
+  if (isNumeric && process.env.NODE_ENV === "production") {
+    notFound();
+  }
 
   const [quote, workshop] = await Promise.all([
-    getQuote(id),
+    getQuote(raw.trim()),
     getWorkshopConfig(),
   ]);
 

@@ -8,19 +8,23 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const oId = Number(id);
+  const order = await getWorkOrder(id.trim());
   return {
-    title: `Rastreio ${Number.isInteger(oId) ? orderNumber(oId) : "da Ordem"} · Mecora`,
+    title: `Rastreio ${order ? orderNumber(order.id) : "da Ordem"} · Mecora`,
   };
 }
 
 export default async function PublicTrackingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: raw } = await params;
-  const id = Number(raw);
-  if (!Number.isInteger(id)) notFound();
+  if (!raw || !raw.trim()) notFound();
+
+  const isNumeric = /^\d+$/.test(raw.trim());
+  if (isNumeric && process.env.NODE_ENV === "production") {
+    notFound();
+  }
 
   const [order, workshop] = await Promise.all([
-    getWorkOrder(id),
+    getWorkOrder(raw.trim()),
     getWorkshopConfig(),
   ]);
 

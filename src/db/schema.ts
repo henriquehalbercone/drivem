@@ -73,6 +73,7 @@ export const quotes = pgTable(
   "quotes",
   {
     id: serial("id").primaryKey(),
+    publicToken: text("public_token").notNull().$defaultFn(() => crypto.randomUUID()),
     customerId: integer("customer_id")
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
@@ -88,7 +89,7 @@ export const quotes = pgTable(
     approvedAt: timestamp("approved_at"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("quotes_status_idx").on(t.status)],
+  (t) => [index("quotes_status_idx").on(t.status), index("quotes_public_token_idx").on(t.publicToken)],
 );
 
 export const quoteItems = pgTable(
@@ -115,6 +116,7 @@ export const workOrders = pgTable(
   "work_orders",
   {
     id: serial("id").primaryKey(),
+    publicToken: text("public_token").notNull().$defaultFn(() => crypto.randomUUID()),
     quoteId: integer("quote_id").references(() => quotes.id, {
       onDelete: "set null",
     }),
@@ -144,6 +146,7 @@ export const workOrders = pgTable(
   (t) => [
     index("work_orders_status_idx").on(t.status),
     index("work_orders_customer_idx").on(t.customerId),
+    index("work_orders_public_token_idx").on(t.publicToken),
   ],
 );
 

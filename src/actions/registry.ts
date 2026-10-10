@@ -293,41 +293,76 @@ export async function importCustomersAndVehicles(
     const document = String(raw.document ?? "").trim().slice(0, 30);
     const notes = String(raw.notes ?? "").trim().slice(0, 1000);
 
-    const [cust] = await db
-      .insert(customers)
-      .values({
-        name,
-        phone,
-        email: "",
-        document,
-        notes,
-        createdAt: new Date(),
-      })
-      .returning({ id: customers.id });
+    let custId: number;
+    let existingCust: { id: number } | undefined;
 
-    importedCount++;
+    if (document.length >= 8) {
+      const [found] = await db
+        .select({ id: customers.id })
+        .from(customers)
+        .where(eq(customers.document, document))
+        .limit(1);
+      existingCust = found;
+    }
+
+    if (!existingCust && phone.length >= 8) {
+      const [found] = await db
+        .select({ id: customers.id })
+        .from(customers)
+        .where(eq(customers.phone, phone))
+        .limit(1);
+      existingCust = found;
+    }
+
+    if (existingCust) {
+      custId = existingCust.id;
+    } else {
+      const [cust] = await db
+        .insert(customers)
+        .values({
+          name,
+          phone,
+          email: "",
+          document,
+          notes,
+          createdAt: new Date(),
+        })
+        .returning({ id: customers.id });
+      custId = cust.id;
+      importedCount++;
+    }
 
     const rawPlate = String(raw.plate ?? "").trim();
     const cleanP = normalizePlate(rawPlate);
     const rawVeh = String(raw.vehicle ?? "").trim();
 
     if (cleanP.length >= 7 || rawVeh.length >= 2) {
-      const parts = rawVeh.split(" ").filter(Boolean);
-      const brand = parts[0] || "Oficina";
-      const model = parts.slice(1).join(" ") || rawVeh || "Veículo";
+      const plate = cleanP.length >= 7 ? cleanP : `S-PLACA`;
 
-      await db.insert(vehicles).values({
-        customerId: cust.id,
-        plate: cleanP.length >= 7 ? cleanP : `S-PLACA`,
-        brand,
-        model,
-        year: null,
-        color: "",
-        mileage: 0,
-        createdAt: new Date(),
-      });
+      const [existingVeh] = await db
+        .select({ id: vehicles.id })
+        .from(vehicles)
+        .where(and(eq(vehicles.customerId, custId), eq(vehicles.plate, plate)))
+        .limit(1);
 
-      vehiclesCount++;
+      if (!existingVeh) {
+        const parts = rawVeh.split(" ").filter(Boolean);
+        const brand = parts[0] || "Oficina";
+        const model = parts.slice(1).join(" ") || rawVeh || "Veículo";
+
+        await db.insert(vehicles).values({
+          customerId: custId,
+          plate,
+          brand,
+          model,
+          year: null,
+          color: "",
+          mileage: 0,
+          createdAt: new Date(),
+        });
+
+        vehiclesCount++;
+      }
     }
   }
 

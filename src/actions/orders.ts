@@ -25,6 +25,7 @@ import {
 import { addDays, fromDateInput, money } from "@/lib/format";
 import {
   fail,
+  parseCents,
   refreshAll,
   resolveItems,
   toInt,
@@ -62,7 +63,7 @@ export async function createWorkOrder(input: {
 
   const items = await resolveItems(input.items);
   const subtotal = items.reduce((s, i) => s + Math.round(i.quantity * i.unitPrice), 0);
-  const discount = Math.min(Math.max(0, toInt(input.discount)), subtotal);
+  const discount = Math.min(Math.max(0, parseCents(input.discount)), subtotal);
   const now = new Date();
   const mileageIn = Math.max(0, toInt(input.mileageIn)) || veh.mileage;
 
@@ -73,6 +74,7 @@ export async function createWorkOrder(input: {
         customerId,
         vehicleId,
         mechanicId: input.mechanicId ? toInt(input.mechanicId) : null,
+        publicToken: crypto.randomUUID(),
         status: "aguardando",
         complaint: String(input.complaint ?? "").trim().slice(0, 1000),
         notes: String(input.notes ?? "").trim().slice(0, 2000),
@@ -350,7 +352,7 @@ export async function removeItem(kind: Kind, itemId: number): Promise<ActionResu
 }
 
 export async function setDiscount(kind: Kind, parentId: number, cents: number): Promise<ActionResult> {
-  const value = Math.max(0, toInt(cents));
+  const value = Math.max(0, parseCents(cents));
   if (kind === "quote") {
     const [q] = await db.select().from(quotes).where(eq(quotes.id, parentId));
     if (!q) return fail("Orçamento não encontrado.");
@@ -380,7 +382,7 @@ export async function addPayment(
   orderId: number,
   input: { amount: number; method: PaymentMethod },
 ): Promise<ActionResult> {
-  const amount = toInt(input.amount);
+  const amount = parseCents(input.amount);
   if (amount <= 0) return fail("Informe um valor válido.");
   if (!(PAYMENT_METHODS as readonly string[]).includes(input.method)) return fail("Forma de pagamento inválida.");
 

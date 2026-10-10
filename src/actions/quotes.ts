@@ -13,6 +13,7 @@ import {
 import { addDays, fromDateInput, quoteNumber } from "@/lib/format";
 import {
   fail,
+  parseCents,
   refreshAll,
   resolveItems,
   toInt,
@@ -44,7 +45,7 @@ export async function createQuote(input: {
   if (items.length === 0) return fail("Adicione ao menos um item ao orçamento.");
 
   const subtotal = items.reduce((s, i) => s + Math.round(i.quantity * i.unitPrice), 0);
-  const discount = Math.min(Math.max(0, toInt(input.discount)), subtotal);
+  const discount = Math.min(Math.max(0, parseCents(input.discount)), subtotal);
 
   const id = await db.transaction(async (tx) => {
     const [q] = await tx
@@ -52,6 +53,7 @@ export async function createQuote(input: {
       .values({
         customerId,
         vehicleId,
+        publicToken: crypto.randomUUID(),
         status: "rascunho",
         complaint: String(input.complaint ?? "").trim().slice(0, 1000),
         notes: String(input.notes ?? "").trim().slice(0, 2000),
@@ -192,6 +194,7 @@ export async function convertQuoteToOrder(
         customerId: q.customerId,
         vehicleId: q.vehicleId,
         mechanicId: input.mechanicId ? toInt(input.mechanicId) : null,
+        publicToken: crypto.randomUUID(),
         status: "aguardando",
         complaint: q.complaint,
         notes: q.notes,

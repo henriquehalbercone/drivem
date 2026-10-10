@@ -46,7 +46,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
     quote.validUntil ? `Válido até ${fmtDate(quote.validUntil)}.` : "",
     "",
     `Você também pode visualizar todos os detalhes e aprovar online pelo celular:`,
-    `/proposta/${quote.id}`,
+    `/proposta/${quote.publicToken || quote.id}`,
     "",
     "Posso confirmar o serviço e agendar a entrada do veículo?",
   ]

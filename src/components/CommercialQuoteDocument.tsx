@@ -23,6 +23,7 @@ type QuoteItem = {
 
 export type CommercialQuoteData = {
   id: number;
+  publicToken?: string;
   status: QuoteStatus;
   complaint?: string;
   notes?: string;

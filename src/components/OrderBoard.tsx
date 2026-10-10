@@ -53,13 +53,13 @@ export function OrderBoard({
   function move(id: number, status: OsStatus) {
     const current = items.find((i) => i.id === id);
     if (!current || current.status === status) return;
-    const prev = items;
+    const oldStatus = current.status;
     setError(null);
     setItems((list) => list.map((i) => (i.id === id ? { ...i, status } : i)));
     startTransition(async () => {
       const res = await setOrderStatus(id, status);
       if (!res.ok) {
-        setItems(prev);
+        setItems((list) => list.map((i) => (i.id === id ? { ...i, status: oldStatus } : i)));
         setError(res.error);
       }
     });

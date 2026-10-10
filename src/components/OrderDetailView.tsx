@@ -76,9 +76,10 @@ export function OrderDetailView({ os, opts, workshop }: OrderDetailViewProps) {
   const late = !finished && os.status !== "pronto" && !!os.promisedAt && dayDiff(os.promisedAt) < 0;
 
   // Link público de rastreio para o cliente
+  const trackingToken = os.publicToken || os.id;
   const trackingUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/rastreio/${os.id}`
-    : `/rastreio/${os.id}`;
+    ? `${window.location.origin}/rastreio/${trackingToken}`
+    : `/rastreio/${trackingToken}`;
 
   const message =
     os.status === "pronto"
@@ -220,7 +221,7 @@ export function OrderDetailView({ os, opts, workshop }: OrderDetailViewProps) {
 
           <div className="flex items-center gap-2 px-2 text-xs text-muted">
             <Link
-              href={`/rastreio/${os.id}`}
+              href={`/rastreio/${os.publicToken || os.id}`}
               target="_blank"
               className="flex items-center gap-1 font-bold text-brand-600 hover:underline"
             >

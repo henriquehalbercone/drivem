@@ -67,6 +67,7 @@ export function ImportExcelModal({
     Papa.parse<string[]>(file, {
       skipEmptyLines: true,
       encoding: "UTF-8",
+      preview: 501,
       complete: (results) => {
         if (!results.data || results.data.length === 0) {
           setError("O arquivo selecionado está vazio.");
@@ -77,6 +78,9 @@ export function ImportExcelModal({
         const firstRow = rawRows[0] || [];
         setHeaders(firstRow);
         setParsedData(rawRows.slice(1));
+        if (rawRows.length > 500) {
+          setError("Aviso: por segurança de memória do navegador, exibindo as primeiras 500 linhas para importação.");
+        }
 
         // Auto-detecção inteligente de colunas
         const map = { name: -1, phone: -1, plate: -1, vehicle: -1 };

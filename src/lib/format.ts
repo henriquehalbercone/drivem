@@ -11,8 +11,9 @@ export function money(cents: number): string {
 }
 
 export function moneyCompact(cents: number): string {
-  const v = (cents || 0) / 100;
-  if (Math.abs(v) >= 1000) {
+  const c = cents || 0;
+  if (Math.abs(c) >= 100_000) {
+    const v = c / 100;
     return (
       "R$ " +
       new Intl.NumberFormat("pt-BR", {
@@ -21,7 +22,7 @@ export function moneyCompact(cents: number): string {
       " mil"
     );
   }
-  return brl.format(v);
+  return brl.format(c / 100);
 }
 
 /** Converte "1.234,56" | "1234.56" | "150" em centavos. */

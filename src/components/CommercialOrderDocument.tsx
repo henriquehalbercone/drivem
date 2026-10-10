@@ -14,6 +14,7 @@ export type OrderPrintMode = "entrada" | "saida";
 
 export type CommercialOrderData = {
   id: number;
+  publicToken?: string;
   status: OsStatus;
   complaint?: string;
   diagnosis?: string;
