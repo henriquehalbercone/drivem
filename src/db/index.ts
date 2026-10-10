@@ -14,10 +14,18 @@ const globalForDb = globalThis as typeof globalThis & {
 
 function getDbInstance(): NodePgDatabase {
   if (databaseUrl) {
+    const isLocal =
+      databaseUrl.includes("localhost") ||
+      databaseUrl.includes("127.0.0.1") ||
+      databaseUrl.includes("::1");
     const pool =
       globalForDb.__mecoraPool ??
       new Pool({
         connectionString: databaseUrl,
+        ssl: isLocal ? false : { rejectUnauthorized: false },
+        max: 10,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 10000,
       });
     if (process.env.NODE_ENV !== "production") {
       globalForDb.__mecoraPool = pool;
