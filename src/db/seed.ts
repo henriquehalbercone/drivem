@@ -54,156 +54,160 @@ export function ensureSeed(): Promise<void> {
   return seeding;
 }
 
+const DDL_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS "catalog_items" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "type" text NOT NULL,
+    "name" text NOT NULL,
+    "sku" text DEFAULT '' NOT NULL,
+    "unit" text DEFAULT 'un' NOT NULL,
+    "price" integer DEFAULT 0 NOT NULL,
+    "cost" integer DEFAULT 0 NOT NULL,
+    "stock" integer DEFAULT 0 NOT NULL,
+    "min_stock" integer DEFAULT 0 NOT NULL,
+    "active" boolean DEFAULT true NOT NULL,
+    "created_at" timestamp DEFAULT now() NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "customers" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "name" text NOT NULL,
+    "phone" text DEFAULT '' NOT NULL,
+    "email" text DEFAULT '' NOT NULL,
+    "document" text DEFAULT '' NOT NULL,
+    "notes" text DEFAULT '' NOT NULL,
+    "created_at" timestamp DEFAULT now() NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "vehicles" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "customer_id" integer NOT NULL,
+    "plate" text NOT NULL,
+    "brand" text NOT NULL,
+    "model" text NOT NULL,
+    "year" integer,
+    "color" text DEFAULT '' NOT NULL,
+    "mileage" integer DEFAULT 0 NOT NULL,
+    "created_at" timestamp DEFAULT now() NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "mechanics" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "name" text NOT NULL,
+    "specialty" text DEFAULT '' NOT NULL,
+    "active" boolean DEFAULT true NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "quotes" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "customer_id" integer NOT NULL,
+    "vehicle_id" integer NOT NULL,
+    "status" text DEFAULT 'rascunho' NOT NULL,
+    "complaint" text DEFAULT '' NOT NULL,
+    "notes" text DEFAULT '' NOT NULL,
+    "discount" integer DEFAULT 0 NOT NULL,
+    "valid_until" timestamp,
+    "sent_at" timestamp,
+    "approved_at" timestamp,
+    "created_at" timestamp DEFAULT now() NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "quote_items" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "quote_id" integer NOT NULL,
+    "catalog_item_id" integer,
+    "type" text NOT NULL,
+    "description" text NOT NULL,
+    "quantity" double precision DEFAULT 1 NOT NULL,
+    "unit" text DEFAULT 'un' NOT NULL,
+    "unit_price" integer DEFAULT 0 NOT NULL,
+    "unit_cost" integer DEFAULT 0 NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "work_orders" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "quote_id" integer,
+    "customer_id" integer NOT NULL,
+    "vehicle_id" integer NOT NULL,
+    "mechanic_id" integer,
+    "status" text DEFAULT 'aguardando' NOT NULL,
+    "complaint" text DEFAULT '' NOT NULL,
+    "diagnosis" text DEFAULT '' NOT NULL,
+    "notes" text DEFAULT '' NOT NULL,
+    "mileage_in" integer DEFAULT 0 NOT NULL,
+    "discount" integer DEFAULT 0 NOT NULL,
+    "stock_deducted" boolean DEFAULT false NOT NULL,
+    "opened_at" timestamp DEFAULT now() NOT NULL,
+    "promised_at" timestamp,
+    "ready_at" timestamp,
+    "delivered_at" timestamp
+  )`,
+  `CREATE TABLE IF NOT EXISTS "work_order_items" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "work_order_id" integer NOT NULL,
+    "catalog_item_id" integer,
+    "type" text NOT NULL,
+    "description" text NOT NULL,
+    "quantity" double precision DEFAULT 1 NOT NULL,
+    "unit" text DEFAULT 'un' NOT NULL,
+    "unit_price" integer DEFAULT 0 NOT NULL,
+    "unit_cost" integer DEFAULT 0 NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "work_order_events" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "work_order_id" integer NOT NULL,
+    "kind" text DEFAULT 'info' NOT NULL,
+    "message" text NOT NULL,
+    "created_at" timestamp DEFAULT now() NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "payments" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "work_order_id" integer NOT NULL,
+    "amount" integer NOT NULL,
+    "method" text DEFAULT 'pix' NOT NULL,
+    "paid_at" timestamp DEFAULT now() NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "followups" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "work_order_id" integer NOT NULL,
+    "customer_id" integer NOT NULL,
+    "vehicle_id" integer NOT NULL,
+    "type" text NOT NULL,
+    "status" text DEFAULT 'pendente' NOT NULL,
+    "due_at" timestamp NOT NULL,
+    "completed_at" timestamp,
+    "rating" integer,
+    "feedback" text DEFAULT '' NOT NULL,
+    "created_at" timestamp DEFAULT now() NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS "workshop_settings" (
+    "id" serial PRIMARY KEY NOT NULL,
+    "name" text DEFAULT 'Oficina Central' NOT NULL,
+    "legal_name" text DEFAULT 'Oficina Central Auto Mecânica & Serviços Ltda.' NOT NULL,
+    "document" text DEFAULT '24.891.432/0001-85' NOT NULL,
+    "state_registration" text DEFAULT '109.876.543.110',
+    "phone" text DEFAULT '(11) 3456-7890' NOT NULL,
+    "whatsapp" text DEFAULT '(11) 98765-4321' NOT NULL,
+    "email" text DEFAULT 'contato@oficinacentral.com.br' NOT NULL,
+    "website" text DEFAULT 'www.oficinacentral.com.br',
+    "pix_key" text DEFAULT '24.891.432/0001-85' NOT NULL,
+    "pix_key_type" text DEFAULT 'CNPJ' NOT NULL,
+    "pix_recipient" text DEFAULT 'Oficina Central Ltda' NOT NULL,
+    "street" text DEFAULT 'Av. dos Bandeirantes' NOT NULL,
+    "number" text DEFAULT '2450' NOT NULL,
+    "complement" text DEFAULT 'Galpão A',
+    "neighborhood" text DEFAULT 'Vila Olímpia' NOT NULL,
+    "city" text DEFAULT 'São Paulo' NOT NULL,
+    "state" text DEFAULT 'SP' NOT NULL,
+    "zip_code" text DEFAULT '04071-000' NOT NULL,
+    "technician" text DEFAULT 'Henrique Halbercone — Consultor Técnico Responsável' NOT NULL,
+    "default_warranty" text DEFAULT 'Garantia legal de 90 (noventa) dias para serviços executados e peças novas aplicadas, conforme estabelece o Art. 26 da Lei Federal nº 8.078/1990 (Código de Defesa do Consumidor).' NOT NULL,
+    "commercial_conditions" text DEFAULT '["Orçamento preliminar válido pelo prazo indicado a contar da data de emissão.","Formas de pagamento: Pix, Cartão de Débito ou Cartão de Crédito em até 12x.","Havendo necessidade de substituição de componentes adicionais identificados após a desmontagem técnica, será solicitada nova autorização prévia ao cliente.","As peças substituídas ficarão à disposição do proprietário até a entrega do veículo."]' NOT NULL,
+    "updated_at" timestamp DEFAULT now() NOT NULL
+  )`
+];
+
 async function ensureSchema() {
-  try {
-    await db.execute(sql`
-      CREATE TABLE IF NOT EXISTS "catalog_items" (
-        "id" serial PRIMARY KEY NOT NULL,
-        "type" text NOT NULL,
-        "name" text NOT NULL,
-        "sku" text DEFAULT '' NOT NULL,
-        "unit" text DEFAULT 'un' NOT NULL,
-        "price" integer DEFAULT 0 NOT NULL,
-        "cost" integer DEFAULT 0 NOT NULL,
-        "stock" integer DEFAULT 0 NOT NULL,
-        "min_stock" integer DEFAULT 0 NOT NULL,
-        "active" boolean DEFAULT true NOT NULL,
-        "created_at" timestamp DEFAULT now() NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS "customers" (
-        "id" serial PRIMARY KEY NOT NULL,
-        "name" text NOT NULL,
-        "phone" text DEFAULT '' NOT NULL,
-        "email" text DEFAULT '' NOT NULL,
-        "document" text DEFAULT '' NOT NULL,
-        "notes" text DEFAULT '' NOT NULL,
-        "created_at" timestamp DEFAULT now() NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS "vehicles" (
-        "id" serial PRIMARY KEY NOT NULL,
-        "customer_id" integer NOT NULL,
-        "plate" text NOT NULL,
-        "brand" text NOT NULL,
-        "model" text NOT NULL,
-        "year" integer,
-        "color" text DEFAULT '' NOT NULL,
-        "mileage" integer DEFAULT 0 NOT NULL,
-        "created_at" timestamp DEFAULT now() NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS "mechanics" (
-        "id" serial PRIMARY KEY NOT NULL,
-        "name" text NOT NULL,
-        "specialty" text DEFAULT '' NOT NULL,
-        "active" boolean DEFAULT true NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS "quotes" (
-        "id" serial PRIMARY KEY NOT NULL,
-        "customer_id" integer NOT NULL,
-        "vehicle_id" integer NOT NULL,
-        "status" text DEFAULT 'rascunho' NOT NULL,
-        "complaint" text DEFAULT '' NOT NULL,
-        "notes" text DEFAULT '' NOT NULL,
-        "discount" integer DEFAULT 0 NOT NULL,
-        "valid_until" timestamp,
-        "sent_at" timestamp,
-        "approved_at" timestamp,
-        "created_at" timestamp DEFAULT now() NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS "quote_items" (
-        "id" serial PRIMARY KEY NOT NULL,
-        "quote_id" integer NOT NULL,
-        "catalog_item_id" integer,
-        "type" text NOT NULL,
-        "description" text NOT NULL,
-        "quantity" double precision DEFAULT 1 NOT NULL,
-        "unit" text DEFAULT 'un' NOT NULL,
-        "unit_price" integer DEFAULT 0 NOT NULL,
-        "unit_cost" integer DEFAULT 0 NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS "work_orders" (
-        "id" serial PRIMARY KEY NOT NULL,
-        "quote_id" integer,
-        "customer_id" integer NOT NULL,
-        "vehicle_id" integer NOT NULL,
-        "mechanic_id" integer,
-        "status" text DEFAULT 'aguardando' NOT NULL,
-        "complaint" text DEFAULT '' NOT NULL,
-        "diagnosis" text DEFAULT '' NOT NULL,
-        "notes" text DEFAULT '' NOT NULL,
-        "mileage_in" integer DEFAULT 0 NOT NULL,
-        "discount" integer DEFAULT 0 NOT NULL,
-        "stock_deducted" boolean DEFAULT false NOT NULL,
-        "opened_at" timestamp DEFAULT now() NOT NULL,
-        "promised_at" timestamp,
-        "ready_at" timestamp,
-        "delivered_at" timestamp
-      );
-      CREATE TABLE IF NOT EXISTS "work_order_items" (
-        "id" serial PRIMARY KEY NOT NULL,
-        "work_order_id" integer NOT NULL,
-        "catalog_item_id" integer,
-        "type" text NOT NULL,
-        "description" text NOT NULL,
-        "quantity" double precision DEFAULT 1 NOT NULL,
-        "unit" text DEFAULT 'un' NOT NULL,
-        "unit_price" integer DEFAULT 0 NOT NULL,
-        "unit_cost" integer DEFAULT 0 NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS "work_order_events" (
-        "id" serial PRIMARY KEY NOT NULL,
-        "work_order_id" integer NOT NULL,
-        "kind" text DEFAULT 'info' NOT NULL,
-        "message" text NOT NULL,
-        "created_at" timestamp DEFAULT now() NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS "payments" (
-        "id" serial PRIMARY KEY NOT NULL,
-        "work_order_id" integer NOT NULL,
-        "amount" integer NOT NULL,
-        "method" text DEFAULT 'pix' NOT NULL,
-        "paid_at" timestamp DEFAULT now() NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS "followups" (
-        "id" serial PRIMARY KEY NOT NULL,
-        "work_order_id" integer NOT NULL,
-        "customer_id" integer NOT NULL,
-        "vehicle_id" integer NOT NULL,
-        "type" text NOT NULL,
-        "status" text DEFAULT 'pendente' NOT NULL,
-        "due_at" timestamp NOT NULL,
-        "completed_at" timestamp,
-        "rating" integer,
-        "feedback" text DEFAULT '' NOT NULL,
-        "created_at" timestamp DEFAULT now() NOT NULL
-      );
-      CREATE TABLE IF NOT EXISTS "workshop_settings" (
-        "id" serial PRIMARY KEY NOT NULL,
-        "name" text DEFAULT 'Oficina Central' NOT NULL,
-        "legal_name" text DEFAULT 'Oficina Central Auto Mecânica & Serviços Ltda.' NOT NULL,
-        "document" text DEFAULT '24.891.432/0001-85' NOT NULL,
-        "state_registration" text DEFAULT '109.876.543.110',
-        "phone" text DEFAULT '(11) 3456-7890' NOT NULL,
-        "whatsapp" text DEFAULT '(11) 98765-4321' NOT NULL,
-        "email" text DEFAULT 'contato@oficinacentral.com.br' NOT NULL,
-        "website" text DEFAULT 'www.oficinacentral.com.br',
-        "pix_key" text DEFAULT '24.891.432/0001-85' NOT NULL,
-        "pix_key_type" text DEFAULT 'CNPJ' NOT NULL,
-        "pix_recipient" text DEFAULT 'Oficina Central Ltda' NOT NULL,
-        "street" text DEFAULT 'Av. dos Bandeirantes' NOT NULL,
-        "number" text DEFAULT '2450' NOT NULL,
-        "complement" text DEFAULT 'Galpão A',
-        "neighborhood" text DEFAULT 'Vila Olímpia' NOT NULL,
-        "city" text DEFAULT 'São Paulo' NOT NULL,
-        "state" text DEFAULT 'SP' NOT NULL,
-        "zip_code" text DEFAULT '04071-000' NOT NULL,
-        "technician" text DEFAULT 'Henrique Halbercone — Consultor Técnico Responsável' NOT NULL,
-        "default_warranty" text DEFAULT 'Garantia legal de 90 (noventa) dias para serviços executados e peças novas aplicadas, conforme estabelece o Art. 26 da Lei Federal nº 8.078/1990 (Código de Defesa do Consumidor).' NOT NULL,
-        "commercial_conditions" text DEFAULT '["Orçamento preliminar válido pelo prazo indicado a contar da data de emissão.","Formas de pagamento: Pix, Cartão de Débito ou Cartão de Crédito em até 12x.","Havendo necessidade de substituição de componentes adicionais identificados após a desmontagem técnica, será solicitada nova autorização prévia ao cliente.","As peças substituídas ficarão à disposição do proprietário até a entrega do veículo."]' NOT NULL,
-        "updated_at" timestamp DEFAULT now() NOT NULL
-      );
-    `);
-  } catch (err) {
-    console.warn("[mecora] Aviso ao garantir schema:", err);
+  for (const stmt of DDL_STATEMENTS) {
+    try {
+      await db.execute(sql.raw(stmt));
+    } catch (err) {
+      console.warn("[mecora] DDL aviso:", err instanceof Error ? err.message : err);
+    }
   }
 }
 
