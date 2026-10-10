@@ -13,9 +13,11 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/api/health") ||
     pathname.startsWith("/api/plate-lookup") ||
     pathname.startsWith("/login") ||
+    pathname.startsWith("/landing") ||
     pathname.startsWith("/proposta") ||
     pathname.startsWith("/rastreio") ||
     pathname.startsWith("/avaliar") ||
+    pathname === "/" ||
     pathname.includes("."); // favicon, imagens, svg, etc.
 
   if (isPublicRoute) {

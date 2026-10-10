@@ -17,7 +17,10 @@ export async function loginAction(input: {
 }
 
 export async function quickDemoLoginAction(): Promise<ActionResult> {
-  const res = await loginUser("admin@oficina.com.br", "admin123");
+  let res = await loginUser("demo@oficinacentral.com.br", "mecora123");
+  if (!res.ok) {
+    res = await loginUser("admin@oficina.com.br", "admin123");
+  }
   if (!res.ok) {
     return fail("Conta de demonstração não encontrada no banco. Recarregue o seed.");
   }

@@ -22,8 +22,9 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const headerList = await headers();
   const pathname = headerList.get("x-pathname") || "";
-  const isCleanLayout =
+  const isExplicitCleanRoute =
     pathname.startsWith("/login") ||
+    pathname.startsWith("/landing") ||
     pathname.startsWith("/proposta") ||
     pathname.startsWith("/rastreio") ||
     pathname.startsWith("/avaliar") ||
@@ -32,20 +33,28 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   let counts = { orders: 0, followups: 0, quotes: 0 };
   let session = null;
 
-  if (!isCleanLayout) {
-    try {
-      await ensureSeed();
-      [counts, session] = await Promise.all([
-        getSidebarCounts().catch(() => ({ orders: 0, followups: 0, quotes: 0 })),
-        getSession().catch(() => null),
-      ]);
-    } catch (err) {
-      console.error("[mecora] falha ao preparar dados iniciais", err);
-    }
+  try {
+    await ensureSeed();
+    [counts, session] = await Promise.all([
+      getSidebarCounts().catch(() => ({ orders: 0, followups: 0, quotes: 0 })),
+      getSession().catch(() => null),
+    ]);
+  } catch (err) {
+    console.error("[mecora] falha ao preparar dados iniciais", err);
   }
+
+  const isCleanLayout = isExplicitCleanRoute || (pathname === "/" && !session);
 
   return (
     <html lang="pt-BR">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Sora:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="bg-canvas font-sans text-ink antialiased selection:bg-lime-primary selection:text-ink overflow-x-hidden min-h-screen">
         {isCleanLayout ? (
           <main className="min-h-screen w-full">

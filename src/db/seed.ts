@@ -321,6 +321,19 @@ async function runSeed() {
         active: true,
       });
     }
+
+    const [uDemo] = await db.select({ id: users.id }).from(users).where(eq(users.email, "demo@oficinacentral.com.br")).limit(1);
+    if (!uDemo) {
+      const { hashPassword } = await import("@/lib/auth");
+      await db.insert(users).values({
+        workshopId: 1,
+        name: "Demonstração Oficina Central",
+        email: "demo@oficinacentral.com.br",
+        passwordHash: hashPassword("mecora123"),
+        role: "admin",
+        active: true,
+      });
+    }
   } catch (err) {
     console.warn("[mecora] Aviso ao inicializar usuário/oficina admin:", err);
   }

@@ -44,6 +44,53 @@
   --color-brand-500: #a2d718;
   --color-brand-600: #84b30e;
   --color-brand-700: #64890c;
+
+  /* Landing page display & animations */
+  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --color-void: #060709;
+  --color-carbon: #10141b;
+  --color-lime-neon: #c8f135;
+  --color-lime-soft: #dcff5c;
+  --color-lime-deep: #9dc41a;
+  --color-mist: #f2f3f6;
+
+  --animate-marquee: marquee 32s linear infinite;
+  --animate-marquee-fast: marquee 18s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-slow: float 11s ease-in-out infinite;
+  --animate-spin-slow: spin 22s linear infinite;
+  --animate-pulse-dot: pulseDot 2s ease-in-out infinite;
+  --animate-shimmer: shimmer 2.8s linear infinite;
+  --animate-scan: scan 3.2s ease-in-out infinite;
+  --animate-beam: beam 2.6s linear infinite;
+
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-16px); }
+  }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.82); }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+  @keyframes scan {
+    0%, 100% { top: 6%; opacity: 0; }
+    15% { opacity: 1; }
+    50% { top: 88%; opacity: 1; }
+    85% { opacity: 1; }
+    100% { top: 6%; opacity: 0; }
+  }
+  @keyframes beam {
+    from { stroke-dashoffset: 24; }
+    to { stroke-dashoffset: 0; }
+  }
 }
 
 html {
@@ -227,5 +274,148 @@ body {
   tfoot {
     display: table-footer-group !important;
   }
+}
+
+/* ==========================================================================
+   Landing Page Utilities
+   ========================================================================== */
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.glass-dark {
+  background: rgba(16, 20, 27, 0.72);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-lime {
+  background: rgba(200, 241, 53, 0.08);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(200, 241, 53, 0.22);
+}
+
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.grid-bg-light {
+  background-image:
+    linear-gradient(rgba(14, 18, 24, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(14, 18, 24, 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.noise::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+}
+
+.text-stroke-lime {
+  -webkit-text-stroke: 1.5px rgba(200, 241, 53, 0.55);
+  color: transparent;
+}
+
+.shimmer-text {
+  background: linear-gradient(110deg, #e8eaf0 30%, #c8f135 45%, #e8eaf0 60%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: var(--animate-shimmer);
+}
+
+.card-3d {
+  transform-style: preserve-3d;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.plate {
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+  background: linear-gradient(180deg, #1e4fd8 0%, #1e4fd8 26%, #ffffff 26%, #ffffff 100%);
+  border: 1.5px solid #c6cbd6;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.plate-dark {
+  font-family: var(--font-mono);
+  background: linear-gradient(180deg, #1e4fd8 0%, #1e4fd8 30%, #14181f 30%, #14181f 100%);
+  border: 1px solid #2a3342;
+}
+
+.phone-notch {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 112px;
+  height: 26px;
+  background: #0b0e13;
+  border-radius: 999px;
+  z-index: 20;
+}
+
+.sig-pad {
+  background-image: radial-gradient(rgba(14, 18, 24, 0.12) 1px, transparent 1px);
+  background-size: 14px 14px;
+  touch-action: none;
+}
+
+input[type="range"].lime-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c8f135 var(--fill, 60%), #e2e5ec var(--fill, 60%));
+  outline: none;
+}
+
+input[type="range"].lime-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #0e1218;
+  border: 3px solid #c8f135;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+.toggle-dot {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.pop-in {
+  animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes tickUp {
+  0% { transform: translateY(10px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.tick-up {
+  animation: tickUp 0.4s ease both;
 }
 

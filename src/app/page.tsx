@@ -40,10 +40,17 @@ import {
 } from "@/lib/format";
 import { Avatar, Card, EmptyState, OsBadge, Plate, cn } from "@/components/ui";
 import { RevenueChart, SegmentBar } from "@/components/charts";
+import { getSession } from "@/lib/auth";
+import { LandingPage } from "@/components/landing/LandingPage";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
+  const session = await getSession();
+  if (!session) {
+    return <LandingPage />;
+  }
+
   const d = await getDashboard();
 
   const inService = d.active.filter((o) => o.status !== "pronto").length;
