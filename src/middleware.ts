@@ -15,6 +15,7 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/login") ||
     pathname.startsWith("/proposta") ||
     pathname.startsWith("/rastreio") ||
+    pathname.startsWith("/avaliar") ||
     pathname.includes("."); // favicon, imagens, svg, etc.
 
   if (isPublicRoute) {

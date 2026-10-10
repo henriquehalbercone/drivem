@@ -38,7 +38,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const isCleanLayout =
     pathname.startsWith("/login") ||
     pathname.startsWith("/proposta") ||
-    pathname.startsWith("/rastreio");
+    pathname.startsWith("/rastreio") ||
+    pathname.startsWith("/avaliar") ||
+    pathname.startsWith("/tv");
 
   return (
     <html lang="pt-BR">

@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, or } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { db } from "@/db";
 import { quoteItems, quotes } from "@/db/schema";
 import { fail, refreshAll, type ActionResult } from "@/lib/server-utils";
@@ -69,5 +69,129 @@ export async function approveQuoteByClient(
   } catch (error) {
     console.error("[mecora] Erro ao aprovar orçamento pelo cliente:", error);
     return fail("Não foi possível confirmar a aprovação no momento.");
+  }
+}
+
+export async function submitPublicRating(
+  orderIdOrToken: number | string,
+  rating: number,
+  feedback?: string,
+): Promise<ActionResult<{ recordedAt: string }>> {
+  try {
+    const isNumeric = typeof orderIdOrToken === "number" || /^\d+$/.test(String(orderIdOrToken).trim());
+    const { workOrders, followups, workOrderEvents } = await import("@/db/schema");
+
+    const [order] = await db
+      .select({
+        id: workOrders.id,
+        workshopId: workOrders.workshopId,
+        customerId: workOrders.customerId,
+        vehicleId: workOrders.vehicleId,
+        status: workOrders.status,
+      })
+      .from(workOrders)
+      .where(
+        isNumeric
+          ? or(eq(workOrders.id, Number(orderIdOrToken)), eq(workOrders.publicToken, String(orderIdOrToken).trim()))
+          : eq(workOrders.publicToken, String(orderIdOrToken).trim()),
+      )
+      .limit(1);
+
+    if (!order) {
+      return fail("Ordem de serviço não encontrada.");
+    }
+
+    const cleanRating = Math.max(0, Math.min(10, Math.round(Number(rating) || 0)));
+    const cleanFeedback = String(feedback ?? "").trim().slice(0, 1000);
+    const now = new Date();
+
+    // Atualiza ou insere followup de satisfação
+    const [existing] = await db
+      .select({ id: followups.id })
+      .from(followups)
+      .where(and(eq(followups.workOrderId, order.id), eq(followups.type, "satisfacao")))
+      .limit(1);
+
+    if (existing) {
+      await db
+        .update(followups)
+        .set({
+          rating: cleanRating,
+          feedback: cleanFeedback,
+          status: "concluido",
+          completedAt: now,
+        })
+        .where(eq(followups.id, existing.id));
+    } else {
+      await db.insert(followups).values({
+        workOrderId: order.id,
+        customerId: order.customerId,
+        vehicleId: order.vehicleId,
+        type: "satisfacao",
+        status: "concluido",
+        dueAt: now,
+        completedAt: now,
+        rating: cleanRating,
+        feedback: cleanFeedback,
+      });
+    }
+
+    // Registra na timeline da OS
+    await db.insert(workOrderEvents).values({
+      workOrderId: order.id,
+      kind: "info",
+      message: `Avaliação do cliente registrada via portal público: nota ${cleanRating}/10. ${cleanFeedback ? `Comentário: "${cleanFeedback}"` : ""}`,
+      createdAt: now,
+    });
+
+    refreshAll();
+    return { ok: true, recordedAt: now.toISOString() };
+  } catch (error) {
+    console.error("[mecora] Erro ao registrar avaliação pública:", error);
+    return fail("Não foi possível enviar sua avaliação no momento.");
+  }
+}
+
+export async function signOrderDelivery(
+  orderIdOrToken: number | string,
+  signerName: string,
+): Promise<ActionResult<{ signedAt: string }>> {
+  try {
+    const isNumeric = typeof orderIdOrToken === "number" || /^\d+$/.test(String(orderIdOrToken).trim());
+    const { workOrders, workOrderEvents } = await import("@/db/schema");
+
+    const [order] = await db
+      .select({
+        id: workOrders.id,
+        workshopId: workOrders.workshopId,
+        status: workOrders.status,
+      })
+      .from(workOrders)
+      .where(
+        isNumeric
+          ? or(eq(workOrders.id, Number(orderIdOrToken)), eq(workOrders.publicToken, String(orderIdOrToken).trim()))
+          : eq(workOrders.publicToken, String(orderIdOrToken).trim()),
+      )
+      .limit(1);
+
+    if (!order) {
+      return fail("Ordem de serviço não encontrada.");
+    }
+
+    const cleanName = String(signerName ?? "").trim().slice(0, 100) || "Cliente";
+    const now = new Date();
+
+    await db.insert(workOrderEvents).values({
+      workOrderId: order.id,
+      kind: "info",
+      message: `Assinatura de entrega digital confirmada por: ${cleanName}.`,
+      createdAt: now,
+    });
+
+    refreshAll();
+    return { ok: true, signedAt: now.toISOString() };
+  } catch (error) {
+    console.error("[mecora] Erro ao registrar assinatura digital:", error);
+    return fail("Não foi possível registrar a assinatura no momento.");
   }
 }

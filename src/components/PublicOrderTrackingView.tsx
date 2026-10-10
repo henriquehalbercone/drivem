@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { DigitalSignaturePad } from "@/components/DigitalSignaturePad";
 import {
   CalendarClock,
   Check,
@@ -34,6 +35,7 @@ import type { WorkshopConfig } from "@/lib/workshop";
 type PublicTrackingProps = {
   order: {
     id: number;
+    publicToken?: string;
     status: OsStatus;
     complaint?: string;
     diagnosis?: string;
@@ -393,6 +395,36 @@ export function PublicOrderTrackingView({ order, workshop }: PublicTrackingProps
             </a>
           </div>
         </div>
+
+        {/* ASSINATURA DIGITAL DE RETIRADA */}
+        {(order.status === "pronto" || order.status === "entregue") && (
+          <DigitalSignaturePad
+            orderToken={order.publicToken || String(order.id)}
+            customerName={order.customerName}
+            orderId={order.id}
+          />
+        )}
+
+        {/* AVALIAÇÃO NPS */}
+        {order.status === "entregue" && (
+          <div className="rounded-3xl bg-emerald-500/10 border border-emerald-500/20 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <Sparkles className="size-6 text-emerald-600 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-bold text-emerald-950">Como foi a sua experiência com o serviço?</p>
+                <p className="text-xs text-emerald-800 mt-0.5">
+                  Sua opinião ajuda nossa equipe técnica a manter o mais alto padrão de transparência e agilidade.
+                </p>
+              </div>
+            </div>
+            <Link
+              href={`/avaliar/${order.publicToken || order.id}`}
+              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 py-3 text-xs font-black text-[#14151b] hover:brightness-105 transition-all shadow-md shadow-emerald-500/20 shrink-0"
+            >
+              <span>Avaliar Atendimento</span>
+            </Link>
+          </div>
+        )}
 
         {/* GARANTIA */}
         <div className="rounded-3xl bg-white p-5 shadow-sm border border-stone-200/80 flex items-start gap-3">

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CheckCircle2, MessageCircle, PiggyBank, Receipt, TrendingUp, UserCheck, Wallet } from "lucide-react";
+import { CheckCircle2, Download, MessageCircle, PiggyBank, Receipt, TrendingUp, UserCheck, Wallet } from "lucide-react";
 import { getFinance } from "@/lib/queries";
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/lib/domain";
 import {
@@ -29,6 +29,17 @@ export default async function FinancePage() {
       <PageHeader
         title="Financeiro"
         subtitle="Recebimentos, contas a receber e rentabilidade das ordens de serviço."
+        actions={
+          <a
+            href="/api/financeiro/export"
+            download
+            className="btn btn-secondary inline-flex items-center gap-2"
+            title="Exportar dados financeiros para planilha Excel / CSV"
+          >
+            <Download className="size-4 text-emerald-600" />
+            <span>Exportar CSV</span>
+          </a>
+        }
       />
 
       <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

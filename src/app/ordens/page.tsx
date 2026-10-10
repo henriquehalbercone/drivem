@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LayoutGrid, List, Plus, Search, Wrench } from "lucide-react";
+import { LayoutGrid, List, Plus, Search, Tv, Wrench } from "lucide-react";
 import { listWorkOrders } from "@/lib/queries";
 import { OS_ACTIVE_STATUSES } from "@/lib/domain";
 import { dayDiff, fmtDate, money, orderNumber, relativeDay } from "@/lib/format";
@@ -66,10 +66,21 @@ export default async function OrdersPage({
             : "Histórico completo de ordens de serviço."
         }
         actions={
-          <Link href="/ordens/nova" className="btn btn-primary hidden sm:inline-flex">
-            <Plus className="size-4" />
-            Nova OS
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/tv"
+              target="_blank"
+              className="btn btn-secondary inline-flex items-center gap-1.5"
+              title="Abrir Painel em Tela Cheia para TV ou Monitor do Pátio"
+            >
+              <Tv className="size-4 text-violet-600" />
+              <span>Modo TV</span>
+            </Link>
+            <Link href="/ordens/nova" className="btn btn-primary inline-flex items-center gap-1.5">
+              <Plus className="size-4" />
+              Nova OS
+            </Link>
+          </div>
         }
       />
 
