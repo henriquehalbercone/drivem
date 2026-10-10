@@ -144,6 +144,20 @@ export function QuoteDetailView({
           <div className="grid items-start gap-5 xl:grid-cols-[1fr_22rem]">
             {/* Coluna Principal: Itens, Tabela e Detalhes */}
             <div className="space-y-5 min-w-0">
+              {quote.status === "enviado" && (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-xl bg-amber-50/80 p-3.5 text-xs text-amber-900 border border-amber-200/80 shadow-2xs">
+                  <div className="flex items-center gap-2">
+                    <span className="size-2 shrink-0 rounded-full bg-amber-500 animate-pulse" />
+                    <span>
+                      <strong>Proposta enviada ao cliente.</strong> A edição de itens e valores foi congelada para garantir a conformidade da negociação.
+                    </span>
+                  </div>
+                  <div className="text-[11px] font-semibold text-amber-800 shrink-0">
+                    Clique em <strong>Revisar proposta</strong> acima para desbloquear edições.
+                  </div>
+                </div>
+              )}
+
               <Card title="Serviços e peças do orçamento" bodyClassName="p-0">
                 <ItemsManager
                   kind="quote"

@@ -105,11 +105,39 @@ export async function createWorkOrder(input: {
 
 /* -------------------------------- Estoque --------------------------------- */
 
-async function deductStock(tx: Tx, orderId: number, direction: 1 | -1) {
+async function checkAndDeductStock(tx: Tx, orderId: number, direction: 1 | -1): Promise<{ ok: boolean; error?: string }> {
   const parts = await tx
-    .select()
+    .select({
+      id: workOrderItems.id,
+      catalogItemId: workOrderItems.catalogItemId,
+      description: workOrderItems.description,
+      quantity: workOrderItems.quantity,
+    })
     .from(workOrderItems)
     .where(and(eq(workOrderItems.workOrderId, orderId), eq(workOrderItems.type, "peca")));
+
+  if (direction === 1) {
+    // 1. Validar disponibilidade de todas as peças antes de aplicar baixa
+    const shortages: string[] = [];
+    for (const p of parts) {
+      if (!p.catalogItemId) continue;
+      const [cat] = await tx
+        .select({ id: catalogItems.id, name: catalogItems.name, stock: catalogItems.stock })
+        .from(catalogItems)
+        .where(eq(catalogItems.id, p.catalogItemId));
+      if (cat && cat.stock < p.quantity) {
+        shortages.push(`"${cat.name}" (saldo: ${cat.stock}, necessário: ${p.quantity})`);
+      }
+    }
+    if (shortages.length > 0) {
+      return {
+        ok: false,
+        error: `Estoque insuficiente para concluir o serviço: ${shortages.join("; ")}. Ajuste o estoque ou altere os itens da OS.`,
+      };
+    }
+  }
+
+  // 2. Aplicar baixa ou estorno atômico
   for (const p of parts) {
     if (!p.catalogItemId) continue;
     await tx
@@ -117,11 +145,13 @@ async function deductStock(tx: Tx, orderId: number, direction: 1 | -1) {
       .set({
         stock:
           direction === 1
-            ? sql`greatest(${catalogItems.stock} - ${p.quantity}, 0)`
+            ? sql`${catalogItems.stock} - ${p.quantity}`
             : sql`${catalogItems.stock} + ${p.quantity}`,
       })
       .where(eq(catalogItems.id, p.catalogItemId));
   }
+
+  return { ok: true };
 }
 
 /* ---------------------------------- Status -------------------------------- */
@@ -134,54 +164,61 @@ export async function setOrderStatus(id: number, status: OsStatus): Promise<Acti
   if (os.status === status) return { ok: true };
 
   const now = new Date();
-  await db.transaction(async (tx) => {
-    const patch: Partial<typeof workOrders.$inferInsert> = { status };
+  try {
+    await db.transaction(async (tx) => {
+      const patch: Partial<typeof workOrders.$inferInsert> = { status };
 
-    if (status === "pronto") patch.readyAt = now;
-    else if (status === "entregue") {
-      patch.deliveredAt = now;
-      if (!os.readyAt) patch.readyAt = now;
-    } else if (os.readyAt) patch.readyAt = null;
+      if (status === "pronto") patch.readyAt = now;
+      else if (status === "entregue") {
+        patch.deliveredAt = now;
+        if (!os.readyAt) patch.readyAt = now;
+      } else if (os.readyAt) patch.readyAt = null;
 
-    if ((status === "pronto" || status === "entregue") && !os.stockDeducted) {
-      await deductStock(tx, id, 1);
-      patch.stockDeducted = true;
-    }
-    if (status === "cancelada" && os.stockDeducted) {
-      await deductStock(tx, id, -1);
-      patch.stockDeducted = false;
-    }
-
-    await tx.update(workOrders).set(patch).where(eq(workOrders.id, id));
-
-    await tx.insert(workOrderEvents).values({
-      workOrderId: id,
-      kind: "status",
-      message:
-        status === "entregue"
-          ? "Veículo entregue ao cliente"
-          : status === "pronto"
-            ? "Serviço concluído — veículo pronto para retirada"
-            : `Status alterado para ${OS_STATUS_META[status].label}`,
-      createdAt: now,
-    });
-
-    if (status === "entregue") {
-      const existing = await tx
-        .select({ id: followups.id })
-        .from(followups)
-        .where(eq(followups.workOrderId, id))
-        .limit(1);
-      if (existing.length === 0) {
-        const base = { workOrderId: id, customerId: os.customerId, vehicleId: os.vehicleId };
-        await tx.insert(followups).values([
-          { ...base, type: "satisfacao", dueAt: addDays(now, 2) },
-          { ...base, type: "retorno", dueAt: addDays(now, 30) },
-          { ...base, type: "revisao", dueAt: addDays(now, 180) },
-        ]);
+      if ((status === "pronto" || status === "entregue") && !os.stockDeducted) {
+        const stockRes = await checkAndDeductStock(tx, id, 1);
+        if (!stockRes.ok) {
+          throw new Error(stockRes.error);
+        }
+        patch.stockDeducted = true;
       }
-    }
-  });
+      if (status === "cancelada" && os.stockDeducted) {
+        await checkAndDeductStock(tx, id, -1);
+        patch.stockDeducted = false;
+      }
+
+      await tx.update(workOrders).set(patch).where(eq(workOrders.id, id));
+
+      await tx.insert(workOrderEvents).values({
+        workOrderId: id,
+        kind: "status",
+        message:
+          status === "entregue"
+            ? "Veículo entregue ao cliente"
+            : status === "pronto"
+              ? "Serviço concluído — veículo pronto para retirada"
+              : `Status alterado para ${OS_STATUS_META[status].label}`,
+        createdAt: now,
+      });
+
+      if (status === "entregue") {
+        const existing = await tx
+          .select({ id: followups.id })
+          .from(followups)
+          .where(eq(followups.workOrderId, id))
+          .limit(1);
+        if (existing.length === 0) {
+          const base = { workOrderId: id, customerId: os.customerId, vehicleId: os.vehicleId };
+          await tx.insert(followups).values([
+            { ...base, type: "satisfacao", dueAt: addDays(now, 2) },
+            { ...base, type: "retorno", dueAt: addDays(now, 30) },
+            { ...base, type: "revisao", dueAt: addDays(now, 180) },
+          ]);
+        }
+      }
+    });
+  } catch (err: any) {
+    return fail(err.message || "Não foi possível atualizar o status da OS.");
+  }
 
   refreshAll();
   return { ok: true };
@@ -199,6 +236,12 @@ export async function updateOrderDetails(
     checklist?: string;
   },
 ): Promise<ActionResult> {
+  const [os] = await db.select().from(workOrders).where(eq(workOrders.id, id));
+  if (!os) return fail("OS não encontrada.");
+  if (os.status === "entregue" || os.status === "cancelada") {
+    return fail("Não é permitido alterar os detalhes de uma ordem de serviço finalizada ou cancelada.");
+  }
+
   const updateData: Record<string, any> = {
     diagnosis: String(input.diagnosis ?? "").trim().slice(0, 3000),
     notes: String(input.notes ?? "").trim().slice(0, 3000),
@@ -228,18 +271,36 @@ export async function addItem(kind: Kind, parentId: number, item: ItemInput): Pr
   if (kind === "quote") {
     const [q] = await db.select().from(quotes).where(eq(quotes.id, parentId));
     if (!q) return fail("Orçamento não encontrado.");
-    if (q.status !== "rascunho" && q.status !== "enviado") return fail("Este orçamento não pode mais ser editado.");
+    if (q.status !== "rascunho") {
+      return fail(
+        q.status === "convertido"
+          ? "Este orçamento já virou uma OS e não pode ser editado."
+          : "Este orçamento já foi compartilhado com o cliente. Reabra para revisão antes de alterar itens.",
+      );
+    }
     await db.insert(quoteItems).values({ ...resolved, quoteId: parentId });
   } else {
     const [os] = await db.select().from(workOrders).where(eq(workOrders.id, parentId));
     if (!os) return fail("OS não encontrada.");
     if (os.status === "entregue" || os.status === "cancelada") return fail("Esta OS não pode mais ser editada.");
+
+    // Se o estoque desta OS já foi baixado e estamos adicionando uma nova peça, validar saldo disponível
+    if (os.stockDeducted && resolved.type === "peca" && resolved.catalogItemId) {
+      const [cat] = await db
+        .select({ id: catalogItems.id, name: catalogItems.name, stock: catalogItems.stock })
+        .from(catalogItems)
+        .where(eq(catalogItems.id, resolved.catalogItemId));
+      if (cat && cat.stock < resolved.quantity) {
+        return fail(`Estoque insuficiente para "${cat.name}": saldo disponível ${cat.stock}, solicitado ${resolved.quantity}.`);
+      }
+    }
+
     await db.transaction(async (tx) => {
       await tx.insert(workOrderItems).values({ ...resolved, workOrderId: parentId });
       if (os.stockDeducted && resolved.type === "peca" && resolved.catalogItemId) {
         await tx
           .update(catalogItems)
-          .set({ stock: sql`greatest(${catalogItems.stock} - ${resolved.quantity}, 0)` })
+          .set({ stock: sql`${catalogItems.stock} - ${resolved.quantity}` })
           .where(eq(catalogItems.id, resolved.catalogItemId));
       }
       await tx.insert(workOrderEvents).values({
@@ -259,7 +320,9 @@ export async function removeItem(kind: Kind, itemId: number): Promise<ActionResu
     const [it] = await db.select().from(quoteItems).where(eq(quoteItems.id, itemId));
     if (!it) return fail("Item não encontrado.");
     const [q] = await db.select().from(quotes).where(eq(quotes.id, it.quoteId));
-    if (!q || (q.status !== "rascunho" && q.status !== "enviado")) return fail("Este orçamento não pode mais ser editado.");
+    if (!q || q.status !== "rascunho") {
+      return fail("Este orçamento já foi enviado ou aprovado. Reabra para revisão antes de remover itens.");
+    }
     await db.delete(quoteItems).where(eq(quoteItems.id, itemId));
   } else {
     const [it] = await db.select().from(workOrderItems).where(eq(workOrderItems.id, itemId));
@@ -289,10 +352,20 @@ export async function removeItem(kind: Kind, itemId: number): Promise<ActionResu
 export async function setDiscount(kind: Kind, parentId: number, cents: number): Promise<ActionResult> {
   const value = Math.max(0, toInt(cents));
   if (kind === "quote") {
+    const [q] = await db.select().from(quotes).where(eq(quotes.id, parentId));
+    if (!q) return fail("Orçamento não encontrado.");
+    if (q.status !== "rascunho") {
+      return fail("O desconto deste orçamento não pode ser alterado após o envio. Reabra para revisão.");
+    }
     const items = await db.select().from(quoteItems).where(eq(quoteItems.quoteId, parentId));
     const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
     await db.update(quotes).set({ discount: Math.min(value, subtotal) }).where(eq(quotes.id, parentId));
   } else {
+    const [os] = await db.select().from(workOrders).where(eq(workOrders.id, parentId));
+    if (!os) return fail("OS não encontrada.");
+    if (os.status === "entregue" || os.status === "cancelada") {
+      return fail("Não é permitido alterar descontos de uma OS finalizada ou cancelada.");
+    }
     const items = await db.select().from(workOrderItems).where(eq(workOrderItems.workOrderId, parentId));
     const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
     await db.update(workOrders).set({ discount: Math.min(value, subtotal) }).where(eq(workOrders.id, parentId));

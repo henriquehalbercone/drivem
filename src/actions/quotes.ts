@@ -74,7 +74,37 @@ export async function setQuoteStatus(
 ): Promise<ActionResult> {
   const [q] = await db.select().from(quotes).where(eq(quotes.id, id));
   if (!q) return fail("Orçamento não encontrado.");
-  if (q.status === "convertido") return fail("Este orçamento já virou uma OS.");
+  if (q.status === "convertido") return fail("Este orçamento já foi convertido em Ordem de Serviço.");
+  if (q.status === status) return { ok: true };
+
+  // 1. Validação centralizada da máquina de estados
+  const allowedTransitions: Record<string, string[]> = {
+    rascunho: ["enviado", "recusado"],
+    enviado: ["aprovado", "recusado", "rascunho"],
+    aprovado: ["enviado"], // para converter em OS, usa-se convertQuoteToOrder
+    recusado: ["rascunho", "enviado"],
+    convertido: [],
+  };
+
+  const allowed = allowedTransitions[q.status] ?? [];
+  if (!allowed.includes(status)) {
+    return fail(`Transição inválida: não é permitido alterar status de "${q.status}" para "${status}".`);
+  }
+
+  // 2. Validação de regras para avançar status
+  if (status === "enviado" || status === "aprovado") {
+    const items = await db.select({ id: quoteItems.id }).from(quoteItems).where(eq(quoteItems.quoteId, id));
+    if (items.length === 0) {
+      return fail("Adicione ao menos um item ou serviço antes de enviar ou aprovar a proposta.");
+    }
+  }
+
+  // 3. Validação de vencimento na aprovação
+  if (status === "aprovado") {
+    if (q.validUntil && new Date(q.validUntil).getTime() < Date.now()) {
+      return fail("Este orçamento está com a validade expirada. Renove a validade antes de aprovar.");
+    }
+  }
 
   const now = new Date();
   await db
@@ -89,9 +119,32 @@ export async function setQuoteStatus(
   return { ok: true };
 }
 
+export async function reopenQuoteForReview(id: number): Promise<ActionResult> {
+  const [q] = await db.select().from(quotes).where(eq(quotes.id, id));
+  if (!q) return fail("Orçamento não encontrado.");
+  if (q.status === "convertido") return fail("Orçamentos já convertidos em OS não podem ser editados.");
+
+  await db
+    .update(quotes)
+    .set({
+      status: "rascunho",
+      approvedAt: null,
+    })
+    .where(eq(quotes.id, id));
+  refreshAll();
+  return { ok: true };
+}
+
 export async function markQuoteSent(id: number): Promise<ActionResult> {
   const [q] = await db.select().from(quotes).where(eq(quotes.id, id));
   if (!q) return fail("Orçamento não encontrado.");
+  if (q.status === "convertido") return fail("Este orçamento já virou uma OS.");
+  
+  const items = await db.select({ id: quoteItems.id }).from(quoteItems).where(eq(quoteItems.quoteId, id));
+  if (items.length === 0) {
+    return fail("Adicione ao menos um serviço ou peça antes de marcar como enviado.");
+  }
+
   if (q.status === "rascunho") {
     await db.update(quotes).set({ status: "enviado", sentAt: new Date() }).where(eq(quotes.id, id));
     refreshAll();

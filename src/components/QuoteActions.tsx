@@ -9,6 +9,7 @@ import {
   Check,
   Loader2,
   MessageCircle,
+  Pencil,
   Printer,
   RefreshCw,
   Send,
@@ -22,6 +23,7 @@ import {
   deleteQuote,
   markQuoteSent,
   renewQuote,
+  reopenQuoteForReview,
   setQuoteStatus,
 } from "@/actions/quotes";
 import { Modal } from "@/components/Modal";
@@ -110,6 +112,16 @@ export function QuoteActions({
 
       {status === "enviado" && (
         <>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={pending}
+            onClick={() => run(() => reopenQuoteForReview(id))}
+            title="Voltar o orçamento para rascunho para permitir edição de itens e valores"
+          >
+            <Pencil className="size-4 text-stone-500" />
+            Revisar proposta
+          </button>
           <button type="button" className="btn btn-danger" disabled={pending} onClick={() => run(() => setQuoteStatus(id, "recusado"))}>
             <X className="size-4" />
             Recusado
@@ -135,7 +147,7 @@ export function QuoteActions({
       )}
 
       {status === "recusado" && (
-        <button type="button" className="btn btn-secondary" disabled={pending} onClick={() => run(() => setQuoteStatus(id, "enviado"))}>
+        <button type="button" className="btn btn-secondary" disabled={pending} onClick={() => run(() => setQuoteStatus(id, "rascunho"))}>
           <Undo2 className="size-4" />
           Reabrir negociação
         </button>

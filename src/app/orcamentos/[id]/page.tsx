@@ -26,7 +26,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
   if (!quote) notFound();
 
   const expired = quote.status === "enviado" && !!quote.validUntil && dayDiff(quote.validUntil) < 0;
-  const editable = quote.status === "rascunho" || quote.status === "enviado";
+  const editable = quote.status === "rascunho";
 
   const message = [
     `Olá, ${firstName(quote.customerName)}! Aqui é da Mecora 🔧`,
