@@ -29,9 +29,9 @@ export function Navbar({ onLogin, onCta }: { onLogin: () => void; onCta: () => v
         initial={{ y: -70, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        className="fixed top-0 right-0 left-0 z-[100] px-3 pt-3 sm:px-5 sm:pt-4"
+        className="fixed top-0 right-0 left-0 z-[100] px-3 pt-2.5 sm:px-5 sm:pt-4"
       >
-        <div className={cn("mx-auto flex max-w-[1200px] items-center justify-between rounded-2xl px-4 py-3 transition-all duration-300 sm:px-5", scrolled ? "glass-dark shadow-[0_16px_50px_-12px_rgba(0,0,0,0.7)]" : "border border-transparent bg-transparent")}>
+        <div className={cn("mx-auto flex max-w-[1200px] items-center justify-between rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 transition-all duration-300", scrolled ? "glass-dark bg-[#0b0e13]/90 shadow-[0_16px_50px_-12px_rgba(0,0,0,0.85)] border border-white/10 backdrop-blur-xl" : "border border-transparent bg-transparent")}>
           <a href="#topo" className="flex items-center gap-2.5">
             <Logo />
           </a>
@@ -50,7 +50,7 @@ export function Navbar({ onLogin, onCta }: { onLogin: () => void; onCta: () => v
               Testar grátis <ArrowRight className="ml-1 inline h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
-          <button onClick={() => setOpen(!open)} className="grid h-10 w-10 cursor-pointer place-items-center rounded-xl border border-white/10 bg-white/[0.06] text-white lg:hidden">
+          <button onClick={() => setOpen(!open)} aria-label="Abrir menu" className="grid h-10 w-10 cursor-pointer place-items-center rounded-xl border border-white/10 bg-white/[0.06] text-white lg:hidden">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
@@ -302,28 +302,28 @@ export function Hero({ onCta, onDemo }: { onCta: () => void; onDemo: () => void 
       <motion.div style={{ opacity: fade }} className="mx-auto max-w-[1200px] px-4 sm:px-6">
         <div className="mx-auto max-w-[920px] text-center">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <a href="#demo" className="group inline-flex items-center gap-2 rounded-full border border-[#c8f135]/25 bg-[#c8f135]/[0.07] py-1.5 pr-4 pl-1.5 text-[12.5px] font-medium text-white/80 backdrop-blur transition hover:border-[#c8f135]/50">
-              <span className="rounded-full bg-[#c8f135] px-2.5 py-0.5 text-[11px] font-extrabold text-black">NOVO</span>
-              Painel TV de pátio + aprovação via WhatsApp
-              <ChevronRight className="h-3.5 w-3.5 text-[#c8f135] transition-transform group-hover:translate-x-0.5" />
+            <a href="#demo" className="group inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#c8f135]/25 bg-[#c8f135]/[0.07] py-1.5 pr-3.5 pl-1.5 text-[11.5px] sm:text-[12.5px] font-medium text-white/80 backdrop-blur transition hover:border-[#c8f135]/50">
+              <span className="rounded-full bg-[#c8f135] px-2 sm:px-2.5 py-0.5 text-[10.5px] sm:text-[11px] font-extrabold text-black">NOVO</span>
+              <span className="truncate">Painel TV de pátio + WhatsApp</span>
+              <ChevronRight className="h-3.5 w-3.5 text-[#c8f135] transition-transform group-hover:translate-x-0.5 shrink-0" />
             </a>
           </motion.div>
 
-          <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.1 }} className="font-display mt-6 text-[38px] leading-[1.02] font-extrabold tracking-[-0.03em] text-white sm:text-[64px] lg:text-[76px]">
+          <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.1 }} className="font-display mt-6 text-[31px] xs:text-[35px] sm:text-[60px] lg:text-[76px] leading-[1.08] sm:leading-[1.02] font-extrabold tracking-[-0.03em] text-white">
             Sua oficina <span className="relative inline-block text-[#c8f135]">10x mais rápida<motion.svg viewBox="0 0 320 14" className="absolute -bottom-1 left-0 w-full sm:-bottom-2" initial={{ pathLength: 0 }}><motion.path d="M4 10 C 80 3, 240 3, 316 8" stroke="#c8f135" strokeWidth="5" strokeLinecap="round" fill="none" opacity="0.45" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.9, duration: 0.9 }} /></motion.svg></span>
-            <br className="hidden sm:block" /> do balcão ao pós-venda.
+            <span className="block mt-1 sm:mt-0">do balcão ao <span className="whitespace-nowrap">pós-venda.</span></span>
           </motion.h1>
 
-          <motion.p initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25 }} className="mx-auto mt-5 max-w-[640px] text-[15.5px] leading-relaxed text-white/60 sm:text-lg">
+          <motion.p initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25 }} className="mx-auto mt-5 max-w-[640px] text-[14.5px] sm:text-[17px] leading-relaxed text-white/60">
             Substitua planilhas e sistemas travados por uma operação visual e ágil: busca por placa em segundos, Kanban de pátio, orçamento aprovado no WhatsApp e cliente acompanhando tudo — <span className="font-semibold text-white">sem app, sem login.</span>
           </motion.p>
 
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.38 }} className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <LimeButton onClick={onCta}>Começar 14 dias grátis <ArrowRight className="h-4.5 w-4.5" /></LimeButton>
-            <GhostButton onClick={onDemo}><span className="grid h-6 w-6 place-items-center rounded-full bg-[#c8f135]"><Play className="h-3 w-3 fill-black text-black" /></span> Ver demonstração real</GhostButton>
+          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.38 }} className="mt-8 flex flex-col items-stretch sm:items-center justify-center gap-3 sm:flex-row w-full max-w-[440px] sm:max-w-none mx-auto">
+            <LimeButton onClick={onCta} className="w-full sm:w-auto text-[14.5px] py-3.5">Começar 14 dias grátis <ArrowRight className="h-4.5 w-4.5" /></LimeButton>
+            <GhostButton onClick={onDemo} className="w-full sm:w-auto text-[14px] py-3.5"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#c8f135] shrink-0"><Play className="h-3 w-3 fill-black text-black" /></span> Ver demonstração real</GhostButton>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12.5px] text-white/45">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12px] sm:text-[12.5px] text-white/45">
             <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> Sem cartão de crédito</span>
             <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> Migração do Excel gratuita</span>
             <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> Suporte em português</span>
@@ -445,7 +445,7 @@ export function Workflow() {
       <div className="relative mx-auto max-w-[1200px] px-4 sm:px-6">
         <Reveal className="mx-auto max-w-[700px] text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#c8f135]/25 bg-[#c8f135]/[0.07] px-4 py-1.5 text-[12px] font-semibold tracking-[0.14em] text-[#c8f135] uppercase">Do portão ao pós-venda</div>
-          <h2 className="font-display mt-5 text-[30px] leading-tight font-extrabold tracking-tight text-white sm:text-[46px]">Um fluxo contínuo.<br />Zero atrito.</h2>
+          <h2 className="font-display mt-5 text-[24px] sm:text-[46px] leading-tight font-extrabold tracking-tight text-white">Um fluxo contínuo. Zero atrito.</h2>
           <p className="mt-4 text-white/55">Da entrada do carro à avaliação final, cada etapa alimenta a próxima automaticamente.</p>
         </Reveal>
         <div className="relative mt-12 sm:mt-16">

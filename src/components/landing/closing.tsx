@@ -39,7 +39,7 @@ export function FeaturesBento() {
     <section id="recursos" className="relative mx-auto max-w-[1200px] scroll-mt-16 px-4 py-20 sm:px-6 sm:py-28">
       <Reveal className="mx-auto max-w-[720px] text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-[#c8f135]/25 bg-[#c8f135]/[0.07] px-4 py-1.5 text-[12px] font-semibold tracking-[0.14em] text-[#c8f135] uppercase">Engenharia de verdade</div>
-        <h2 className="font-display mt-5 text-[30px] leading-tight font-extrabold tracking-tight text-white sm:text-[46px]">Feito para aguentar<br />o ritmo do box.</h2>
+        <h2 className="font-display mt-5 text-[24px] sm:text-[46px] leading-tight font-extrabold tracking-tight text-white">Feito para aguentar o ritmo do box.</h2>
         <p className="mt-4 text-white/55">Next.js 15 + React 19, Drizzle sobre PGlite embarcado de alta performance e cobertura Vitest no domínio.</p>
       </Reveal>
       <div className="mt-10 grid gap-4 sm:grid-cols-2 sm:mt-14 lg:grid-cols-3">
@@ -100,7 +100,9 @@ export function Pricing({ onCta }: { onCta: () => void }) {
       <div className="relative mx-auto max-w-[1100px] px-4 sm:px-6">
         <Reveal className="mx-auto max-w-[680px] text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-1.5 text-[12px] font-semibold tracking-[0.14em] text-white/60 uppercase">Planos simples</div>
-          <h2 className="font-display mt-5 text-[30px] leading-tight font-extrabold tracking-tight text-white sm:text-[46px]">Menos que <span className="text-[#c8f135]">1 revisão por mês.</span></h2>
+          <h2 className="font-display mt-5 text-[22px] xs:text-[26px] sm:text-[46px] leading-tight font-extrabold tracking-tight text-white">
+            Menos que <span className="text-[#c8f135] whitespace-nowrap">1 revisão por mês.</span>
+          </h2>
           <p className="mt-4 text-white/55">Comece grátis por 14 dias. Cancele quando quiser. Migração do Excel feita pelo nosso time.</p>
           <div className="mt-6 inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.05] p-1.5 pr-5 pl-1.5">
             <button onClick={() => setAnnual(false)} className={cn("cursor-pointer rounded-full px-5 py-2 text-[13.5px] font-bold transition", !annual ? "bg-white text-black" : "text-white/60")}>Mensal</button>
@@ -250,13 +252,13 @@ export function FinalCTA({ onCta, onDemo }: { onCta: () => void; onDemo: () => v
           <motion.div animate={{ rotate: -360 }} transition={{ duration: 55, repeat: Infinity, ease: "linear" }} className="absolute -bottom-28 -left-28 h-72 w-72 rounded-full border border-dashed border-[#c8f135]/20" />
           <div className="relative">
             <div className="inline-flex items-center gap-2 rounded-full bg-[#c8f135] px-4 py-1.5 text-[12px] font-extrabold tracking-wide text-black uppercase"><span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-black" /> Vagas de onboarding desta semana</div>
-            <h2 className="font-display mx-auto mt-6 max-w-[720px] text-[32px] leading-[1.05] font-extrabold tracking-tight text-white sm:text-[56px]">
+            <h2 className="font-display mx-auto mt-6 max-w-[720px] text-[26px] xs:text-[30px] leading-[1.08] font-extrabold tracking-tight text-white sm:text-[56px]">
               Pronto para aposentar <span className="text-[#c8f135]">a planilha?</span>
             </h2>
-            <p className="mx-auto mt-4 max-w-[540px] text-[15px] text-white/60 sm:text-[17px]">Junte-se a centenas de oficinas que recebem mais, entregam mais rápido e fidelizam no automático.</p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <LimeButton onClick={onCta}>Começar 14 dias grátis <ArrowRight className="h-4.5 w-4.5" /></LimeButton>
-              <button onClick={onDemo} className="cursor-pointer rounded-full border border-white/20 px-7 py-3.5 font-display text-[15px] font-semibold text-white transition hover:bg-white/[0.08]">Rever demonstração</button>
+            <p className="mx-auto mt-4 max-w-[540px] text-[14.5px] text-white/60 sm:text-[17px]">Junte-se a centenas de oficinas que recebem mais, entregam mais rápido e fidelizam no automático.</p>
+            <div className="mt-8 flex flex-col items-stretch sm:items-center justify-center gap-3 sm:flex-row w-full max-w-[420px] sm:max-w-none mx-auto">
+              <LimeButton onClick={onCta} className="w-full sm:w-auto text-[14.5px] py-3.5">Começar 14 dias grátis <ArrowRight className="h-4.5 w-4.5" /></LimeButton>
+              <button onClick={onDemo} className="w-full sm:w-auto cursor-pointer rounded-full border border-white/20 px-7 py-3.5 font-display text-[14.5px] font-semibold text-white transition hover:bg-white/[0.08]">Rever demonstração</button>
             </div>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12.5px] text-white/45">
               <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> Sem cartão</span>
@@ -323,9 +325,9 @@ export function FloatingCTA({ onCta }: { onCta: () => void }) {
         <motion.button
           initial={{ opacity: 0, y: 24, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 24, scale: 0.9 }}
           onClick={onCta}
-          className="fixed right-4 bottom-4 z-[90] flex cursor-pointer items-center gap-2.5 rounded-full bg-[#c8f135] py-3 pr-6 pl-4 font-display text-[14px] font-extrabold text-black shadow-[0_16px_50px_-8px_rgba(200,241,53,0.7)] transition hover:scale-[1.04] sm:right-6 sm:bottom-6"
+          className="fixed right-3 bottom-3 sm:right-6 sm:bottom-6 z-[90] flex cursor-pointer items-center gap-1.5 sm:gap-2.5 rounded-full bg-[#c8f135] py-2 px-3.5 sm:py-3 sm:pr-6 sm:pl-4 font-display text-[12px] sm:text-[14px] font-extrabold text-black shadow-[0_8px_30px_-6px_rgba(200,241,53,0.6)] transition hover:scale-[1.04] active:scale-95"
         >
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-black text-[#c8f135]"><ArrowRight className="h-4 w-4" /></span>
+          <span className="grid h-5 w-5 sm:h-8 sm:w-8 place-items-center rounded-full bg-black text-[#c8f135]"><ArrowRight className="h-3 w-3 sm:h-4 sm:w-4" /></span>
           Testar grátis
         </motion.button>
       )}

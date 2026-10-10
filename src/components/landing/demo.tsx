@@ -28,30 +28,30 @@ export function ProductDemo({ toast }: { toast: (msg: string) => void }) {
       <div className="relative mx-auto max-w-[1200px] px-4 sm:px-6">
         <Reveal className="mx-auto max-w-[760px] text-center">
           <SectionTag light>Demonstração interativa</SectionTag>
-          <h2 className="font-display mt-5 text-[30px] leading-[1.08] font-extrabold tracking-tight text-slate-900 sm:text-[48px]">
+          <h2 className="font-display mt-4 sm:mt-5 text-[24px] xs:text-[28px] sm:text-[48px] leading-[1.12] sm:leading-[1.08] font-extrabold tracking-tight text-slate-900">
             Não é slide. É o produto <span className="relative inline-block">funcionando<svg viewBox="0 0 220 12" className="absolute -bottom-1 left-0 w-full"><path d="M3 9 C 70 3, 150 3, 217 7" stroke="#9dc41a" strokeWidth="5" strokeLinecap="round" fill="none" /></svg></span> aqui.
           </h2>
-          <p className="mt-4 text-[15px] text-slate-500 sm:text-[16.5px]">Clique, digite, arraste. Cada aba abaixo é uma simulação fiel do Mecora — do jeito que sua equipe vai usar todos os dias.</p>
+          <p className="mt-3 sm:mt-4 text-[14px] text-slate-500 sm:text-[16.5px]">Clique, digite, arraste. Cada aba abaixo é uma simulação fiel do Mecora — do jeito que sua equipe vai usar todos os dias.</p>
         </Reveal>
 
         {/* tab bar */}
-        <Reveal delay={0.1} className="mt-9">
-          <div className="no-scrollbar flex gap-2 overflow-x-auto rounded-[20px] border border-slate-200 bg-white/70 p-2 backdrop-blur-xl sm:justify-center">
+        <Reveal delay={0.1} className="mt-7 sm:mt-9">
+          <div className="no-scrollbar flex gap-1.5 sm:gap-2 overflow-x-auto rounded-[20px] border border-slate-200 bg-white/80 p-1.5 sm:p-2 backdrop-blur-xl sm:justify-center">
             {tabs.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={cn(
-                  "flex min-w-[150px] cursor-pointer items-center gap-2.5 rounded-2xl px-4 py-3 text-left transition-all sm:min-w-0 sm:flex-1",
-                  tab === t.id ? "bg-[#0e1218] text-white shadow-lg" : "text-slate-500 hover:bg-slate-100"
+                  "flex shrink-0 cursor-pointer items-center gap-2 sm:gap-2.5 rounded-xl sm:rounded-2xl px-3 py-2 sm:px-4 sm:py-3 text-left transition-all sm:min-w-0 sm:flex-1",
+                  tab === t.id ? "bg-[#0e1218] text-white shadow-md" : "text-slate-500 hover:bg-slate-100"
                 )}
               >
-                <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl", tab === t.id ? "bg-[#c8f135] text-black" : "bg-slate-100 text-slate-500")}>
-                  <t.icon className="h-4 w-4" />
+                <span className={cn("grid h-7 w-7 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-lg sm:rounded-xl", tab === t.id ? "bg-[#c8f135] text-black" : "bg-slate-100 text-slate-500")}>
+                  <t.icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </span>
                 <span className="leading-tight">
-                  <span className="block text-[13.5px] font-bold">{t.label}</span>
-                  <span className={cn("block text-[11px]", tab === t.id ? "text-white/55" : "text-slate-400")}>{t.desc}</span>
+                  <span className="block text-[12.5px] sm:text-[13.5px] font-bold whitespace-nowrap">{t.label}</span>
+                  <span className={cn("hidden xs:block text-[10.5px] sm:text-[11px]", tab === t.id ? "text-white/55" : "text-slate-400")}>{t.desc}</span>
                 </span>
               </button>
             ))}
@@ -107,7 +107,7 @@ function RecepcaoDemo({ toast }: { toast: (m: string) => void }) {
       {/* left copy */}
       <div className="border-b border-slate-100 bg-slate-50/60 p-6 sm:p-8 lg:border-r lg:border-b-0">
         <div className="text-[12px] font-bold tracking-[0.16em] text-[#7a9a12] uppercase">01 · Recepção</div>
-        <h3 className="font-display mt-2 text-[24px] leading-tight font-extrabold sm:text-[28px]">Digite a placa.<br />O resto é automático.</h3>
+        <h3 className="font-display mt-2 text-[20px] leading-tight font-extrabold sm:text-[28px]">Digite a placa. O resto é automático.</h3>
         <p className="mt-3 text-[14px] leading-relaxed text-slate-500">Busca instantânea Mercosul ou cinza antiga. Cliente, veículo, histórico e checklist de pátio em uma tela — e a ficha A4 sai pronta para a prancheta.</p>
         <ul className="mt-5 space-y-2.5">
           {["Preenchimento automático de cliente + veículo", "Checklist de entrada: combustível, estepe, avarias", "Ficha de prancheta / termo de garantia em A4"].map((t) => (
@@ -133,7 +133,7 @@ function RecepcaoDemo({ toast }: { toast: (m: string) => void }) {
               className="w-full rounded-2xl border-2 border-slate-200 bg-white py-3.5 pr-4 pl-11 font-mono text-[16px] font-bold tracking-[0.14em] text-slate-900 uppercase outline-none placeholder:font-sans placeholder:text-[13px] placeholder:font-normal placeholder:tracking-normal placeholder:normal-case focus:border-[#0e1218]"
             />
           </div>
-          <button onClick={doSearch} className="cursor-pointer rounded-2xl bg-[#0e1218] px-7 py-3.5 font-display text-[14px] font-bold text-[#c8f135] transition hover:shadow-lg">
+          <button onClick={doSearch} className="w-full sm:w-auto cursor-pointer rounded-2xl bg-[#0e1218] px-7 py-3.5 font-display text-[14px] font-bold text-[#c8f135] transition hover:shadow-lg">
             {searching ? "Buscando…" : "Buscar veículo"}
           </button>
         </div>
@@ -217,6 +217,7 @@ function PatioDemo({ toast }: { toast: (m: string) => void }) {
   const [orders, setOrders] = useState<OS[]>(initialOS);
   const [q, setQ] = useState("");
   const [tv, setTv] = useState(false);
+  const [mobileStatus, setMobileStatus] = useState<OSStatus>("aguardando");
   const move = (id: string, dir: 1 | -1) => {
     setOrders((prev) => prev.map((o) => {
       if (o.id !== id) return o;
@@ -232,7 +233,7 @@ function PatioDemo({ toast }: { toast: (m: string) => void }) {
     <div className="grid lg:grid-cols-[340px_1fr]">
       <div className="border-b border-slate-100 bg-slate-50/60 p-6 sm:p-8 lg:border-r lg:border-b-0">
         <div className="text-[12px] font-bold tracking-[0.16em] text-[#7a9a12] uppercase">02 · Pátio visual</div>
-        <h3 className="font-display mt-2 text-[24px] leading-tight font-extrabold sm:text-[28px]">Todo o galpão<br />num olhar.</h3>
+        <h3 className="font-display mt-2 text-[20px] xs:text-[24px] sm:text-[28px] leading-tight font-extrabold text-slate-900">Todo o galpão num olhar.</h3>
         <p className="mt-3 text-[14px] leading-relaxed text-slate-500">Kanban em tempo real: aguardando, diagnóstico, peças, execução e pronto. Avance os cartões e veja o <b>Modo TV</b> do galpão.</p>
         <div className="mt-5 grid grid-cols-2 gap-2">
           <div className="rounded-2xl bg-[#0e1218] p-4 text-center"><div className="font-display text-[24px] font-extrabold text-[#c8f135]">{orders.length}</div><div className="text-[11px] font-semibold text-white/60">ordens ativas</div></div>
@@ -246,7 +247,107 @@ function PatioDemo({ toast }: { toast: (m: string) => void }) {
           <Search className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrar por placa, cliente, modelo…" className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pr-4 pl-11 text-[13.5px] outline-none focus:border-slate-400" />
         </div>
-        <div className="no-scrollbar mt-4 flex gap-3 overflow-x-auto pb-2">
+
+        {/* Mobile Kanban: status pill selector + full-width column view */}
+        <div className="sm:hidden mt-4">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-2">
+            {flow.map((st) => {
+              const count = filtered.filter((o) => o.status === st).length;
+              const active = mobileStatus === st;
+              return (
+                <button
+                  key={st}
+                  onClick={() => setMobileStatus(st)}
+                  className={cn(
+                    "flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold transition",
+                    active
+                      ? "bg-[#0e1218] text-white shadow-sm"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  )}
+                >
+                  <span className={cn("h-2 w-2 rounded-full", statusMeta[st].dot)} />
+                  <span>{statusMeta[st].label}</span>
+                  <span className={cn(
+                    "rounded-full px-1.5 py-0.2 text-[10.5px] font-extrabold",
+                    active ? "bg-white/20 text-[#c8f135]" : "bg-white text-slate-500"
+                  )}>
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {(() => {
+            const cards = filtered.filter((o) => o.status === mobileStatus);
+            const colTotal = cards.reduce((a, o) => a + o.value, 0);
+            return (
+              <div className="mt-2 rounded-2xl border border-slate-200 bg-slate-50 p-3">
+                <div className="flex items-center justify-between px-1 pb-2 border-b border-slate-200/60 mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className={cn("h-2.5 w-2.5 rounded-full", statusMeta[mobileStatus].dot)} />
+                    <span className="text-[13px] font-extrabold text-slate-900">{statusMeta[mobileStatus].label}</span>
+                    <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-bold text-slate-500 ring-1 ring-slate-200">
+                      {cards.length} {cards.length === 1 ? "ordem" : "ordens"}
+                    </span>
+                  </div>
+                  <div className="text-[12px] font-extrabold text-slate-700">{fmtBRL(colTotal)}</div>
+                </div>
+                <div className="space-y-2.5">
+                  <AnimatePresence mode="popLayout">
+                    {cards.map((o) => (
+                      <motion.div
+                        key={o.id}
+                        layout
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        className="rounded-xl border border-slate-100 bg-white p-3.5 shadow-sm"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] font-extrabold text-slate-500">{o.id}</span>
+                          <Plate code={o.plate} className="scale-[0.78]" />
+                        </div>
+                        <div className="mt-1.5 text-[14px] font-extrabold text-slate-900">{o.vehicle}</div>
+                        <div className="truncate text-[12px] text-slate-500">{o.client}</div>
+                        <div className="mt-1 text-[12px] leading-snug text-slate-500">{o.service}</div>
+                        <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2.5">
+                          <Avatar initials={o.initials} size="sm" index={o.id.charCodeAt(4)} />
+                          <span className="text-[13px] font-extrabold text-slate-900">{fmtBRL(o.value)}</span>
+                        </div>
+                        <div className="mt-2.5 flex gap-2">
+                          <button
+                            onClick={() => move(o.id, -1)}
+                            disabled={mobileStatus === "aguardando"}
+                            className="flex h-9 items-center justify-center gap-1 rounded-xl border border-slate-200 px-3 text-[12px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-30"
+                          >
+                            <ChevronLeft className="h-4 w-4" /> Voltar
+                          </button>
+                          <button
+                            onClick={() => move(o.id, 1)}
+                            disabled={mobileStatus === "pronto"}
+                            className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#0e1218] text-[12px] font-bold text-white transition hover:bg-black disabled:opacity-30"
+                          >
+                            {mobileStatus === "execucao" ? "Marcar pronto" : "Avançar etapa"}
+                            <ChevronRight className="h-3.5 w-3.5 text-[#c8f135]" />
+                          </button>
+                        </div>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                  {cards.length === 0 && (
+                    <div className="rounded-xl border border-dashed border-slate-200 py-8 text-center text-[12px] text-slate-400">
+                      Nenhuma ordem nesta etapa
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+
+        {/* Desktop Kanban: multi-column horizontal board */}
+        <div className="no-scrollbar mt-4 hidden sm:flex gap-3 overflow-x-auto pb-2">
           {flow.map((st) => {
             const cards = filtered.filter((o) => o.status === st);
             const colTotal = cards.reduce((a, o) => a + o.value, 0);
@@ -500,7 +601,7 @@ function ClienteDemo({ toast }: { toast: (m: string) => void }) {
     <div className="grid lg:grid-cols-[380px_1fr]">
       <div className="border-b border-slate-100 bg-slate-50/60 p-6 sm:p-8 lg:border-r lg:border-b-0">
         <div className="text-[12px] font-bold tracking-[0.16em] text-[#7a9a12] uppercase">04 · Experiência do cliente</div>
-        <h3 className="font-display mt-2 text-[24px] leading-tight font-extrabold sm:text-[28px]">Sem app.<br />Sem login. Sem ligação.</h3>
+        <h3 className="font-display mt-2 text-[20px] xs:text-[24px] sm:text-[28px] leading-tight font-extrabold text-slate-900">Sem app. Sem login. Sem ligação.</h3>
         <p className="mt-3 text-[14px] leading-relaxed text-slate-500">Links mágicos: <b>/rastreio</b> para acompanhar a OS, assinatura digital na retirada e <b>/avaliar</b> com NPS 0–10.</p>
         <div className="mt-5 space-y-2">
           {[
@@ -596,7 +697,7 @@ function FinanceiroDemo({ toast }: { toast: (m: string) => void }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-[12px] font-bold tracking-[0.16em] text-[#7a9a12] uppercase">05 · Financeiro + estoque</div>
-          <h3 className="font-display mt-1 text-[22px] font-extrabold sm:text-[26px]">Cada centavo e cada peça sob controle.</h3>
+          <h3 className="font-display mt-1 text-[20px] sm:text-[26px] font-extrabold leading-tight">Cada centavo e cada peça sob controle.</h3>
         </div>
         <div className="flex gap-2 text-[11.5px] font-bold"><span className="rounded-full bg-emerald-100 px-3 py-1.5 text-emerald-700">Pix 50%</span><span className="rounded-full bg-slate-100 px-3 py-1.5 text-slate-600">Débito 31%</span><span className="rounded-full bg-slate-100 px-3 py-1.5 text-slate-600">Boleto 12%</span></div>
       </div>
