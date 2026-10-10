@@ -3,6 +3,7 @@ import { Search, Users } from "lucide-react";
 import { listCustomers } from "@/lib/queries";
 import { fmtDate, money, plural, relativeDay } from "@/lib/format";
 import { CustomerModalButton } from "@/components/CustomerForms";
+import { ImportExcelModalButton } from "@/components/ImportExcelModal";
 import { Avatar, Card, EmptyState, PageHeader, Stat } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,12 @@ export default async function CustomersPage({
       <PageHeader
         title="Clientes e veículos"
         subtitle="Histórico completo de cada cliente e dos veículos atendidos."
-        actions={<CustomerModalButton />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <ImportExcelModalButton />
+            <CustomerModalButton />
+          </div>
+        }
       />
 
       <div className="mb-5 grid gap-4 sm:grid-cols-3">

@@ -1,15 +1,30 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Loader2, Plus, Trash2, UserPlus } from "lucide-react";
+import {
+  AlertCircle,
+  Car,
+  CheckCircle2,
+  ExternalLink,
+  Loader2,
+  MessageCircle,
+  Plus,
+  Printer,
+  Search,
+  Sparkles,
+  Trash2,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
 import { createQuote } from "@/actions/quotes";
 import { createWorkOrder } from "@/actions/orders";
 import { quickCreateCustomer } from "@/actions/registry";
 import { Modal } from "@/components/Modal";
-import { Card, Field, cn } from "@/components/ui";
+import { Card, Field, Plate, cn } from "@/components/ui";
 import { ITEM_TYPE_LABEL, type ItemType } from "@/lib/domain";
-import { centsToInput, money, parseMoney } from "@/lib/format";
+import { centsToInput, fmtDateShort, money, orderNumber, parseMoney } from "@/lib/format";
+import { formatPhone, formatPlate, useFetchVehicleByPlate } from "@/hooks/useFetchVehicleByPlate";
 
 export type FormVehicle = {
   id: number;
@@ -74,6 +89,15 @@ export function DocumentForm({
           (initialCustomer.vehicles.length === 1 ? initialCustomer.vehicles[0].id : ""))
       : "",
   );
+
+  // Busca Primária por Placa
+  const [plateQuery, setPlateQuery] = useState("");
+  const [plateAutoMatch, setPlateAutoMatch] = useState<{
+    customer: FormCustomer;
+    vehicle: FormVehicle;
+  } | null>(null);
+  const [unregisteredPlate, setUnregisteredPlate] = useState<string | null>(null);
+
   const [complaint, setComplaint] = useState("");
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
@@ -97,7 +121,23 @@ export function DocumentForm({
     luzesOk: true,
   });
 
+  // Modal de Cadastro Rápido (4 campos essenciais)
   const [quickOpen, setQuickOpen] = useState(false);
+  const [initialQuickPlate, setInitialQuickPlate] = useState("");
+
+  // Modal de Sucesso com Disparo de WhatsApp
+  const [successOrder, setSuccessOrder] = useState<{
+    id: number;
+    customerName: string;
+    customerPhone: string;
+    vehicleName: string;
+    plate: string;
+    complaint: string;
+    promisedAt: string;
+    fuelLevel: string;
+    mileage: string;
+    total: number;
+  } | null>(null);
 
   const customer = customers.find((c) => c.id === customerId);
   const vehicle = customer?.vehicles.find((v) => v.id === vehicleId);
@@ -109,22 +149,81 @@ export function DocumentForm({
   const discountCents = Math.min(parseMoney(discount), subtotal);
   const total = subtotal - discountCents;
 
+  // Lógica de Busca Primária por Placa
+  function handlePlateSearchChange(rawVal: string) {
+    const formatted = formatPlate(rawVal);
+    setPlateQuery(formatted);
+
+    const clean = formatted.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+    if (clean.length < 3) {
+      setPlateAutoMatch(null);
+      setUnregisteredPlate(null);
+      return;
+    }
+
+    // Busca nas placas existentes
+    let matchedC: FormCustomer | undefined;
+    let matchedV: FormVehicle | undefined;
+
+    for (const c of customers) {
+      const foundVeh = c.vehicles.find(
+        (v) => v.plate.toUpperCase().replace(/[^A-Z0-9]/g, "") === clean,
+      );
+      if (foundVeh) {
+        matchedC = c;
+        matchedV = foundVeh;
+        break;
+      }
+    }
+
+    if (matchedC && matchedV) {
+      setPlateAutoMatch({ customer: matchedC, vehicle: matchedV });
+      setUnregisteredPlate(null);
+      setCustomerId(matchedC.id);
+      setVehicleId(matchedV.id);
+      if (matchedV.mileage) setMileage(String(matchedV.mileage));
+    } else {
+      setPlateAutoMatch(null);
+      // Se tiver 7 caracteres válidos (placa completa) e não cadastrada
+      if (clean.length === 7) {
+        setUnregisteredPlate(clean);
+      } else {
+        setUnregisteredPlate(null);
+      }
+    }
+  }
+
+  function openQuickModalWithPlate(plate: string) {
+    setInitialQuickPlate(plate);
+    setQuickOpen(true);
+  }
+
   function pickCustomer(id: number | "") {
     setCustomerId(id);
     const c = customers.find((x) => x.id === id);
     if (c && c.vehicles.length === 1) {
       setVehicleId(c.vehicles[0].id);
       setMileage(String(c.vehicles[0].mileage || ""));
+      setPlateQuery(c.vehicles[0].plate);
     } else {
       setVehicleId("");
       setMileage("");
+      setPlateQuery("");
     }
+    setPlateAutoMatch(null);
+    setUnregisteredPlate(null);
   }
 
   function pickVehicle(id: number | "") {
     setVehicleId(id);
     const v = customer?.vehicles.find((x) => x.id === id);
-    if (v) setMileage(String(v.mileage || ""));
+    if (v) {
+      setMileage(String(v.mileage || ""));
+      setPlateQuery(v.plate);
+    }
+    setPlateAutoMatch(null);
+    setUnregisteredPlate(null);
   }
 
   function addFromCatalog(id: number) {
@@ -199,7 +298,20 @@ export function DocumentForm({
           items,
         });
         if (!res.ok) return setError(res.error);
-        router.push(`/ordens/${res.id}`);
+
+        // Disparo do Modal de Sucesso em vez de redirecionamento direto
+        setSuccessOrder({
+          id: res.id,
+          customerName: customer?.name || "Cliente",
+          customerPhone: customer?.phone || "",
+          vehicleName: vehicle ? `${vehicle.brand} ${vehicle.model}` : "Veículo",
+          plate: vehicle?.plate || "",
+          complaint,
+          promisedAt,
+          fuelLevel,
+          mileage,
+          total,
+        });
       }
     });
   }
@@ -210,15 +322,85 @@ export function DocumentForm({
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[1fr_22rem]">
       <div className="space-y-5">
+        {/* CARD 1: CLIENTE E VEÍCULO COM BUSCA PRIMÁRIA POR PLACA */}
         <Card
           title="Cliente e veículo"
+          description="Busque rapidamente pela placa do carro ou selecione o cliente cadastrado."
           action={
-            <button type="button" onClick={() => setQuickOpen(true)} className="btn btn-secondary btn-sm">
-              <UserPlus className="size-3.5" />
-              Cadastro rápido
+            <button
+              type="button"
+              onClick={() => openQuickModalWithPlate(plateQuery)}
+              className="btn btn-secondary !rounded-full !px-3.5 !py-1.5 text-xs font-bold"
+            >
+              <UserPlus className="size-3.5 text-stone-600" />
+              <span>+ Cadastro rápido</span>
             </button>
           }
         >
+          {/* BUSCA PRIMÁRIA POR PLACA */}
+          <div className="mb-4 rounded-2xl bg-stone-50/80 p-3.5 border border-line">
+            <label className="mb-1.5 flex items-center justify-between text-xs font-bold text-ink">
+              <span className="flex items-center gap-1.5">
+                <Car className="size-4 text-stone-500" />
+                Busca Rápida por Placa (Mercosul ou antiga)
+              </span>
+              <span className="text-[11px] text-muted font-normal">Auto-preenchimento instantâneo</span>
+            </label>
+
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-400" />
+              <input
+                type="text"
+                value={plateQuery}
+                onChange={(e) => handlePlateSearchChange(e.target.value)}
+                placeholder="Digite a placa (ex: RIO4F21 ou FZK-7H83)..."
+                className="w-full rounded-xl border border-line bg-white pl-10 pr-24 py-2.5 text-sm font-semibold uppercase tracking-wider text-ink shadow-2xs placeholder:text-stone-400 placeholder:normal-case placeholder:tracking-normal focus:border-stone-400 focus:outline-none focus:ring-2 focus:ring-[#cbf348]/50"
+              />
+
+              {plateQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlateQuery("");
+                    setPlateAutoMatch(null);
+                    setUnregisteredPlate(null);
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md px-2 py-0.5 text-xs text-muted hover:text-ink"
+                >
+                  Limpar
+                </button>
+              )}
+            </div>
+
+            {/* FEEDBACK: Placa Encontrada e Auto-selecionada */}
+            {plateAutoMatch && (
+              <div className="mt-2.5 flex items-center justify-between rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                  <span>
+                    Identificado: <strong>{plateAutoMatch.vehicle.brand} {plateAutoMatch.vehicle.model}</strong> ({plateAutoMatch.vehicle.plate}) · Cliente: <strong>{plateAutoMatch.customer.name}</strong>
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {/* FEEDBACK: Placa Não Cadastrada -> Gatilho de Cadastro Rápido */}
+            {unregisteredPlate && !plateAutoMatch && (
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 ring-1 ring-amber-200">
+                <span>Placa <strong>{formatPlate(unregisteredPlate)}</strong> não cadastrada no sistema.</span>
+                <button
+                  type="button"
+                  onClick={() => openQuickModalWithPlate(unregisteredPlate)}
+                  className="btn btn-primary !rounded-lg !px-3 !py-1 text-xs font-bold shadow-xs"
+                >
+                  <Plus className="size-3.5 stroke-[2.5]" />
+                  Cadastrar veículo {formatPlate(unregisteredPlate)}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Seletores Tradicionais (sincronizados) */}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Cliente *">
               <select
@@ -229,11 +411,12 @@ export function DocumentForm({
                 <option value="">Selecione o cliente…</option>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.name}
+                    {c.name} {c.phone ? `(${c.phone})` : ""}
                   </option>
                 ))}
               </select>
             </Field>
+
             <Field label="Veículo *">
               <select
                 className="input"
@@ -245,22 +428,24 @@ export function DocumentForm({
                 {customer?.vehicles.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.plate} · {v.brand} {v.model}
-                    {v.year ? ` ${v.year}` : ""}
+                    {v.year ? ` (${v.year})` : ""}
                   </option>
                 ))}
               </select>
             </Field>
           </div>
+
           {customer && customer.vehicles.length === 0 && (
-            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-inset ring-amber-200">
-              Este cliente ainda não tem veículos. Use o &quot;Cadastro rápido&quot; ou cadastre em Clientes e veículos.
+            <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800 ring-1 ring-inset ring-amber-200">
+              Este cliente ainda não tem veículos cadastrados. Use o &quot;+ Cadastro rápido&quot; para adicionar.
             </p>
           )}
+
           <div className="mt-4">
             <Field label="Queixa do cliente / serviço solicitado">
               <textarea
                 className="input min-h-20 resize-y"
-                placeholder="Ex.: barulho na suspensão dianteira ao passar em lombadas…"
+                placeholder="Ex.: barulho na suspensão dianteira ao passar em lombadas, freio chiando…"
                 value={complaint}
                 onChange={(e) => setComplaint(e.target.value)}
               />
@@ -268,10 +453,11 @@ export function DocumentForm({
           </div>
         </Card>
 
+        {/* CARD 2: CHECKLIST DE ENTRADA (somente OS) */}
         {mode === "os" && (
           <Card
             title="Checklist de entrada do veículo"
-            description="Inspeção e conferência de itens no ato do recebimento para garantia e segurança."
+            description="Inspeção e conferência rápida no ato do recebimento para garantia da oficina."
           >
             <div className="space-y-4">
               <Field label="Nível de combustível">
@@ -282,9 +468,9 @@ export function DocumentForm({
                       type="button"
                       onClick={() => setFuelLevel(lvl)}
                       className={cn(
-                        "rounded-lg border py-2 text-xs font-semibold transition-all",
+                        "rounded-xl border py-2 text-xs font-bold transition-all",
                         fuelLevel === lvl
-                          ? "border-brand-500 bg-brand-50 text-brand-700 ring-2 ring-brand-500/20"
+                          ? "border-[#14151b] bg-[#14151b] text-white shadow-xs"
                           : "border-line bg-white text-muted hover:border-stone-300",
                       )}
                     >
@@ -295,36 +481,32 @@ export function DocumentForm({
               </Field>
 
               <div className="border-t border-line/70 pt-3">
-                <p className="mb-2.5 text-xs font-medium text-ink">Itens conferidos na chegada:</p>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs">
+                <p className="mb-2.5 text-xs font-bold text-ink">Itens conferidos no pátio:</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-xs">
                   {[
-                    { key: "estepe", label: "Estepe" },
-                    { key: "macaco", label: "Macaco" },
-                    { key: "chaveRoda", label: "Chave de roda" },
-                    { key: "documento", label: "Doc. no veículo" },
-                    { key: "arCondicionadoOk", label: "Ar gelando" },
-                    { key: "luzesOk", label: "Faróis/Lanternas" },
-                    { key: "riscosAmassados", label: "Avarias/Riscos" },
-                    { key: "pertencesPessoais", label: "Pertences deixados" },
+                    { k: "estepe", l: "Estepe no porta-malas" },
+                    { k: "macaco", l: "Macaco e chave roda" },
+                    { k: "chaveRoda", l: "Triângulo de sinalização" },
+                    { k: "documento", l: "Documento no veículo" },
+                    { k: "pertencesPessoais", l: "Sem pertences de valor" },
+                    { k: "riscosAmassados", l: "Avarias pré-existentes" },
+                    { k: "arCondicionadoOk", l: "Ar-condicionado gelando" },
+                    { k: "luzesOk", l: "Faróis e luzes ok" },
                   ].map((item) => (
                     <label
-                      key={item.key}
+                      key={item.k}
                       className={cn(
-                        "flex items-center gap-2 rounded-lg border p-2.5 cursor-pointer select-none transition-colors",
-                        checklist[item.key]
-                          ? "border-emerald-200 bg-emerald-50/50 text-emerald-900 font-medium"
-                          : "border-line bg-white text-muted",
+                        "flex cursor-pointer items-center gap-2 rounded-xl border p-2.5 transition-colors select-none font-medium",
+                        checklist[item.k] ? "border-stone-400 bg-stone-50/80 text-ink" : "border-line bg-white text-muted",
                       )}
                     >
                       <input
                         type="checkbox"
-                        checked={!!checklist[item.key]}
-                        onChange={(e) =>
-                          setChecklist((prev) => ({ ...prev, [item.key]: e.target.checked }))
-                        }
-                        className="rounded border-stone-300 text-brand-600 focus:ring-brand-500 size-4"
+                        checked={checklist[item.k] || false}
+                        onChange={(e) => setChecklist((prev) => ({ ...prev, [item.k]: e.target.checked }))}
+                        className="size-4 rounded text-graphite-900 focus:ring-lime-primary"
                       />
-                      <span>{item.label}</span>
+                      <span className="text-[11px] leading-tight">{item.l}</span>
                     </label>
                   ))}
                 </div>
@@ -333,156 +515,106 @@ export function DocumentForm({
           </Card>
         )}
 
+        {/* CARD 3: ITENS, PEÇAS E SERVIÇOS */}
         <Card
-          title="Serviços e peças"
-          description={mode === "orcamento" ? "Monte o orçamento com itens do catálogo ou avulsos." : "Opcional — itens também podem ser adicionados depois, após o diagnóstico."}
-        >
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              className="input !w-auto min-w-64 flex-1 sm:flex-none"
-              value=""
-              onChange={(e) => {
-                if (e.target.value) addFromCatalog(Number(e.target.value));
-              }}
-              aria-label="Adicionar item do catálogo"
-            >
-              <option value="">+ Adicionar do catálogo…</option>
-              <optgroup label="Serviços">
-                {services.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} — {money(c.price)}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Peças">
-                {parts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} — {money(c.price)} ({c.stock} em estoque)
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-            <button type="button" onClick={addBlank} className="btn btn-secondary">
-              <Plus className="size-4" />
-              Item avulso
+          title="Peças e serviços"
+          description="Lance os itens manualmente ou adicione direto do catálogo."
+          action={
+            <button type="button" onClick={addBlank} className="btn btn-secondary !rounded-full !px-3.5 !py-1.5 text-xs font-bold">
+              <Plus className="size-3.5" />
+              Linha em branco
             </button>
+          }
+        >
+          {/* Adição rápida por catálogo */}
+          <div className="mb-4 flex flex-wrap gap-2 text-xs">
+            <span className="font-bold text-muted self-center">Adicionar rápido:</span>
+            {services.slice(0, 4).map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => addFromCatalog(s.id)}
+                className="rounded-full border border-line bg-white px-3 py-1 font-semibold text-stone-700 hover:border-stone-400 hover:bg-stone-50 transition-colors shadow-2xs"
+              >
+                + {s.name} ({money(s.price)})
+              </button>
+            ))}
           </div>
 
           {rows.length === 0 ? (
-            <div className="mt-4 rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
-              Nenhum item adicionado ainda.
+            <div className="rounded-2xl border border-dashed border-stone-200 p-8 text-center text-xs text-muted">
+              Nenhum item adicionado ainda. Adicione uma linha em branco ou escolha do catálogo acima.
             </div>
           ) : (
-            <div className="mt-4 overflow-x-auto rounded-xl border border-line">
-              <table className="tbl min-w-[680px]">
-                <thead>
-                  <tr>
-                    <th>Descrição</th>
-                    <th className="w-28">Tipo</th>
-                    <th className="w-20">Qtd.</th>
-                    <th className="w-32">Valor unit.</th>
-                    <th className="w-32 text-right">Subtotal</th>
-                    <th className="w-10" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => {
-                    const cat = r.catalogItemId ? catalog.find((c) => c.id === r.catalogItemId) : null;
-                    const lowStock = cat && cat.type === "peca" && r.quantity > cat.stock;
-                    return (
-                      <tr key={r.key}>
-                        <td>
-                          <input
-                            className="input"
-                            placeholder="Descrição do item"
-                            value={r.description}
-                            onChange={(e) => patchRow(r.key, { description: e.target.value })}
-                          />
-                          {lowStock && (
-                            <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-amber-700">
-                              <AlertCircle className="size-3" />
-                              Estoque atual: {cat.stock} un. — será necessário comprar.
-                            </p>
-                          )}
-                        </td>
-                        <td>
-                          <select
-                            className="input"
-                            value={r.type}
-                            onChange={(e) => patchRow(r.key, { type: e.target.value as ItemType })}
-                          >
-                            <option value="servico">{ITEM_TYPE_LABEL.servico}</option>
-                            <option value="peca">{ITEM_TYPE_LABEL.peca}</option>
-                          </select>
-                        </td>
-                        <td>
-                          <input
-                            className="input text-center"
-                            type="number"
-                            min={1}
-                            value={r.quantity}
-                            onChange={(e) => patchRow(r.key, { quantity: Math.max(1, Number(e.target.value) || 1) })}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            className="input"
-                            inputMode="decimal"
-                            placeholder="0,00"
-                            value={r.price}
-                            onChange={(e) => patchRow(r.key, { price: e.target.value })}
-                          />
-                        </td>
-                        <td className="text-right font-medium tabular-nums">
-                          {money(r.quantity * parseMoney(r.price))}
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            onClick={() => setRows((prev) => prev.filter((x) => x.key !== r.key))}
-                            className="btn btn-ghost !p-1.5 hover:!text-rose-600"
-                            aria-label="Remover item"
-                          >
-                            <Trash2 className="size-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+            <div className="space-y-2">
+              {rows.map((r) => (
+                <div key={r.key} className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-stone-50/40 p-2.5">
+                  <select
+                    className="input !w-auto !py-1.5 text-xs font-semibold"
+                    value={r.type}
+                    onChange={(e) => patchRow(r.key, { type: e.target.value as ItemType })}
+                  >
+                    <option value="servico">Serviço</option>
+                    <option value="peca">Peça</option>
+                  </select>
+
+                  <input
+                    className="input !flex-1 min-w-44 !py-1.5 text-xs"
+                    placeholder="Descrição do serviço ou peça…"
+                    value={r.description}
+                    onChange={(e) => patchRow(r.key, { description: e.target.value })}
+                  />
+
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-muted font-bold">Qtd</span>
+                    <input
+                      type="number"
+                      min={1}
+                      className="input !w-16 !py-1.5 text-xs text-center"
+                      value={r.quantity}
+                      onChange={(e) => patchRow(r.key, { quantity: Math.max(1, Number(e.target.value)) })}
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs text-muted font-bold">R$ un.</span>
+                    <input
+                      className="input !w-24 !py-1.5 text-xs text-right"
+                      placeholder="0,00"
+                      value={r.price}
+                      onChange={(e) => patchRow(r.key, { price: e.target.value })}
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setRows((prev) => prev.filter((x) => x.key !== r.key))}
+                    className="grid size-8 place-items-center rounded-xl text-stone-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                </div>
+              ))}
             </div>
           )}
         </Card>
 
-        <Card title="Observações">
+        {/* CARD 4: OBSERVAÇÕES */}
+        <Card title="Observações internas e laudo">
           <textarea
             className="input min-h-20 resize-y"
-            placeholder="Condições, garantia, prazos, recomendações ao cliente…"
+            placeholder="Anotações para o mecânico, histórico prévio ou instruções de faturamento…"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
           />
         </Card>
       </div>
 
-      <div className="space-y-5 xl:sticky xl:top-20">
-        <Card title={mode === "orcamento" ? "Resumo do orçamento" : "Resumo da OS"}>
-          {vehicle && customer && (
-            <div className="mb-4 rounded-xl bg-stone-50 px-3.5 py-3 text-sm">
-              <p className="font-medium text-ink">{customer.name}</p>
-              <p className="text-muted">
-                {vehicle.brand} {vehicle.model}
-                {vehicle.year ? ` ${vehicle.year}` : ""} · {vehicle.plate}
-              </p>
-            </div>
-          )}
-
+      {/* COLUNA LATERAL: PRAZOS, RESPONSÁVEL E TOTAIS */}
+      <div className="space-y-5">
+        <Card title="Dados operacionais e totais">
           <div className="space-y-4">
-            {mode === "orcamento" ? (
-              <Field label="Válido até">
-                <input type="date" className="input" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
-              </Field>
-            ) : (
+            {mode === "os" && (
               <>
                 <Field label="Mecânico responsável">
                   <select
@@ -490,14 +622,15 @@ export function DocumentForm({
                     value={mechanicId}
                     onChange={(e) => setMechanicId(e.target.value ? Number(e.target.value) : "")}
                   >
-                    <option value="">A definir</option>
+                    <option value="">A definir / Sem mecânico</option>
                     {mechanics.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {m.name} — {m.specialty}
+                        {m.name} · {m.specialty}
                       </option>
                     ))}
                   </select>
                 </Field>
+
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Previsão de entrega">
                     <input type="date" className="input" value={promisedAt} onChange={(e) => setPromisedAt(e.target.value)} />
@@ -514,6 +647,13 @@ export function DocumentForm({
                 </div>
               </>
             )}
+
+            {mode === "orcamento" && (
+              <Field label="Validade do orçamento">
+                <input type="date" className="input" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
+              </Field>
+            )}
+
             <Field label="Desconto (R$)">
               <input
                 className="input"
@@ -528,100 +668,163 @@ export function DocumentForm({
           <dl className="mt-5 space-y-2 border-t border-line pt-4 text-sm">
             <div className="flex justify-between">
               <dt className="text-muted">Subtotal</dt>
-              <dd className="tabular-nums">{money(subtotal)}</dd>
+              <dd className="tabular-nums font-semibold">{money(subtotal)}</dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-muted">Desconto</dt>
-              <dd className="tabular-nums text-rose-600">− {money(discountCents)}</dd>
+              <dd className="tabular-nums text-rose-600 font-semibold">− {money(discountCents)}</dd>
             </div>
             <div className="flex items-baseline justify-between border-t border-line pt-3">
-              <dt className="font-semibold">Total</dt>
-              <dd className="text-2xl font-semibold tracking-tight tabular-nums">{money(total)}</dd>
+              <dt className="font-bold text-ink">Total</dt>
+              <dd className="text-2xl font-extrabold tracking-tight tabular-nums text-ink">{money(total)}</dd>
             </div>
           </dl>
 
           {error && (
-            <p className="mt-4 flex items-start gap-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-inset ring-rose-200">
+            <p className="mt-4 flex items-start gap-2 rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">
               <AlertCircle className="mt-0.5 size-4 shrink-0" />
               {error}
             </p>
           )}
 
-          <button type="button" onClick={submit} disabled={pending} className={cn("btn btn-primary mt-5 w-full !py-2.5")}>
+          <button
+            type="button"
+            onClick={submit}
+            disabled={pending}
+            className={cn("btn btn-primary mt-5 w-full !py-3 !rounded-2xl font-bold shadow-md hover:shadow-lg transition-all text-sm")}
+          >
             {pending && <Loader2 className="size-4 animate-spin" />}
             {mode === "orcamento" ? "Salvar orçamento" : "Abrir ordem de serviço"}
           </button>
         </Card>
       </div>
 
-      <QuickCustomerModal
-        open={quickOpen}
-        onClose={() => setQuickOpen(false)}
-        onCreated={(c) => {
-          setCustomers((prev) => [...prev, c].sort((a, b) => a.name.localeCompare(b.name)));
-          setCustomerId(c.id);
-          setVehicleId(c.vehicles[0].id);
-          setMileage("");
-          setQuickOpen(false);
-        }}
-      />
+      {/* MODAL DE CADASTRO RÁPIDO (EXATAMENTE 4 CAMPOS ESSENCIAIS + CONSULTA AUTOMÁTICA) */}
+      {quickOpen && (
+        <QuickCustomerModal
+          open={quickOpen}
+          initialPlate={initialQuickPlate}
+          onClose={() => setQuickOpen(false)}
+          onCreated={(c) => {
+            setCustomers((prev) => [...prev, c].sort((a, b) => a.name.localeCompare(b.name)));
+            setCustomerId(c.id);
+            setVehicleId(c.vehicles[0].id);
+            setPlateQuery(c.vehicles[0].plate);
+            setMileage("");
+            setQuickOpen(false);
+            setPlateAutoMatch({ customer: c, vehicle: c.vehicles[0] });
+            setUnregisteredPlate(null);
+          }}
+        />
+      )}
+
+      {/* MODAL DE SUCESSO COM DISPARO RÁPIDO PARA WHATSAPP */}
+      {successOrder && (
+        <OrderSuccessModal
+          order={successOrder}
+          onClose={() => router.push(`/ordens/${successOrder.id}`)}
+        />
+      )}
     </div>
   );
 }
 
+/**
+ * MODAL DE CADASTRO RÁPIDO (EXATAMENTE 4 CAMPOS ESSENCIAIS)
+ * 1. Placa do Veículo (input mascarado + auto-lookup API)
+ * 2. Modelo/Marca do Carro
+ * 3. Nome do Cliente
+ * 4. WhatsApp do Cliente (input mascarado)
+ */
 function QuickCustomerModal({
   open,
+  initialPlate = "",
   onClose,
   onCreated,
 }: {
   open: boolean;
+  initialPlate?: string;
   onClose: () => void;
   onCreated: (c: FormCustomer) => void;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [lookupLoading, setLookupLoading] = useState(false);
-  const [f, setF] = useState({ name: "", phone: "", plate: "", brand: "", model: "", year: "" });
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setF((p) => ({ ...p, [k]: e.target.value }));
 
-  async function handlePlateBlur() {
-    const clean = f.plate.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-    if (clean.length < 7 || f.brand || f.model) return;
-    setLookupLoading(true);
-    try {
-      const res = await fetch(`/api/plate-lookup?plate=${clean}`);
-      const data = await res.json();
-      if (data.found) {
-        setF((prev) => ({
-          ...prev,
-          plate: data.plate || prev.plate,
-          brand: data.brand || prev.brand,
-          model: data.model || prev.model,
-          year: data.year ? String(data.year) : prev.year,
-        }));
+  const [plate, setPlate] = useState(() => formatPlate(initialPlate));
+  const [vehicleModel, setVehicleModel] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+
+  const { lookup, loading: lookupLoading, data: apiData } = useFetchVehicleByPlate();
+
+  useEffect(() => {
+    const clean = initialPlate.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (clean.length === 7) {
+      lookup(clean).then((res) => {
+        if (res && res.found) {
+          const full = `${res.brand || ""} ${res.model || ""}`.trim();
+          if (full) {
+            setVehicleModel((prev) => (prev ? prev : full));
+          }
+        }
+      });
+    }
+  }, [initialPlate, lookup]);
+
+  async function handlePlateChange(val: string) {
+    const formatted = formatPlate(val);
+    setPlate(formatted);
+    const clean = formatted.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (clean.length === 7) {
+      const res = await lookup(clean);
+      if (res && res.found) {
+        const full = `${res.brand || ""} ${res.model || ""}`.trim();
+        if (full) setVehicleModel(full);
       }
-    } catch {
-      // silencioso
-    } finally {
-      setLookupLoading(false);
     }
   }
 
-  function save() {
+  function handleSave() {
     setError(null);
+    const cleanPlate = plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (cleanPlate.length < 7) {
+      setError("Informe uma placa válida com 7 caracteres.");
+      return;
+    }
+    if (!vehicleModel.trim()) {
+      setError("Informe o modelo ou marca do carro.");
+      return;
+    }
+    if (!customerName.trim()) {
+      setError("Informe o nome do cliente.");
+      return;
+    }
+
+    // Separa marca e modelo de forma inteligente
+    const parts = vehicleModel.trim().split(" ").filter(Boolean);
+    const brand = apiData?.brand || parts[0] || "Oficina";
+    const model = apiData?.model || (parts.length > 1 ? parts.slice(1).join(" ") : parts[0] || "Carro");
+
     startTransition(async () => {
       const res = await quickCreateCustomer({
-        name: f.name,
-        phone: f.phone,
-        plate: f.plate,
-        brand: f.brand,
-        model: f.model,
-        year: f.year ? Number(f.year) : null,
+        name: customerName.trim(),
+        phone: whatsapp.trim(),
+        plate: cleanPlate,
+        brand,
+        model,
+        year: apiData?.year ?? null,
       });
-      if (!res.ok) return setError(res.error);
+
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+
       onCreated(res.customer);
-      setF({ name: "", phone: "", plate: "", brand: "", model: "", year: "" });
+      setPlate("");
+      setVehicleModel("");
+      setCustomerName("");
+      setWhatsapp("");
     });
   }
 
@@ -629,48 +832,210 @@ function QuickCustomerModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Cadastro rápido"
-      description="Cadastre o cliente e o veículo de uma só vez."
+      title="Cadastro rápido (Balcão)"
+      description="Cadastre cliente e veículo em segundos sem sair da tela da OS."
       footer={
         <>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
+          <button type="button" className="btn btn-secondary !rounded-full" onClick={onClose} disabled={pending}>
             Cancelar
           </button>
-          <button type="button" className="btn btn-primary" onClick={save} disabled={pending}>
+          <button
+            type="button"
+            className="btn btn-primary !rounded-full !px-5 font-bold shadow-md"
+            onClick={handleSave}
+            disabled={pending}
+          >
             {pending && <Loader2 className="size-4 animate-spin" />}
-            Cadastrar e selecionar
+            Salvar e Continuar OS
           </button>
         </>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Nome do cliente *" className="sm:col-span-2">
-          <input className="input" value={f.name} onChange={set("name")} autoFocus />
+      <div className="space-y-4">
+        {error && (
+          <p className="flex items-center gap-2 rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">
+            <AlertCircle className="size-4 shrink-0" />
+            {error}
+          </p>
+        )}
+
+        {/* CAMPO 1: PLACA DO VEÍCULO COM MÁSCARA E AUTO-LOOKUP */}
+        <Field label={
+          <span className="flex items-center justify-between">
+            <span>1. Placa do Veículo *</span>
+            {lookupLoading && (
+              <span className="text-emerald-700 font-bold flex items-center gap-1 text-[11px]">
+                <Loader2 className="size-3 animate-spin" /> Consultando dados do veículo...
+              </span>
+            )}
+            {!lookupLoading && apiData?.found && (
+              <span className="text-emerald-700 font-semibold text-[11px] flex items-center gap-1">
+                <Sparkles className="size-3" /> Dados localizados via API
+              </span>
+            )}
+          </span>
+        }>
+          <div className="relative">
+            <input
+              className="input uppercase font-bold tracking-wider !text-base"
+              maxLength={8}
+              placeholder="ABC1D23 ou AAA-1234"
+              value={plate}
+              onChange={(e) => handlePlateChange(e.target.value)}
+              autoFocus
+            />
+          </div>
         </Field>
-        <Field label="Telefone / WhatsApp" className="sm:col-span-2">
-          <input className="input" placeholder="(11) 90000-0000" value={f.phone} onChange={set("phone")} />
-        </Field>
-        <Field label={lookupLoading ? "Placa (buscando dados...)" : "Placa *"}>
+
+        {/* CAMPO 2: MODELO / MARCA DO CARRO */}
+        <Field label="2. Modelo / Marca do Carro *">
           <input
-            className="input uppercase font-semibold tracking-wider"
-            maxLength={8}
-            placeholder="ABC1D23"
-            value={f.plate}
-            onChange={set("plate")}
-            onBlur={handlePlateBlur}
+            className="input"
+            placeholder="Ex.: Fiat Strada 1.3 ou Toyota Corolla"
+            value={vehicleModel}
+            onChange={(e) => setVehicleModel(e.target.value)}
+          />
+          {apiData?.found && apiData.color && (
+            <p className="mt-1 text-[11px] text-muted">
+              Cor sugerida: {apiData.color} · Ano: {apiData.year || "N/I"}
+            </p>
+          )}
+        </Field>
+
+        {/* CAMPO 3: NOME DO CLIENTE */}
+        <Field label="3. Nome do Cliente *">
+          <input
+            className="input"
+            placeholder="Ex.: Carlos Eduardo Mendes"
+            value={customerName}
+            onChange={(e) => setCustomerName(e.target.value)}
           />
         </Field>
-        <Field label="Ano">
-          <input className="input" inputMode="numeric" maxLength={4} placeholder="2020" value={f.year} onChange={set("year")} />
-        </Field>
-        <Field label="Marca *">
-          <input className="input" placeholder="Fiat" value={f.brand} onChange={set("brand")} />
-        </Field>
-        <Field label="Modelo *">
-          <input className="input" placeholder="Argo" value={f.model} onChange={set("model")} />
+
+        {/* CAMPO 4: WHATSAPP DO CLIENTE COM MÁSCARA */}
+        <Field label="4. WhatsApp do Cliente">
+          <input
+            className="input"
+            inputMode="tel"
+            placeholder="(11) 98765-4321"
+            value={whatsapp}
+            onChange={(e) => setWhatsapp(formatPhone(e.target.value))}
+          />
         </Field>
       </div>
-      {error && <p className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-inset ring-rose-200">{error}</p>}
+    </Modal>
+  );
+}
+
+/**
+ * MODAL DE SUCESSO COM DISPARO RÁPIDO PARA WHATSAPP
+ */
+function OrderSuccessModal({
+  order,
+  onClose,
+}: {
+  order: {
+    id: number;
+    customerName: string;
+    customerPhone: string;
+    vehicleName: string;
+    plate: string;
+    complaint: string;
+    promisedAt: string;
+    fuelLevel: string;
+    mileage: string;
+    total: number;
+  };
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const cleanPhone = order.customerPhone.replace(/\D/g, "");
+
+  // Mensagem padronizada e profissional de comprovante de entrada
+  const messageText = `Olá *${order.customerName}*! 🚗
+
+Confirmamos a entrada do seu veículo na *Oficina Central*.
+
+📋 *Ordem de Serviço:* #${orderNumber(order.id)}
+🚘 *Veículo:* ${order.vehicleName} (Placa ${order.plate})
+🔧 *Serviço/Queixa:* ${order.complaint || "Revisão geral / diagnóstico"}
+⏱️ *Previsão de entrega:* ${order.promisedAt ? fmtDateShort(new Date(order.promisedAt)) : "A combinar"}
+⛽ *Combustível:* ${order.fuelLevel} | *Km:* ${order.mileage || "N/I"}
+
+Avisaremos assim que os diagnósticos e serviços avançarem. Qualquer dúvida, estamos à disposição!`;
+
+  const waUrl = cleanPhone
+    ? `https://wa.me/55${cleanPhone}?text=${encodeURIComponent(messageText)}`
+    : `https://wa.me/?text=${encodeURIComponent(messageText)}`;
+
+  function handleSendWhatsApp() {
+    window.open(waUrl, "_blank");
+  }
+
+  function handlePrint() {
+    window.open(`/ordens/${order.id}`, "_blank");
+  }
+
+  return (
+    <Modal
+      open={true}
+      onClose={onClose}
+      title="🎉 Ordem de Serviço Aberta com Sucesso!"
+      description={`A OS ${orderNumber(order.id)} foi criada e já está no fluxo do pátio.`}
+    >
+      <div className="space-y-4">
+        {/* Resumo do Atendimento */}
+        <div className="rounded-2xl border border-line bg-stone-50/70 p-4 text-xs space-y-2">
+          <div className="flex items-center justify-between pb-2 border-b border-line">
+            <span className="font-bold text-ink text-sm flex items-center gap-2">
+              <Plate plate={order.plate} size="sm" />
+              {order.vehicleName}
+            </span>
+            <span className="rounded-full bg-[#14151b] text-white px-2.5 py-0.5 text-xs font-bold">
+              {orderNumber(order.id)}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 text-stone-600 pt-1">
+            <p><strong>Cliente:</strong> {order.customerName}</p>
+            <p><strong>WhatsApp:</strong> {order.customerPhone || "Não informado"}</p>
+            <p><strong>Previsão:</strong> {order.promisedAt ? fmtDateShort(new Date(order.promisedAt)) : "A definir"}</p>
+            <p><strong>Combustível:</strong> {order.fuelLevel}</p>
+          </div>
+        </div>
+
+        {/* Ações com Botão Destaque WhatsApp */}
+        <div className="space-y-2.5 pt-2">
+          <button
+            type="button"
+            onClick={handleSendWhatsApp}
+            className="btn btn-primary w-full !py-3.5 !rounded-2xl text-sm font-extrabold flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg transition-all"
+          >
+            <MessageCircle className="size-5 fill-current" />
+            <span>📱 Enviar Comprovante de Entrada no WhatsApp</span>
+          </button>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => router.push(`/ordens/${order.id}`)}
+              className="btn btn-secondary !py-2.5 !rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
+            >
+              <span>Ver Ordem de Serviço</span>
+              <ExternalLink className="size-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="btn btn-secondary !py-2.5 !rounded-xl text-xs font-bold flex items-center justify-center gap-1.5"
+            >
+              <Printer className="size-3.5" />
+              <span>Imprimir OS</span>
+            </button>
+          </div>
+        </div>
+      </div>
     </Modal>
   );
 }

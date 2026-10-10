@@ -263,3 +263,74 @@ export async function dismissFollowup(id: number): Promise<ActionResult> {
   refreshAll();
   return { ok: true };
 }
+
+/* ------------------------ Importação de Dados Excel/CSV ------------------------ */
+
+export type ImportCustomerRow = {
+  name: string;
+  phone?: string;
+  plate?: string;
+  vehicle?: string;
+  document?: string;
+  notes?: string;
+};
+
+export async function importCustomersAndVehicles(
+  rows: ImportCustomerRow[],
+): Promise<ActionResult<{ importedCount: number; vehiclesCount: number }>> {
+  if (!rows || rows.length === 0) {
+    return fail("Nenhuma linha fornecida para importação.");
+  }
+
+  let importedCount = 0;
+  let vehiclesCount = 0;
+
+  for (const raw of rows) {
+    const name = String(raw.name ?? "").trim().slice(0, 120);
+    if (name.length < 2) continue;
+
+    const phone = String(raw.phone ?? "").trim().slice(0, 30);
+    const document = String(raw.document ?? "").trim().slice(0, 30);
+    const notes = String(raw.notes ?? "").trim().slice(0, 1000);
+
+    const [cust] = await db
+      .insert(customers)
+      .values({
+        name,
+        phone,
+        email: "",
+        document,
+        notes,
+        createdAt: new Date(),
+      })
+      .returning({ id: customers.id });
+
+    importedCount++;
+
+    const rawPlate = String(raw.plate ?? "").trim();
+    const cleanP = normalizePlate(rawPlate);
+    const rawVeh = String(raw.vehicle ?? "").trim();
+
+    if (cleanP.length >= 7 || rawVeh.length >= 2) {
+      const parts = rawVeh.split(" ").filter(Boolean);
+      const brand = parts[0] || "Oficina";
+      const model = parts.slice(1).join(" ") || rawVeh || "Veículo";
+
+      await db.insert(vehicles).values({
+        customerId: cust.id,
+        plate: cleanP.length >= 7 ? cleanP : `S-PLACA`,
+        brand,
+        model,
+        year: null,
+        color: "",
+        mileage: 0,
+        createdAt: new Date(),
+      });
+
+      vehiclesCount++;
+    }
+  }
+
+  refreshAll();
+  return { ok: true, importedCount, vehiclesCount };
+}

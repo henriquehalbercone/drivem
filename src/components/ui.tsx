@@ -282,7 +282,7 @@ export function Field({
   hint,
   className,
 }: {
-  label: string;
+  label: ReactNode;
   children: ReactNode;
   hint?: string;
   className?: string;
