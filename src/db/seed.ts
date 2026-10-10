@@ -92,6 +92,7 @@ const DDL_STATEMENTS = [
     "id" serial PRIMARY KEY NOT NULL,
     "name" text NOT NULL,
     "specialty" text DEFAULT '' NOT NULL,
+    "commission_rate" integer DEFAULT 10 NOT NULL,
     "active" boolean DEFAULT true NOT NULL
   )`,
   `CREATE TABLE IF NOT EXISTS "quotes" (
@@ -129,6 +130,8 @@ const DDL_STATEMENTS = [
     "diagnosis" text DEFAULT '' NOT NULL,
     "notes" text DEFAULT '' NOT NULL,
     "mileage_in" integer DEFAULT 0 NOT NULL,
+    "fuel_level" text DEFAULT '' NOT NULL,
+    "checklist" text DEFAULT '' NOT NULL,
     "discount" integer DEFAULT 0 NOT NULL,
     "stock_deducted" boolean DEFAULT false NOT NULL,
     "opened_at" timestamp DEFAULT now() NOT NULL,
@@ -136,6 +139,9 @@ const DDL_STATEMENTS = [
     "ready_at" timestamp,
     "delivered_at" timestamp
   )`,
+  `ALTER TABLE "mechanics" ADD COLUMN IF NOT EXISTS "commission_rate" integer DEFAULT 10 NOT NULL`,
+  `ALTER TABLE "work_orders" ADD COLUMN IF NOT EXISTS "fuel_level" text DEFAULT '' NOT NULL`,
+  `ALTER TABLE "work_orders" ADD COLUMN IF NOT EXISTS "checklist" text DEFAULT '' NOT NULL`,
   `CREATE TABLE IF NOT EXISTS "work_order_items" (
     "id" serial PRIMARY KEY NOT NULL,
     "work_order_id" integer NOT NULL,
