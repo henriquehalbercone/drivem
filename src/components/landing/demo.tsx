@@ -58,9 +58,9 @@ export function ProductDemo({ toast }: { toast: (msg: string) => void }) {
           </div>
         </Reveal>
 
-        <div className="mt-6 overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-[0_30px_80px_-30px_rgba(14,18,24,0.25)]">
+        <div className="mt-6 w-full min-w-0 max-w-full overflow-hidden rounded-[26px] border border-slate-200 bg-white shadow-[0_30px_80px_-30px_rgba(14,18,24,0.25)]">
           <AnimatePresence mode="wait">
-            <motion.div key={tab} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.35, ease: "easeOut" }}>
+            <motion.div key={tab} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -14 }} transition={{ duration: 0.35, ease: "easeOut" }} className="w-full min-w-0 max-w-full">
               {tab === "recepcao" && <RecepcaoDemo toast={toast} />}
               {tab === "patio" && <PatioDemo toast={toast} />}
               {tab === "orcamento" && <OrcamentoDemo toast={toast} />}
@@ -103,9 +103,9 @@ function RecepcaoDemo({ toast }: { toast: (m: string) => void }) {
   const toggleAvaria = (a: string) => setAvarias((p) => (p.includes(a) ? p.filter((x) => x !== a) : [...p, a]));
 
   return (
-    <div className="grid lg:grid-cols-[380px_1fr]">
+    <div className="grid w-full min-w-0 max-w-full lg:grid-cols-[380px_1fr]">
       {/* left copy */}
-      <div className="border-b border-slate-100 bg-slate-50/60 p-6 sm:p-8 lg:border-r lg:border-b-0">
+      <div className="w-full min-w-0 border-b border-slate-100 bg-slate-50/60 p-4 sm:p-6 lg:p-8 lg:border-r lg:border-b-0">
         <div className="text-[12px] font-bold tracking-[0.16em] text-[#7a9a12] uppercase">01 · Recepção</div>
         <h3 className="font-display mt-2 text-[20px] leading-tight font-extrabold sm:text-[28px]">Digite a placa. O resto é automático.</h3>
         <p className="mt-3 text-[14px] leading-relaxed text-slate-500">Busca instantânea Mercosul ou cinza antiga. Cliente, veículo, histórico e checklist de pátio em uma tela — e a ficha A4 sai pronta para a prancheta.</p>
@@ -121,7 +121,7 @@ function RecepcaoDemo({ toast }: { toast: (m: string) => void }) {
         </div>
       </div>
       {/* right interactive */}
-      <div className="p-4 sm:p-8">
+      <div className="w-full min-w-0 p-4 sm:p-8">
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Search className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -230,27 +230,33 @@ function PatioDemo({ toast }: { toast: (m: string) => void }) {
   const filtered = useMemo(() => orders.filter((o) => (o.plate + o.client + o.vehicle + o.id).toLowerCase().includes(q.toLowerCase())), [orders, q]);
   const total = orders.reduce((a, o) => a + o.value, 0);
   return (
-    <div className="grid lg:grid-cols-[340px_1fr]">
-      <div className="border-b border-slate-100 bg-slate-50/60 p-6 sm:p-8 lg:border-r lg:border-b-0">
+    <div className="grid w-full min-w-0 max-w-full lg:grid-cols-[340px_1fr]">
+      <div className="w-full min-w-0 border-b border-slate-100 bg-slate-50/60 p-4 sm:p-6 lg:p-8 lg:border-r lg:border-b-0">
         <div className="text-[12px] font-bold tracking-[0.16em] text-[#7a9a12] uppercase">02 · Pátio visual</div>
         <h3 className="font-display mt-2 text-[20px] xs:text-[24px] sm:text-[28px] leading-tight font-extrabold text-slate-900">Todo o galpão num olhar.</h3>
         <p className="mt-3 text-[14px] leading-relaxed text-slate-500">Kanban em tempo real: aguardando, diagnóstico, peças, execução e pronto. Avance os cartões e veja o <b>Modo TV</b> do galpão.</p>
         <div className="mt-5 grid grid-cols-2 gap-2">
-          <div className="rounded-2xl bg-[#0e1218] p-4 text-center"><div className="font-display text-[24px] font-extrabold text-[#c8f135]">{orders.length}</div><div className="text-[11px] font-semibold text-white/60">ordens ativas</div></div>
-          <div className="rounded-2xl bg-white p-4 text-center ring-1 ring-slate-200"><div className="font-display text-[18px] font-extrabold">{fmtBRL(total)}</div><div className="text-[11px] font-semibold text-slate-400">em produção</div></div>
+          <div className="rounded-2xl bg-[#0e1218] p-3 sm:p-4 text-center">
+            <div className="font-display text-[22px] sm:text-[24px] font-extrabold text-[#c8f135]">{orders.length}</div>
+            <div className="text-[11px] font-semibold text-white/60">ordens ativas</div>
+          </div>
+          <div className="rounded-2xl bg-white p-3 sm:p-4 text-center ring-1 ring-slate-200 min-w-0">
+            <div className="font-display text-[15px] sm:text-[18px] font-extrabold truncate">{fmtBRL(total)}</div>
+            <div className="text-[11px] font-semibold text-slate-400">em produção</div>
+          </div>
         </div>
         <button onClick={() => setTv(true)} className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#0e1218] py-3.5 font-display text-[14px] font-bold text-white transition hover:shadow-xl"><Tv className="h-4 w-4 text-[#c8f135]" /> Abrir Painel TV do galpão</button>
         <div className="mt-2 text-center text-[11.5px] text-slate-400">/tv · kiosk fullscreen · sync a cada 30s</div>
       </div>
-      <div className="p-4 sm:p-6">
-        <div className="relative">
+      <div className="w-full min-w-0 p-4 sm:p-6">
+        <div className="relative w-full min-w-0">
           <Search className="absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filtrar por placa, cliente, modelo…" className="w-full rounded-2xl border border-slate-200 bg-slate-50 py-3 pr-4 pl-11 text-[13.5px] outline-none focus:border-slate-400" />
         </div>
 
         {/* Mobile Kanban: status pill selector + full-width column view */}
-        <div className="sm:hidden mt-4">
-          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-2">
+        <div className="sm:hidden mt-4 w-full min-w-0 max-w-full">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto pb-2 w-full max-w-full">
             {flow.map((st) => {
               const count = filtered.filter((o) => o.status === st).length;
               const active = mobileStatus === st;
@@ -471,8 +477,8 @@ function OrcamentoDemo({ toast }: { toast: (m: string) => void }) {
   const newRevision = () => { setFrozen(false); setSent(false); setApproved(false); toast("Revisão R2 criada — edição liberada"); };
 
   return (
-    <div className="grid lg:grid-cols-[1fr_360px]">
-      <div className="border-b border-slate-100 p-4 sm:p-8 lg:border-r lg:border-b-0">
+    <div className="grid w-full min-w-0 max-w-full lg:grid-cols-[1fr_360px]">
+      <div className="w-full min-w-0 border-b border-slate-100 p-4 sm:p-8 lg:border-r lg:border-b-0">
         <div className="flex flex-wrap items-center gap-2">
           <div className="text-[12px] font-bold tracking-[0.16em] text-[#7a9a12] uppercase">03 · Orçamento comercial</div>
           {frozen && <span className="flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-[#c8f135]"><Lock className="h-3 w-3" /> CONGELADA · R1 ENVIADA</span>}
@@ -522,7 +528,7 @@ function OrcamentoDemo({ toast }: { toast: (m: string) => void }) {
         </div>
       </div>
       {/* phone */}
-      <div className="bg-slate-900 p-6 sm:p-8">
+      <div className="w-full min-w-0 bg-slate-900 p-6 sm:p-8">
         <div className="text-center text-[11px] font-bold tracking-[0.18em] text-white/40 uppercase">Celular do cliente · sem app</div>
         <div className="relative mx-auto mt-4 w-full max-w-[270px] overflow-hidden rounded-[30px] border-[6px] border-black bg-[#ece5dd] shadow-2xl">
           <div className="phone-notch" />
@@ -598,8 +604,8 @@ function ClienteDemo({ toast }: { toast: (m: string) => void }) {
   const clearSig = () => { const c = canvasRef.current; const ctx = c?.getContext("2d"); if (c && ctx) ctx.clearRect(0, 0, c.width, c.height); setSigned(false); };
 
   return (
-    <div className="grid lg:grid-cols-[380px_1fr]">
-      <div className="border-b border-slate-100 bg-slate-50/60 p-6 sm:p-8 lg:border-r lg:border-b-0">
+    <div className="grid w-full min-w-0 max-w-full lg:grid-cols-[380px_1fr]">
+      <div className="w-full min-w-0 border-b border-slate-100 bg-slate-50/60 p-4 sm:p-6 lg:p-8 lg:border-r lg:border-b-0">
         <div className="text-[12px] font-bold tracking-[0.16em] text-[#7a9a12] uppercase">04 · Experiência do cliente</div>
         <h3 className="font-display mt-2 text-[20px] xs:text-[24px] sm:text-[28px] leading-tight font-extrabold text-slate-900">Sem app. Sem login. Sem ligação.</h3>
         <p className="mt-3 text-[14px] leading-relaxed text-slate-500">Links mágicos: <b>/rastreio</b> para acompanhar a OS, assinatura digital na retirada e <b>/avaliar</b> com NPS 0–10.</p>
@@ -621,7 +627,7 @@ function ClienteDemo({ toast }: { toast: (m: string) => void }) {
           ))}
         </div>
       </div>
-      <div className="flex justify-center bg-gradient-to-b from-slate-100 to-white p-6 sm:p-8">
+      <div className="w-full min-w-0 flex justify-center bg-gradient-to-b from-slate-100 to-white p-4 sm:p-6 lg:p-8">
         <div className="relative w-full max-w-[320px] overflow-hidden rounded-[32px] border-[7px] border-black bg-white shadow-2xl">
           <div className="phone-notch" />
           <div className="bg-[#0e1218] px-5 pt-12 pb-4">
@@ -693,7 +699,7 @@ function FinanceiroDemo({ toast }: { toast: (m: string) => void }) {
   const toReceive = rows.reduce((a, r) => a + r.total - (received[r.id] ?? 0), 0);
 
   return (
-    <div className="p-4 sm:p-8">
+    <div className="w-full min-w-0 max-w-full p-4 sm:p-6 lg:p-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-[12px] font-bold tracking-[0.16em] text-[#7a9a12] uppercase">05 · Financeiro + estoque</div>
@@ -701,7 +707,7 @@ function FinanceiroDemo({ toast }: { toast: (m: string) => void }) {
         </div>
         <div className="flex gap-2 text-[11.5px] font-bold"><span className="rounded-full bg-emerald-100 px-3 py-1.5 text-emerald-700">Pix 50%</span><span className="rounded-full bg-slate-100 px-3 py-1.5 text-slate-600">Débito 31%</span><span className="rounded-full bg-slate-100 px-3 py-1.5 text-slate-600">Boleto 12%</span></div>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-4">
+      <div className="mt-4 grid w-full min-w-0 gap-3 sm:grid-cols-4">
         {[
           { label: "Recebido no mês", value: monthReceived, sub: "atualiza ao dar baixa", green: false },
           { label: "A receber", value: toReceive, sub: "saldo em aberto", green: false },
@@ -715,7 +721,7 @@ function FinanceiroDemo({ toast }: { toast: (m: string) => void }) {
           </div>
         ))}
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="mt-4 grid w-full min-w-0 max-w-full gap-4 lg:grid-cols-[1.4fr_1fr]">
         <div className="overflow-hidden rounded-2xl border border-slate-200">
           <div className="border-b border-slate-100 bg-slate-50 px-4 py-3 text-[13px] font-extrabold">Contas a receber <span className="font-normal text-slate-400">— clique em Receber e veja o caixa subir</span></div>
           <div className="divide-y divide-slate-100">
