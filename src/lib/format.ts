@@ -154,6 +154,13 @@ export function pct(n: number, digitsAfter = 0) {
   return `${n.toFixed(digitsAfter).replace(".", ",")}%`;
 }
 
+/** Formata quantidade com até 2 casas decimais, omitindo zeros à direita (ex: 1, 1,5, 3,75) */
+export function fmtQty(q: number | string | null | undefined): string {
+  const n = Number(q) || 0;
+  if (Number.isInteger(n)) return String(n);
+  return n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+}
+
 export function plural(n: number, one: string, many: string) {
   return n === 1 ? one : many;
 }

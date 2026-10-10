@@ -43,7 +43,7 @@ export async function createQuote(input: {
   const items = await resolveItems(input.items);
   if (items.length === 0) return fail("Adicione ao menos um item ao orçamento.");
 
-  const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  const subtotal = items.reduce((s, i) => s + Math.round(i.quantity * i.unitPrice), 0);
   const discount = Math.min(Math.max(0, toInt(input.discount)), subtotal);
 
   const id = await db.transaction(async (tx) => {

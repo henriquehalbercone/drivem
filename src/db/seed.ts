@@ -55,6 +55,19 @@ export function ensureSeed(): Promise<void> {
 }
 
 async function runSeed() {
+  try {
+    await db.execute(sql`ALTER TABLE quote_items ALTER COLUMN quantity TYPE double precision`);
+    await db.execute(sql`ALTER TABLE work_order_items ALTER COLUMN quantity TYPE double precision`);
+  } catch {
+    // Colunas já atualizadas ou tabela não exige alteração
+  }
+  try {
+    await db.execute(sql`ALTER TABLE quote_items ADD COLUMN IF NOT EXISTS unit text DEFAULT 'un' NOT NULL`);
+    await db.execute(sql`ALTER TABLE work_order_items ADD COLUMN IF NOT EXISTS unit text DEFAULT 'un' NOT NULL`);
+  } catch {
+    // Colunas já presentes
+  }
+
   const [{ n }] = await db
     .select({ n: sql<number>`count(*)`.mapWith(Number) })
     .from(customers);

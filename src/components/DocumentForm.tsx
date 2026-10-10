@@ -41,6 +41,7 @@ export type FormCatalogItem = {
   id: number;
   type: ItemType;
   name: string;
+  unit?: string;
   price: number;
   cost: number;
   stock: number;
@@ -52,6 +53,7 @@ type Row = {
   type: ItemType;
   description: string;
   quantity: number;
+  unit: string;
   price: string;
 };
 
@@ -102,6 +104,7 @@ export function DocumentForm({
   const [notes, setNotes] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [discount, setDiscount] = useState("");
+  const [discountMode, setDiscountMode] = useState<"brl" | "pct">("brl");
   const [validUntil, setValidUntil] = useState(defaults.validUntil);
   const [promisedAt, setPromisedAt] = useState(defaults.promisedAt);
   const [mechanicId, setMechanicId] = useState<number | "">("");
@@ -143,10 +146,17 @@ export function DocumentForm({
   const vehicle = customer?.vehicles.find((v) => v.id === vehicleId);
 
   const subtotal = useMemo(
-    () => rows.reduce((s, r) => s + r.quantity * parseMoney(r.price), 0),
+    () => rows.reduce((s, r) => s + Math.round(r.quantity * parseMoney(r.price)), 0),
     [rows],
   );
-  const discountCents = Math.min(parseMoney(discount), subtotal);
+  const discountCents = useMemo(() => {
+    if (discountMode === "pct") {
+      const pct = parseFloat(discount.replace(",", ".")) || 0;
+      const clampedPct = Math.min(Math.max(pct, 0), 100);
+      return Math.min(Math.round((subtotal * clampedPct) / 100), subtotal);
+    }
+    return Math.min(parseMoney(discount), subtotal);
+  }, [discount, discountMode, subtotal]);
   const total = subtotal - discountCents;
 
   // Lógica de Busca Primária por Placa
@@ -240,6 +250,7 @@ export function DocumentForm({
           type: item.type,
           description: item.name,
           quantity: 1,
+          unit: item.unit || (item.type === "servico" ? "h" : "un"),
           price: centsToInput(item.price),
         },
       ];
@@ -249,7 +260,7 @@ export function DocumentForm({
   const addBlank = () =>
     setRows((prev) => [
       ...prev,
-      { key: newKey(), catalogItemId: null, type: "servico", description: "", quantity: 1, price: "" },
+      { key: newKey(), catalogItemId: null, type: "servico", description: "", quantity: 1, unit: "h", price: "" },
     ]);
 
   const patchRow = (key: string, patch: Partial<Row>) =>
@@ -266,6 +277,7 @@ export function DocumentForm({
         type: r.type,
         description: r.description,
         quantity: r.quantity,
+        unit: r.unit || "un",
         unitPrice: parseMoney(r.price),
       }));
     if (mode === "orcamento" && items.length === 0) return setError("Adicione ao menos um item ao orçamento.");
@@ -552,7 +564,13 @@ export function DocumentForm({
                   <select
                     className="input !w-auto !py-1.5 text-xs font-semibold"
                     value={r.type}
-                    onChange={(e) => patchRow(r.key, { type: e.target.value as ItemType })}
+                    onChange={(e) => {
+                      const nextType = e.target.value as ItemType;
+                      patchRow(r.key, {
+                        type: nextType,
+                        unit: r.unit === "un" && nextType === "servico" ? "h" : r.unit === "h" && nextType === "peca" ? "un" : r.unit,
+                      });
+                    }}
                   >
                     <option value="servico">Serviço</option>
                     <option value="peca">Peça</option>
@@ -569,11 +587,29 @@ export function DocumentForm({
                     <span className="text-xs text-muted font-bold">Qtd</span>
                     <input
                       type="number"
-                      min={1}
+                      step="any"
+                      min="0.1"
                       className="input !w-16 !py-1.5 text-xs text-center"
-                      value={r.quantity}
-                      onChange={(e) => patchRow(r.key, { quantity: Math.max(1, Number(e.target.value)) })}
+                      value={r.quantity || ""}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value.replace(",", "."));
+                        patchRow(r.key, { quantity: isNaN(val) ? 0 : val });
+                      }}
                     />
+                    <select
+                      className="input !w-16 !py-1.5 text-xs font-semibold px-1"
+                      value={r.unit}
+                      onChange={(e) => patchRow(r.key, { unit: e.target.value })}
+                    >
+                      <option value="un">un</option>
+                      <option value="h">h</option>
+                      <option value="L">L</option>
+                      <option value="jg">jg</option>
+                      <option value="kit">kit</option>
+                      <option value="par">par</option>
+                      <option value="m">m</option>
+                      <option value="kg">kg</option>
+                    </select>
                   </div>
 
                   <div className="flex items-center gap-1.5">
@@ -654,14 +690,57 @@ export function DocumentForm({
               </Field>
             )}
 
-            <Field label="Desconto (R$)">
-              <input
-                className="input"
-                inputMode="decimal"
-                placeholder="0,00"
-                value={discount}
-                onChange={(e) => setDiscount(e.target.value)}
-              />
+            <Field
+              label={
+                <div className="flex items-center justify-between">
+                  <span>Desconto</span>
+                  <div className="inline-flex rounded-lg border border-line bg-stone-100 p-0.5 text-[11px] font-bold">
+                    <button
+                      type="button"
+                      onClick={() => setDiscountMode("brl")}
+                      className={cn(
+                        "rounded-md px-2 py-0.5 transition-colors",
+                        discountMode === "brl" ? "bg-white text-ink shadow-2xs" : "text-muted hover:text-ink",
+                      )}
+                    >
+                      R$
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDiscountMode("pct")}
+                      className={cn(
+                        "rounded-md px-2 py-0.5 transition-colors",
+                        discountMode === "pct" ? "bg-white text-ink shadow-2xs" : "text-muted hover:text-ink",
+                      )}
+                    >
+                      %
+                    </button>
+                  </div>
+                </div>
+              }
+            >
+              <div className="relative">
+                <input
+                  className="input pr-12"
+                  inputMode="decimal"
+                  placeholder={discountMode === "pct" ? "0%" : "0,00"}
+                  value={discount}
+                  onChange={(e) => setDiscount(e.target.value)}
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted">
+                  {discountMode === "pct" ? "%" : "BRL"}
+                </span>
+              </div>
+              {discountMode === "pct" && subtotal > 0 && discountCents > 0 && (
+                <p className="mt-1 text-[11px] font-semibold text-emerald-700">
+                  Equivale a {money(discountCents)} de desconto
+                </p>
+              )}
+              {discountMode === "brl" && subtotal > 0 && discountCents > 0 && (
+                <p className="mt-1 text-[11px] font-semibold text-stone-500">
+                  Equivale a {((discountCents / subtotal) * 100).toFixed(1).replace(".", ",")}% de desconto
+                </p>
+              )}
             </Field>
           </div>
 
@@ -672,7 +751,14 @@ export function DocumentForm({
             </div>
             <div className="flex justify-between">
               <dt className="text-muted">Desconto</dt>
-              <dd className="tabular-nums text-rose-600 font-semibold">− {money(discountCents)}</dd>
+              <dd className="tabular-nums text-rose-600 font-semibold">
+                − {money(discountCents)}
+                {subtotal > 0 && discountCents > 0 && (
+                  <span className="ml-1 text-xs text-rose-500 font-normal">
+                    ({((discountCents / subtotal) * 100).toFixed(1).replace(".", ",")}%)
+                  </span>
+                )}
+              </dd>
             </div>
             <div className="flex items-baseline justify-between border-t border-line pt-3">
               <dt className="font-bold text-ink">Total</dt>

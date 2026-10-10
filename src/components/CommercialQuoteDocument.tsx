@@ -2,6 +2,7 @@ import React from "react";
 import { WORKSHOP_CONFIG, type WorkshopConfig } from "@/lib/workshop";
 import {
   fmtDate,
+  fmtQty,
   money,
   quoteNumber,
   formatPlate,
@@ -14,6 +15,7 @@ type QuoteItem = {
   catalogItemId: number | null;
   type: "servico" | "peca";
   description: string;
+  unit?: string;
   quantity: number;
   unitPrice: number;
   unitCost: number;
@@ -62,8 +64,8 @@ export function CommercialQuoteDocument({
   const parts = quote.items.filter((i) => i.type === "peca");
   const services = quote.items.filter((i) => i.type === "servico");
 
-  const partsSubtotal = parts.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
-  const servicesSubtotal = services.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  const partsSubtotal = parts.reduce((s, i) => s + Math.round(i.quantity * i.unitPrice), 0);
+  const servicesSubtotal = services.reduce((s, i) => s + Math.round(i.quantity * i.unitPrice), 0);
   const discount = Math.max(0, quote.discount || 0);
   const total = (partsSubtotal + servicesSubtotal) - discount;
 
@@ -275,13 +277,16 @@ export function CommercialQuoteDocument({
                       </span>
                     </td>
                     <td className="py-2 px-3 text-center font-mono font-semibold text-stone-800">
-                      {item.quantity}
+                      {fmtQty(item.quantity)}{" "}
+                      <span className="text-[10px] text-stone-500 font-sans uppercase">
+                        {item.unit || (item.type === "servico" ? "h" : "un")}
+                      </span>
                     </td>
                     <td className="py-2 px-3 text-right font-mono text-stone-700 tabular-nums">
                       {money(item.unitPrice)}
                     </td>
                     <td className="py-2 px-3 text-right font-mono font-bold text-stone-900 tabular-nums">
-                      {money(item.quantity * item.unitPrice)}
+                      {money(Math.round(item.quantity * item.unitPrice))}
                     </td>
                   </tr>
                 ))
@@ -318,7 +323,14 @@ export function CommercialQuoteDocument({
           {discount > 0 && (
             <div className="flex justify-between text-rose-700 font-medium">
               <span>Desconto Comercial Concedido:</span>
-              <span className="font-mono font-bold tabular-nums">− {money(discount)}</span>
+              <span className="font-mono font-bold tabular-nums">
+                − {money(discount)}
+                {(partsSubtotal + servicesSubtotal) > 0 && (
+                  <span className="ml-1 text-[11px] font-normal text-rose-600">
+                    ({((discount / (partsSubtotal + servicesSubtotal)) * 100).toFixed(1).replace(".", ",")}%)
+                  </span>
+                )}
+              </span>
             </div>
           )}
 

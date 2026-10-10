@@ -3,15 +3,16 @@
 import { useState, useTransition } from "react";
 import { AlertCircle, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { addItem, removeItem, setDiscount } from "@/actions/orders";
-import { Badge } from "@/components/ui";
+import { Badge, cn } from "@/components/ui";
 import { ITEM_TYPE_LABEL, type ItemType } from "@/lib/domain";
-import { centsToInput, money, parseMoney } from "@/lib/format";
+import { centsToInput, fmtQty, money, parseMoney } from "@/lib/format";
 import type { FormCatalogItem } from "@/components/DocumentForm";
 
 type Item = {
   id: number;
   type: ItemType;
   description: string;
+  unit?: string;
   quantity: number;
   unitPrice: number;
 };
@@ -35,18 +36,31 @@ export function ItemsManager({
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [editingDiscount, setEditingDiscount] = useState(false);
+  const [discountMode, setDiscountMode] = useState<"brl" | "pct">("brl");
   const [discountInput, setDiscountInput] = useState(centsToInput(discount));
 
   const [form, setForm] = useState<{
     catalogItemId: number | null;
     type: ItemType;
     description: string;
-    quantity: number;
+    unit: string;
+    quantity: string;
     price: string;
-  }>({ catalogItemId: null, type: "servico", description: "", quantity: 1, price: "" });
+  }>({
+    catalogItemId: null,
+    type: "servico",
+    description: "",
+    unit: "un",
+    quantity: "1",
+    price: "",
+  });
 
-  const partsSubtotal = items.filter((i) => i.type === "peca").reduce((s, i) => s + i.quantity * i.unitPrice, 0);
-  const servicesSubtotal = items.filter((i) => i.type === "servico").reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  const partsSubtotal = items
+    .filter((i) => i.type === "peca")
+    .reduce((s, i) => s + Math.round(i.quantity * i.unitPrice), 0);
+  const servicesSubtotal = items
+    .filter((i) => i.type === "servico")
+    .reduce((s, i) => s + Math.round(i.quantity * i.unitPrice), 0);
   const subtotal = partsSubtotal + servicesSubtotal;
   const total = subtotal - discount;
 
@@ -60,25 +74,45 @@ export function ItemsManager({
   }
 
   function pickCatalog(id: number | null) {
-    const c = catalog.find((x) => x.id === id);
-    if (!c) return setForm((f) => ({ ...f, catalogItemId: null }));
-    setForm({ catalogItemId: c.id, type: c.type, description: c.name, quantity: 1, price: centsToInput(c.price) });
+    if (!id) return;
+    const hit = catalog.find((c) => c.id === id);
+    if (!hit) return;
+    setForm({
+      catalogItemId: hit.id,
+      type: hit.type,
+      description: hit.name,
+      unit: hit.unit || (hit.type === "servico" ? "h" : "un"),
+      quantity: "1",
+      price: centsToInput(hit.price),
+    });
   }
 
   function submit() {
-    if (!form.description.trim()) return setError("Informe a descrição do item.");
+    const desc = form.description.trim();
+    if (!desc) return setError("Informe a descrição do item.");
+    const priceCents = parseMoney(form.price);
+    const qty = Math.max(0.01, Number(form.quantity.replace(",", ".")) || 1);
+
     run(
       () =>
         addItem(kind, parentId, {
           catalogItemId: form.catalogItemId,
           type: form.type,
-          description: form.description,
-          quantity: form.quantity,
-          unitPrice: parseMoney(form.price),
+          description: desc,
+          unit: form.unit.trim() || "un",
+          quantity: qty,
+          unitPrice: priceCents,
         }),
       () => {
-        setForm({ catalogItemId: null, type: "servico", description: "", quantity: 1, price: "" });
         setAdding(false);
+        setForm({
+          catalogItemId: null,
+          type: "servico",
+          description: "",
+          unit: "un",
+          quantity: "1",
+          price: "",
+        });
       },
     );
   }
@@ -97,7 +131,7 @@ export function ItemsManager({
               <tr>
                 <th>Descrição</th>
                 <th className="w-24">Tipo</th>
-                <th className="w-16 text-center">Qtd.</th>
+                <th className="w-24 text-center">Qtd.</th>
                 <th className="w-28 text-right">Unitário</th>
                 <th className="w-28 text-right">Subtotal</th>
                 {editable && <th className="w-10" />}
@@ -110,9 +144,16 @@ export function ItemsManager({
                   <td>
                     <Badge tone={i.type === "peca" ? "orange" : "sky"}>{ITEM_TYPE_LABEL[i.type]}</Badge>
                   </td>
-                  <td className="text-center tabular-nums">{i.quantity}</td>
+                  <td className="text-center tabular-nums">
+                    {fmtQty(i.quantity)}{" "}
+                    <span className="text-[10px] text-muted font-mono uppercase">
+                      {i.unit || (i.type === "servico" ? "h" : "un")}
+                    </span>
+                  </td>
                   <td className="text-right tabular-nums text-muted">{money(i.unitPrice)}</td>
-                  <td className="text-right font-medium tabular-nums">{money(i.quantity * i.unitPrice)}</td>
+                  <td className="text-right font-medium tabular-nums font-mono">
+                    {money(Math.round(i.quantity * i.unitPrice))}
+                  </td>
                   {editable && (
                     <td>
                       <button
@@ -160,7 +201,7 @@ export function ItemsManager({
                       .filter((c) => c.type === "servico")
                       .map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.name} — {money(c.price)}
+                          {c.name} — {money(c.price)} ({c.unit || "un"})
                         </option>
                       ))}
                   </optgroup>
@@ -169,35 +210,52 @@ export function ItemsManager({
                       .filter((c) => c.type === "peca")
                       .map((c) => (
                         <option key={c.id} value={c.id}>
-                          {c.name} — {money(c.price)} ({c.stock} em estoque)
+                          {c.name} — {money(c.price)} ({c.stock} em estoque · {c.unit || "un"})
                         </option>
                       ))}
                   </optgroup>
                 </select>
                 <input
-                  className="input md:col-span-5"
-                  placeholder="Descrição"
+                  className="input md:col-span-4"
+                  placeholder="Descrição do serviço ou peça"
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                 />
                 <select
                   className="input md:col-span-2"
                   value={form.type}
-                  onChange={(e) => setForm((f) => ({ ...f, type: e.target.value as ItemType }))}
+                  onChange={(e) =>
+                    setForm((f) => ({
+                      ...f,
+                      type: e.target.value as ItemType,
+                      unit: e.target.value === "servico" ? "h" : "un",
+                    }))
+                  }
                 >
                   <option value="servico">Serviço</option>
                   <option value="peca">Peça</option>
                 </select>
+                <div className="md:col-span-3 grid grid-cols-2 gap-2">
+                  <input
+                    className="input text-center"
+                    type="number"
+                    step="any"
+                    min="0.01"
+                    placeholder="Qtd."
+                    value={form.quantity}
+                    onChange={(e) => setForm((f) => ({ ...f, quantity: e.target.value }))}
+                    aria-label="Quantidade"
+                  />
+                  <input
+                    className="input text-center uppercase font-mono text-xs"
+                    placeholder="Unid. (un, h, L)"
+                    value={form.unit}
+                    onChange={(e) => setForm((f) => ({ ...f, unit: e.target.value }))}
+                    aria-label="Unidade de medida"
+                  />
+                </div>
                 <input
-                  className="input md:col-span-2"
-                  type="number"
-                  min={1}
-                  value={form.quantity}
-                  onChange={(e) => setForm((f) => ({ ...f, quantity: Math.max(1, Number(e.target.value) || 1) }))}
-                  aria-label="Quantidade"
-                />
-                <input
-                  className="input md:col-span-3"
+                  className="input md:col-span-3 text-right"
                   inputMode="decimal"
                   placeholder="Valor unit. (0,00)"
                   value={form.price}
@@ -226,7 +284,7 @@ export function ItemsManager({
       )}
 
       <div className="flex justify-end border-t border-line px-5 py-4">
-        <dl className="w-full max-w-xs space-y-2 text-sm">
+        <dl className="w-full max-w-sm space-y-2 text-sm">
           <div className="flex justify-between text-stone-600">
             <dt className="text-muted">Peças & Insumos</dt>
             <dd className="tabular-nums font-mono">{money(partsSubtotal)}</dd>
@@ -241,12 +299,13 @@ export function ItemsManager({
           </div>
           <div className="flex items-center justify-between">
             <dt className="flex items-center gap-1.5 text-muted">
-              Desconto
+              Desconto Comercial
               {editable && !editingDiscount && (
                 <button
                   type="button"
                   className="rounded p-0.5 text-stone-400 hover:bg-stone-100 hover:text-ink print:hidden"
                   onClick={() => {
+                    setDiscountMode("brl");
                     setDiscountInput(centsToInput(discount));
                     setEditingDiscount(true);
                   }}
@@ -258,30 +317,84 @@ export function ItemsManager({
             </dt>
             <dd className="tabular-nums text-rose-600 font-mono">
               {editingDiscount ? (
-                <span className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-0.5 bg-stone-100 p-0.5 rounded-lg text-[10px]">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDiscountMode("brl");
+                        setDiscountInput(centsToInput(discount));
+                      }}
+                      className={cn(
+                        "px-1.5 py-0.5 rounded font-bold transition-all",
+                        discountMode === "brl" ? "bg-white text-ink shadow-2xs" : "text-muted hover:text-ink",
+                      )}
+                    >
+                      R$
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDiscountMode("pct");
+                        const currentPct =
+                          subtotal > 0 && discount > 0 ? ((discount / subtotal) * 100).toFixed(1).replace(".", ",") : "5";
+                        setDiscountInput(currentPct);
+                      }}
+                      className={cn(
+                        "px-1.5 py-0.5 rounded font-bold transition-all",
+                        discountMode === "pct" ? "bg-white text-ink shadow-2xs" : "text-muted hover:text-ink",
+                      )}
+                    >
+                      %
+                    </button>
+                  </div>
                   <input
-                    className="input !w-24 !py-1 text-right"
+                    className="input !w-20 !py-1 text-right text-xs"
                     inputMode="decimal"
+                    placeholder={discountMode === "brl" ? "0,00" : "10"}
                     value={discountInput}
                     onChange={(e) => setDiscountInput(e.target.value)}
                     autoFocus
                   />
                   <button
                     type="button"
-                    className="btn btn-primary btn-sm"
+                    className="btn btn-primary btn-sm !py-1"
                     disabled={pending}
-                    onClick={() =>
+                    onClick={() => {
+                      let finalCents = 0;
+                      if (discountMode === "pct") {
+                        const pctVal = Number(discountInput.replace(",", ".")) || 0;
+                        finalCents = Math.round(subtotal * (pctVal / 100));
+                      } else {
+                        finalCents = parseMoney(discountInput);
+                      }
                       run(
-                        () => setDiscount(kind, parentId, parseMoney(discountInput)),
+                        () => setDiscount(kind, parentId, finalCents),
                         () => setEditingDiscount(false),
-                      )
-                    }
+                      );
+                    }}
                   >
                     OK
                   </button>
-                </span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm !py-1"
+                    onClick={() => setEditingDiscount(false)}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ) : discount > 0 ? (
+                <>
+                  − {money(discount)}
+                  {subtotal > 0 && (
+                    <span className="text-xs font-normal text-rose-500 ml-1">
+                      ({((discount / subtotal) * 100).toFixed(1).replace(".", ",")}%)
+                    </span>
+                  )}
+                </>
               ) : (
-                <>− {money(discount)}</>
+                <>R$ 0,00</>
               )}
             </dd>
           </div>

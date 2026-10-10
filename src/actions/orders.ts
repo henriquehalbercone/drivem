@@ -61,7 +61,7 @@ export async function createWorkOrder(input: {
   if (!veh) return fail("O veículo não pertence ao cliente selecionado.");
 
   const items = await resolveItems(input.items);
-  const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  const subtotal = items.reduce((s, i) => s + Math.round(i.quantity * i.unitPrice), 0);
   const discount = Math.min(Math.max(0, toInt(input.discount)), subtotal);
   const now = new Date();
   const mileageIn = Math.max(0, toInt(input.mileageIn)) || veh.mileage;

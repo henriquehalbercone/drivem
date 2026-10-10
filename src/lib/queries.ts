@@ -24,13 +24,13 @@ import { brParts, dayDiff, DAY_MS } from "@/lib/format";
 // Importante: usar nomes de tabela literais (e não colunas interpoladas) para
 // evitar ambiguidade dentro das subconsultas.
 
-const quoteSubtotal = sql<number>`coalesce((select sum(qi.quantity * qi.unit_price) from quote_items qi where qi.quote_id = quotes.id), 0)`.mapWith(
+const quoteSubtotal = sql<number>`coalesce((select sum(round(qi.quantity * qi.unit_price)) from quote_items qi where qi.quote_id = quotes.id), 0)`.mapWith(
   Number,
 );
-const osSubtotal = sql<number>`coalesce((select sum(oi.quantity * oi.unit_price) from work_order_items oi where oi.work_order_id = work_orders.id), 0)`.mapWith(
+const osSubtotal = sql<number>`coalesce((select sum(round(oi.quantity * oi.unit_price)) from work_order_items oi where oi.work_order_id = work_orders.id), 0)`.mapWith(
   Number,
 );
-const osCost = sql<number>`coalesce((select sum(oi.quantity * oi.unit_cost) from work_order_items oi where oi.work_order_id = work_orders.id), 0)`.mapWith(
+const osCost = sql<number>`coalesce((select sum(round(oi.quantity * oi.unit_cost)) from work_order_items oi where oi.work_order_id = work_orders.id), 0)`.mapWith(
   Number,
 );
 const osPaid = sql<number>`coalesce((select sum(p.amount) from payments p where p.work_order_id = work_orders.id), 0)`.mapWith(
@@ -415,6 +415,7 @@ export async function getFormOptions() {
         id: catalogItems.id,
         type: catalogItems.type,
         name: catalogItems.name,
+        unit: catalogItems.unit,
         price: catalogItems.price,
         cost: catalogItems.cost,
         stock: catalogItems.stock,
