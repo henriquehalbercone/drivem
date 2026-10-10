@@ -1,0 +1,713 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import {
+  Building2,
+  Check,
+  CreditCard,
+  FileText,
+  Loader2,
+  Plus,
+  Save,
+  ShieldCheck,
+  Trash2,
+  UserCheck,
+  Users,
+  Wrench,
+} from "lucide-react";
+import {
+  saveWorkshopSettings,
+  saveMechanic,
+  toggleMechanicActive,
+  deleteMechanic,
+  type MechanicInput,
+} from "@/actions/workshop";
+import { Modal } from "@/components/Modal";
+import { Card, Field, cn } from "@/components/ui";
+import type { WorkshopConfig } from "@/lib/workshop";
+
+type MechanicRow = {
+  id: number;
+  name: string;
+  specialty: string;
+  commissionRate: number;
+  active: boolean;
+};
+
+export function WorkshopSettingsForm({
+  initialConfig,
+  mechanics,
+}: {
+  initialConfig: WorkshopConfig;
+  mechanics: MechanicRow[];
+}) {
+  const [activeTab, setActiveTab] = useState<"dados" | "pix" | "termos" | "mecanicos">("dados");
+  const [isPending, startTransition] = useTransition();
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Form states
+  const [config, setConfig] = useState<WorkshopConfig>(initialConfig);
+  const [conditionsText, setConditionsText] = useState(
+    initialConfig.commercialConditions.join("\n"),
+  );
+
+  // Modal mecânico
+  const [mechanicModalOpen, setMechanicModalOpen] = useState(false);
+  const [editingMechanic, setEditingMechanic] = useState<MechanicRow | null>(null);
+  const [mechForm, setMechForm] = useState<MechanicInput>({
+    name: "",
+    specialty: "",
+    commissionRate: 10,
+  });
+
+  function handleSaveSettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSuccessMsg(null);
+    setErrorMsg(null);
+
+    startTransition(async () => {
+      const res = await saveWorkshopSettings({
+        ...config,
+        commercialConditionsText: conditionsText,
+      });
+
+      if (!res.ok) {
+        setErrorMsg(res.error || "Erro ao salvar.");
+      } else {
+        setSuccessMsg("Configurações da oficina salvas com sucesso!");
+        setTimeout(() => setSuccessMsg(null), 4000);
+      }
+    });
+  }
+
+  function openNewMechanic() {
+    setEditingMechanic(null);
+    setMechForm({ name: "", specialty: "Geral", commissionRate: 10 });
+    setMechanicModalOpen(true);
+  }
+
+  function openEditMechanic(m: MechanicRow) {
+    setEditingMechanic(m);
+    setMechForm({ name: m.name, specialty: m.specialty, commissionRate: m.commissionRate });
+    setMechanicModalOpen(true);
+  }
+
+  function handleSaveMechanic(e: React.FormEvent) {
+    e.preventDefault();
+    startTransition(async () => {
+      const res = await saveMechanic(editingMechanic ? editingMechanic.id : null, mechForm);
+      if (res.ok) {
+        setMechanicModalOpen(false);
+      } else {
+        alert(res.error || "Erro ao salvar mecânico");
+      }
+    });
+  }
+
+  function handleToggleMechanic(m: MechanicRow) {
+    startTransition(async () => {
+      await toggleMechanicActive(m.id, m.active);
+    });
+  }
+
+  function handleDeleteMechanic(id: number) {
+    if (!confirm("Tem certeza que deseja excluir este mecânico?")) return;
+    startTransition(async () => {
+      await deleteMechanic(id);
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Abas Superiores Estilo Excel/Pílula de Fácil Acesso */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-line pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab("dados")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
+            activeTab === "dados"
+              ? "bg-[#14151b] text-white shadow-sm"
+              : "bg-white text-muted hover:text-ink border border-line",
+          )}
+        >
+          <Building2 className="size-4 text-emerald-400" />
+          Dados da Oficina
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("pix")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
+            activeTab === "pix"
+              ? "bg-[#14151b] text-white shadow-sm"
+              : "bg-white text-muted hover:text-ink border border-line",
+          )}
+        >
+          <CreditCard className="size-4 text-amber-400" />
+          Cobrança & Chave Pix
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("termos")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
+            activeTab === "termos"
+              ? "bg-[#14151b] text-white shadow-sm"
+              : "bg-white text-muted hover:text-ink border border-line",
+          )}
+        >
+          <ShieldCheck className="size-4 text-sky-400" />
+          Garantia CDC & Contrato
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("mecanicos")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
+            activeTab === "mecanicos"
+              ? "bg-[#14151b] text-white shadow-sm"
+              : "bg-white text-muted hover:text-ink border border-line",
+          )}
+        >
+          <Users className="size-4 text-violet-400" />
+          Equipe de Mecânicos ({mechanics.length})
+        </button>
+      </div>
+
+      {/* Alertas Visuais de Sucesso ou Erro */}
+      {successMsg && (
+        <div className="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-bold text-emerald-800 animate-fade-in">
+          <Check className="size-5 shrink-0 text-emerald-600" />
+          {successMsg}
+        </div>
+      )}
+      {errorMsg && (
+        <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-bold text-rose-800">
+          {errorMsg}
+        </div>
+      )}
+
+      {/* ABA 1: DADOS DA OFICINA */}
+      {activeTab === "dados" && (
+        <form onSubmit={handleSaveSettings} className="space-y-6">
+          <Card
+            title="Identificação Comercial da Oficina"
+            description="Essas informações serão exibidas no topo do sistema, nas propostas comerciais e nas ordens de serviço impressas."
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Nome Fantasia (como os clientes conhecem)">
+                <input
+                  type="text"
+                  required
+                  value={config.name}
+                  onChange={(e) => setConfig({ ...config, name: e.target.value })}
+                  placeholder="Ex: Oficina Central"
+                  className="input font-bold text-ink"
+                />
+              </Field>
+
+              <Field label="Razão Social (empresa oficial)">
+                <input
+                  type="text"
+                  value={config.legalName}
+                  onChange={(e) => setConfig({ ...config, legalName: e.target.value })}
+                  placeholder="Ex: Auto Mecânica Central Ltda."
+                  className="input"
+                />
+              </Field>
+
+              <Field label="CNPJ ou CPF">
+                <input
+                  type="text"
+                  value={config.document}
+                  onChange={(e) => setConfig({ ...config, document: e.target.value })}
+                  placeholder="00.000.000/0001-00"
+                  className="input font-mono"
+                />
+              </Field>
+
+              <Field label="Inscrição Estadual (IE)">
+                <input
+                  type="text"
+                  value={config.stateRegistration || ""}
+                  onChange={(e) => setConfig({ ...config, stateRegistration: e.target.value })}
+                  placeholder="Isento ou número da IE"
+                  className="input font-mono"
+                />
+              </Field>
+
+              <Field label="Telefone Fixo da Recepção">
+                <input
+                  type="text"
+                  value={config.phone}
+                  onChange={(e) => setConfig({ ...config, phone: e.target.value })}
+                  placeholder="(11) 3456-7890"
+                  className="input"
+                />
+              </Field>
+
+              <Field label="WhatsApp Comercial (para envio de orçamentos e avisos)">
+                <input
+                  type="text"
+                  required
+                  value={config.whatsapp}
+                  onChange={(e) => setConfig({ ...config, whatsapp: e.target.value })}
+                  placeholder="(11) 98765-4321"
+                  className="input font-bold text-emerald-800"
+                />
+              </Field>
+
+              <Field label="E-mail da Oficina">
+                <input
+                  type="email"
+                  value={config.email}
+                  onChange={(e) => setConfig({ ...config, email: e.target.value })}
+                  placeholder="contato@oficina.com.br"
+                  className="input"
+                />
+              </Field>
+
+              <Field label="Site ou Instagram">
+                <input
+                  type="text"
+                  value={config.website || ""}
+                  onChange={(e) => setConfig({ ...config, website: e.target.value })}
+                  placeholder="www.oficina.com.br"
+                  className="input"
+                />
+              </Field>
+
+              <div className="sm:col-span-2">
+                <Field label="Consultor Técnico ou Responsável da Oficina">
+                  <input
+                    type="text"
+                    value={config.technician}
+                    onChange={(e) => setConfig({ ...config, technician: e.target.value })}
+                    placeholder="Nome do consultor ou mecânico chefe"
+                    className="input font-medium"
+                  />
+                </Field>
+              </div>
+            </div>
+          </Card>
+
+          <Card
+            title="Endereço da Oficina"
+            description="Endereço impresso no rodapé de propostas e enviado para os clientes no WhatsApp."
+          >
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <Field label="Logradouro (Rua / Av.)">
+                  <input
+                    type="text"
+                    value={config.address.street}
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        address: { ...config.address, street: e.target.value },
+                      })
+                    }
+                    placeholder="Av. dos Bandeirantes"
+                    className="input"
+                  />
+                </Field>
+              </div>
+
+              <Field label="Número">
+                <input
+                  type="text"
+                  value={config.address.number}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      address: { ...config.address, number: e.target.value },
+                    })
+                  }
+                  placeholder="123"
+                  className="input font-bold"
+                />
+              </Field>
+
+              <Field label="Complemento (Galpão / Box)">
+                <input
+                  type="text"
+                  value={config.address.complement || ""}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      address: { ...config.address, complement: e.target.value },
+                    })
+                  }
+                  placeholder="Galpão A"
+                  className="input"
+                />
+              </Field>
+
+              <Field label="Bairro">
+                <input
+                  type="text"
+                  value={config.address.neighborhood}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      address: { ...config.address, neighborhood: e.target.value },
+                    })
+                  }
+                  placeholder="Centro"
+                  className="input"
+                />
+              </Field>
+
+              <Field label="Cidade">
+                <input
+                  type="text"
+                  value={config.address.city}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      address: { ...config.address, city: e.target.value },
+                    })
+                  }
+                  placeholder="São Paulo"
+                  className="input"
+                />
+              </Field>
+
+              <Field label="Estado (UF)">
+                <input
+                  type="text"
+                  maxLength={2}
+                  value={config.address.state}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      address: { ...config.address, state: e.target.value.toUpperCase() },
+                    })
+                  }
+                  placeholder="SP"
+                  className="input font-bold uppercase"
+                />
+              </Field>
+
+              <Field label="CEP">
+                <input
+                  type="text"
+                  value={config.address.zipCode}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      address: { ...config.address, zipCode: e.target.value },
+                    })
+                  }
+                  placeholder="00000-000"
+                  className="input font-mono"
+                />
+              </Field>
+            </div>
+          </Card>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={isPending}
+              className="btn btn-primary !px-6 !py-3 text-sm font-bold shadow-md shadow-brand-500/20"
+            >
+              {isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+              Salvar Dados da Oficina
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* ABA 2: COBRANÇA & CHAVE PIX */}
+      {activeTab === "pix" && (
+        <form onSubmit={handleSaveSettings} className="space-y-6">
+          <Card
+            title="Chave Pix da Oficina para Recebimentos"
+            description="Esta chave Pix é enviada automaticamente nos botões de cobrança do WhatsApp e na página de aprovação de orçamento para o cliente."
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Tipo da Chave Pix">
+                <select
+                  value={config.pixKeyType}
+                  onChange={(e) => setConfig({ ...config, pixKeyType: e.target.value })}
+                  className="select font-bold text-ink"
+                >
+                  <option value="CNPJ">CNPJ</option>
+                  <option value="CPF">CPF</option>
+                  <option value="Celular">Celular / Telefone</option>
+                  <option value="E-mail">E-mail</option>
+                  <option value="Aleatória">Chave Aleatória (EVP)</option>
+                </select>
+              </Field>
+
+              <Field label="Chave Pix">
+                <input
+                  type="text"
+                  required
+                  value={config.pixKey}
+                  onChange={(e) => setConfig({ ...config, pixKey: e.target.value })}
+                  placeholder="Digite sua chave Pix"
+                  className="input font-bold font-mono text-emerald-800"
+                />
+              </Field>
+
+              <div className="sm:col-span-2">
+                <Field label="Nome do Titular / Razão Social no Banco">
+                  <input
+                    type="text"
+                    value={config.pixRecipient}
+                    onChange={(e) => setConfig({ ...config, pixRecipient: e.target.value })}
+                    placeholder="Ex: Oficina Central Ltda - Banco Itaú"
+                    className="input font-medium"
+                  />
+                  <p className="mt-1 text-xs text-muted">
+                    O cliente confere esse nome no aplicativo do banco antes de confirmar a transferência.
+                  </p>
+                </Field>
+              </div>
+            </div>
+
+            <div className="mt-5 rounded-2xl bg-amber-50/70 border border-amber-200/80 p-4">
+              <p className="text-xs font-bold text-amber-900 uppercase tracking-wide">
+                💡 Como isso ajuda no dia a dia da oficina?
+              </p>
+              <p className="mt-1 text-xs text-amber-800 leading-relaxed">
+                Ao clicar em &quot;Cobrar pelo WhatsApp&quot; no módulo Financeiro ou quando o cliente abre o link da proposta no celular, o sistema já gera o texto pronto com a sua chave Pix e o saldo exato. Você não precisa ficar copiando e colando a chave manualmente.
+              </p>
+            </div>
+          </Card>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={isPending}
+              className="btn btn-primary !px-6 !py-3 text-sm font-bold shadow-md shadow-brand-500/20"
+            >
+              {isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+              Salvar Chave Pix
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* ABA 3: TERMOS DO CDC & CONTRATO */}
+      {activeTab === "termos" && (
+        <form onSubmit={handleSaveSettings} className="space-y-6">
+          <Card
+            title="Termos de Garantia Legal (Código de Defesa do Consumidor)"
+            description="Texto que protege a oficina e esclarece o cliente nas ordens de serviço e orçamentos impressos."
+          >
+            <div className="space-y-4">
+              <Field label="Cláusula de Garantia Padrão">
+                <textarea
+                  rows={3}
+                  value={config.defaultWarranty}
+                  onChange={(e) => setConfig({ ...config, defaultWarranty: e.target.value })}
+                  className="input !h-auto font-medium leading-relaxed"
+                />
+                <p className="mt-1 text-xs text-muted">
+                  Recomendado: 90 dias conforme Art. 26 da Lei 8.078/1990 (CDC).
+                </p>
+              </Field>
+
+              <Field label="Condições Comerciais e Normas da Oficina (uma por linha)">
+                <textarea
+                  rows={6}
+                  value={conditionsText}
+                  onChange={(e) => setConditionsText(e.target.value)}
+                  className="input !h-auto font-mono text-xs leading-relaxed"
+                />
+                <p className="mt-1 text-xs text-muted">
+                  Cada linha será exibida como um item com marcador nas propostas comerciais e fichas de entrega.
+                </p>
+              </Field>
+            </div>
+          </Card>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={isPending}
+              className="btn btn-primary !px-6 !py-3 text-sm font-bold shadow-md shadow-brand-500/20"
+            >
+              {isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+              Salvar Termos de Garantia
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* ABA 4: EQUIPE DE MECÂNICOS & COMISSÕES */}
+      {activeTab === "mecanicos" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-ink">Mecânicos da Oficina</h2>
+              <p className="text-xs text-muted">
+                Cadastre a equipe e a porcentagem de comissão por mão de obra para apuração automática no Financeiro.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={openNewMechanic}
+              className="btn btn-primary"
+            >
+              <Plus className="size-4" />
+              Adicionar Mecânico
+            </button>
+          </div>
+
+          <Card bodyClassName="p-0" className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>Mecânico</th>
+                    <th>Especialidade</th>
+                    <th className="text-center">Comissão</th>
+                    <th className="text-center">Status</th>
+                    <th className="text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {mechanics.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="py-8 text-center text-muted">
+                        Nenhum mecânico cadastrado. Clique no botão acima para adicionar.
+                      </td>
+                    </tr>
+                  ) : (
+                    mechanics.map((m) => (
+                      <tr key={m.id} className="row-hover">
+                        <td className="font-bold text-ink">
+                          <div className="flex items-center gap-2">
+                            <span className="grid size-8 place-items-center rounded-full bg-stone-100 text-stone-700 font-bold text-xs">
+                              {m.name.slice(0, 2).toUpperCase()}
+                            </span>
+                            <span>{m.name}</span>
+                          </div>
+                        </td>
+                        <td className="text-muted">{m.specialty || "Manutenção Geral"}</td>
+                        <td className="text-center">
+                          <span className="inline-block rounded-full bg-emerald-100 text-emerald-800 font-bold px-2.5 py-0.5 text-xs">
+                            {m.commissionRate}%
+                          </span>
+                        </td>
+                        <td className="text-center">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleMechanic(m)}
+                            className={cn(
+                              "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold transition-all",
+                              m.active
+                                ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                                : "bg-stone-100 text-stone-500 ring-1 ring-stone-200",
+                            )}
+                          >
+                            {m.active ? "Ativo" : "Inativo"}
+                          </button>
+                        </td>
+                        <td className="text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openEditMechanic(m)}
+                              className="btn btn-secondary btn-sm"
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteMechanic(m.id)}
+                              className="btn btn-ghost btn-sm text-rose-600 hover:bg-rose-50"
+                              title="Excluir"
+                            >
+                              <Trash2 className="size-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* Modal de Cadastro / Edição de Mecânico */}
+      <Modal
+        open={mechanicModalOpen}
+        onClose={() => setMechanicModalOpen(false)}
+        title={editingMechanic ? "Editar Mecânico" : "Novo Mecânico da Equipe"}
+      >
+        <form onSubmit={handleSaveMechanic} className="space-y-4">
+          <Field label="Nome Completo do Mecânico">
+            <input
+              type="text"
+              required
+              value={mechForm.name}
+              onChange={(e) => setMechForm({ ...mechForm, name: e.target.value })}
+              placeholder="Ex: Carlos Mendes"
+              className="input font-bold"
+              autoFocus
+            />
+          </Field>
+
+          <Field label="Especialidade Principal">
+            <input
+              type="text"
+              value={mechForm.specialty}
+              onChange={(e) => setMechForm({ ...mechForm, specialty: e.target.value })}
+              placeholder="Ex: Motor, Suspensão, Elétrica, Injeção"
+              className="input"
+            />
+          </Field>
+
+          <Field label="Taxa de Comissão (% sobre a mão de obra)">
+            <div className="relative">
+              <input
+                type="number"
+                min={0}
+                max={100}
+                required
+                value={mechForm.commissionRate}
+                onChange={(e) =>
+                  setMechForm({ ...mechForm, commissionRate: Number(e.target.value) })
+                }
+                className="input font-bold tabular-nums pr-8"
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 font-bold">
+                %
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              Exemplo: 10% significa que o mecânico recebe R$ 10 a cada R$ 100 de serviços concluídos.
+            </p>
+          </Field>
+
+          <div className="mt-6 flex justify-end gap-2 pt-2 border-t border-line">
+            <button
+              type="button"
+              onClick={() => setMechanicModalOpen(false)}
+              className="btn btn-secondary"
+            >
+              Cancelar
+            </button>
+            <button type="submit" disabled={isPending} className="btn btn-primary">
+              {isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+              Salvar Mecânico
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}

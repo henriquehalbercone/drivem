@@ -124,8 +124,8 @@ export function digits(s: string) {
   return (s ?? "").replace(/\D/g, "");
 }
 
-export function whatsappUrl(phone: string, text: string) {
-  let d = digits(phone);
+export function whatsappUrl(phone: string | null | undefined, text: string) {
+  let d = digits(phone ?? "");
   if (d.length >= 10 && d.length <= 11) d = "55" + d;
   return `https://wa.me/${d}?text=${encodeURIComponent(text)}`;
 }

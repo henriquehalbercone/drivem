@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getFormOptions, getQuote } from "@/lib/queries";
+import { getWorkshopConfig } from "@/lib/workshop-server";
 import { QuoteDetailView } from "@/components/QuoteDetailView";
 import {
   dayDiff,
@@ -23,20 +24,29 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
   const { id: raw } = await params;
   const id = Number(raw);
   if (!Number.isInteger(id)) notFound();
-  const [quote, opts] = await Promise.all([getQuote(id), getFormOptions()]);
+
+  const [quote, opts, workshop] = await Promise.all([
+    getQuote(id),
+    getFormOptions(),
+    getWorkshopConfig(),
+  ]);
+
   if (!quote) notFound();
 
   const expired = quote.status === "enviado" && !!quote.validUntil && dayDiff(quote.validUntil) < 0;
   const editable = quote.status === "rascunho";
 
   const message = [
-    `Olá, ${firstName(quote.customerName)}! Aqui é da Mecora 🔧`,
+    `Olá, ${firstName(quote.customerName)}! Aqui é da ${workshop.name} 🔧`,
     `Segue o orçamento ${quoteNumber(quote.id)} para o seu ${quote.brand} ${quote.model} (${quote.plate}):`,
     "",
     ...quote.items.map((i) => `• ${fmtQty(i.quantity)} ${i.unit || (i.type === "servico" ? "h" : "un")} × ${i.description} — ${money(Math.round(i.quantity * i.unitPrice))}`),
     quote.discount > 0 ? `Desconto: − ${money(quote.discount)}` : "",
     `*Total: ${money(quote.total)}*`,
     quote.validUntil ? `Válido até ${fmtDate(quote.validUntil)}.` : "",
+    "",
+    `Você também pode visualizar todos os detalhes e aprovar online pelo celular:`,
+    `/proposta/${quote.id}`,
     "",
     "Posso confirmar o serviço e agendar a entrada do veículo?",
   ]
@@ -62,6 +72,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
       editable={editable}
       whatsappHref={whatsappUrl(quote.customerPhone, message)}
       steps={steps}
+      workshop={workshop}
     />
   );
 }

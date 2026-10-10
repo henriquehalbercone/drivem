@@ -238,6 +238,7 @@ export async function getWorkOrder(id: number) {
       customerName: customers.name,
       customerPhone: customers.phone,
       customerEmail: customers.email,
+      customerDocument: customers.document,
       vehicleId: vehicles.id,
       plate: vehicles.plate,
       brand: vehicles.brand,

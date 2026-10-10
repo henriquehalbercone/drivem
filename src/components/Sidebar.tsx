@@ -49,6 +49,7 @@ export function Sidebar({ counts }: { counts: Counts }) {
     { href: "/estoque", label: "Estoque & Peças", icon: Package },
     { href: "/financeiro", label: "Financeiro", icon: Wallet },
     { href: "/pos-atendimento", label: "Pós-atendimento", icon: HeartHandshake, badge: counts.followups, alert: true },
+    { href: "/configuracoes", label: "Configurações", icon: Settings },
   ];
 
   const isActive = (href: string) =>

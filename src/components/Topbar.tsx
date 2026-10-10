@@ -76,12 +76,13 @@ export function Topbar() {
             </Link>
 
             {/* Avatar Redondo no Canto Direito */}
-            <div
+            <Link
+              href="/configuracoes"
               className="relative size-8.5 sm:size-10 rounded-full overflow-hidden ring-2 ring-white shadow-sm bg-gradient-to-tr from-amber-400 via-rose-400 to-indigo-500 flex items-center justify-center text-white font-bold text-xs shrink-0 select-none cursor-pointer hover:opacity-95 transition-opacity"
-              title="Oficina Central · Henrique"
+              title="Configurações da Oficina"
             >
               HN
-            </div>
+            </Link>
           </div>
         </div>
 

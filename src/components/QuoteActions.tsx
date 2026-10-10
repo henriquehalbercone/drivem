@@ -7,6 +7,7 @@ import {
   AlertCircle,
   ArrowRight,
   Check,
+  Copy,
   Loader2,
   MessageCircle,
   Pencil,
@@ -62,9 +63,19 @@ export function QuoteActions({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [convertOpen, setConvertOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [mechanicId, setMechanicId] = useState<number | "">("");
   const [promisedAt, setPromisedAt] = useState(defaultPromised);
   const [mileage, setMileage] = useState(defaultMileage ? String(defaultMileage) : "");
+
+  function copyProposalLink() {
+    const url = typeof window !== "undefined"
+      ? `${window.location.origin}/proposta/${id}`
+      : `/proposta/${id}`;
+    navigator.clipboard.writeText(url);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 3000);
+  }
 
   function run(fn: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) {
     setError(null);
@@ -79,6 +90,16 @@ export function QuoteActions({
 
   return (
     <>
+      <button
+        type="button"
+        onClick={copyProposalLink}
+        className="btn btn-secondary text-xs sm:text-sm font-semibold"
+        title="Copiar link da proposta online para o cliente aprovar no celular"
+      >
+        {copiedLink ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4 text-stone-500" />}
+        {copiedLink ? "Link Copiado!" : "Copiar Link do Cliente"}
+      </button>
+
       <PrintButton />
 
       {(status === "rascunho" || status === "enviado") && (

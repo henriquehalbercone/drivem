@@ -1,8 +1,10 @@
 /**
  * Configurações e dados comerciais da oficina.
  * Utilizado para cabeçalhos de orçamentos, ordens de serviço, comprovantes e impressão A4.
+ * Este arquivo é puro (sem dependência de banco) e pode ser importado com segurança no cliente e no servidor.
  */
 export type WorkshopConfig = {
+  id?: number;
   name: string;
   legalName: string;
   document: string; // CNPJ ou CPF
@@ -11,6 +13,9 @@ export type WorkshopConfig = {
   whatsapp: string;
   email: string;
   website?: string;
+  pixKey: string;
+  pixKeyType: string;
+  pixRecipient: string;
   address: {
     street: string;
     number: string;
@@ -34,6 +39,9 @@ export const WORKSHOP_CONFIG: WorkshopConfig = {
   whatsapp: "(11) 98765-4321",
   email: "contato@oficinacentral.com.br",
   website: "www.oficinacentral.com.br",
+  pixKey: "24.891.432/0001-85",
+  pixKeyType: "CNPJ",
+  pixRecipient: "Oficina Central Ltda",
   address: {
     street: "Av. dos Bandeirantes",
     number: "2450",

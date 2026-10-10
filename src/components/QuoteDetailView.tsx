@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   Check,
+  ExternalLink,
   FileText,
   Mail,
   MessageCircle,
@@ -17,6 +18,7 @@ import {
   CommercialQuoteDocument,
   type CommercialQuoteData,
 } from "@/components/CommercialQuoteDocument";
+import type { WorkshopConfig } from "@/lib/workshop";
 import { Avatar, Card, PageHeader, Plate, QuoteBadge, cn } from "@/components/ui";
 import {
   fmtDate,
@@ -42,6 +44,7 @@ type QuoteDetailViewProps = {
   editable: boolean;
   whatsappHref: string;
   steps: Array<{ label: string; at: Date | null; done: boolean }>;
+  workshop?: WorkshopConfig;
 };
 
 export function QuoteDetailView({
@@ -51,6 +54,7 @@ export function QuoteDetailView({
   editable,
   whatsappHref,
   steps,
+  workshop,
 }: QuoteDetailViewProps) {
   const [activeTab, setActiveTab] = useState<"operacional" | "comercial">("operacional");
 
@@ -306,7 +310,15 @@ export function QuoteDetailView({
                 </p>
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link
+                  href={`/proposta/${quote.id}`}
+                  target="_blank"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 transition-all"
+                >
+                  <ExternalLink className="size-4 text-[#cbf348]" />
+                  Abrir Tela do Cliente
+                </Link>
                 <a
                   href={whatsappHref}
                   target="_blank"
@@ -330,7 +342,7 @@ export function QuoteDetailView({
             {/* Folha de Prévia Diagramada em Estilo Papel A4 */}
             <div className="rounded-2xl border border-stone-200/80 bg-stone-200/50 p-3 sm:p-8 lg:p-12 overflow-x-auto shadow-inner">
               <div className="mx-auto max-w-[850px] bg-white rounded-xl shadow-2xl p-6 sm:p-12 border border-stone-200/70">
-                <CommercialQuoteDocument quote={quote} />
+                <CommercialQuoteDocument quote={quote} workshop={workshop} />
               </div>
             </div>
           </div>
@@ -342,7 +354,7 @@ export function QuoteDetailView({
       {/* Sempre impressa como documento comercial timbrado, sem interface de tela */}
       {/* ===================================================================== */}
       <div className="hidden print:block w-full">
-        <CommercialQuoteDocument quote={quote} />
+        <CommercialQuoteDocument quote={quote} workshop={workshop} />
       </div>
     </>
   );

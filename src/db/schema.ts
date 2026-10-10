@@ -221,3 +221,36 @@ export const followups = pgTable(
     index("followups_os_idx").on(t.workOrderId),
   ],
 );
+
+export const workshopSettings = pgTable("workshop_settings", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull().default("Oficina Central"),
+  legalName: text("legal_name").notNull().default("Oficina Central Auto Mecânica & Serviços Ltda."),
+  document: text("document").notNull().default("24.891.432/0001-85"),
+  stateRegistration: text("state_registration").notNull().default("109.876.543.110"),
+  phone: text("phone").notNull().default("(11) 3456-7890"),
+  whatsapp: text("whatsapp").notNull().default("(11) 98765-4321"),
+  email: text("email").notNull().default("contato@oficinacentral.com.br"),
+  website: text("website").notNull().default("www.oficinacentral.com.br"),
+  pixKey: text("pix_key").notNull().default("24.891.432/0001-85"),
+  pixKeyType: text("pix_key_type").notNull().default("CNPJ"),
+  pixRecipient: text("pix_recipient").notNull().default("Oficina Central Ltda"),
+  street: text("street").notNull().default("Av. dos Bandeirantes"),
+  number: text("number").notNull().default("2450"),
+  complement: text("complement").notNull().default("Galpão A"),
+  neighborhood: text("neighborhood").notNull().default("Vila Olímpia"),
+  city: text("city").notNull().default("São Paulo"),
+  state: text("state").notNull().default("SP"),
+  zipCode: text("zip_code").notNull().default("04071-000"),
+  technician: text("technician").notNull().default("Henrique Halbercone — Consultor Técnico Responsável"),
+  defaultWarranty: text("default_warranty").notNull().default("Garantia legal de 90 (noventa) dias para serviços executados e peças novas aplicadas, conforme estabelece o Art. 26 da Lei Federal nº 8.078/1990 (Código de Defesa do Consumidor)."),
+  commercialConditions: text("commercial_conditions").notNull().default(
+    JSON.stringify([
+      "Orçamento preliminar válido pelo prazo indicado a contar da data de emissão.",
+      "Formas de pagamento: Pix, Cartão de Débito ou Cartão de Crédito em até 12x.",
+      "Havendo necessidade de substituição de componentes adicionais identificados após a desmontagem técnica, será solicitada nova autorização prévia ao cliente.",
+      "As peças substituídas ficarão à disposição do proprietário até a entrega do veículo.",
+    ])
+  ),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
