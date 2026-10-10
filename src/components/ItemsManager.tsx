@@ -45,7 +45,9 @@ export function ItemsManager({
     price: string;
   }>({ catalogItemId: null, type: "servico", description: "", quantity: 1, price: "" });
 
-  const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  const partsSubtotal = items.filter((i) => i.type === "peca").reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  const servicesSubtotal = items.filter((i) => i.type === "servico").reduce((s, i) => s + i.quantity * i.unitPrice, 0);
+  const subtotal = partsSubtotal + servicesSubtotal;
   const total = subtotal - discount;
 
   function run(fn: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) {
@@ -116,9 +118,14 @@ export function ItemsManager({
                       <button
                         type="button"
                         disabled={pending}
-                        onClick={() => run(() => removeItem(kind, i.id))}
+                        onClick={() => {
+                          if (confirm(`Remover "${i.description}" deste registro?`)) {
+                            run(() => removeItem(kind, i.id));
+                          }
+                        }}
                         className="btn btn-ghost !p-1.5 hover:!text-rose-600"
                         aria-label={`Remover ${i.description}`}
+                        title="Remover item"
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -220,9 +227,17 @@ export function ItemsManager({
 
       <div className="flex justify-end border-t border-line px-5 py-4">
         <dl className="w-full max-w-xs space-y-2 text-sm">
-          <div className="flex justify-between">
-            <dt className="text-muted">Subtotal</dt>
-            <dd className="tabular-nums">{money(subtotal)}</dd>
+          <div className="flex justify-between text-stone-600">
+            <dt className="text-muted">Peças & Insumos</dt>
+            <dd className="tabular-nums font-mono">{money(partsSubtotal)}</dd>
+          </div>
+          <div className="flex justify-between text-stone-600">
+            <dt className="text-muted">Mão de Obra / Serviços</dt>
+            <dd className="tabular-nums font-mono">{money(servicesSubtotal)}</dd>
+          </div>
+          <div className="flex justify-between border-t border-line/60 pt-2 font-medium">
+            <dt className="text-stone-700">Subtotal Bruto</dt>
+            <dd className="tabular-nums font-mono">{money(subtotal)}</dd>
           </div>
           <div className="flex items-center justify-between">
             <dt className="flex items-center gap-1.5 text-muted">
@@ -241,7 +256,7 @@ export function ItemsManager({
                 </button>
               )}
             </dt>
-            <dd className="tabular-nums text-rose-600">
+            <dd className="tabular-nums text-rose-600 font-mono">
               {editingDiscount ? (
                 <span className="flex items-center gap-1.5">
                   <input
@@ -270,9 +285,9 @@ export function ItemsManager({
               )}
             </dd>
           </div>
-          <div className="flex items-baseline justify-between border-t border-line pt-3">
-            <dt className="font-semibold">Total</dt>
-            <dd className="text-xl font-semibold tracking-tight tabular-nums">{money(total)}</dd>
+          <div className="flex items-baseline justify-between border-t-2 border-stone-800 pt-3">
+            <dt className="font-bold text-ink">Total Líquido</dt>
+            <dd className="text-xl font-extrabold tracking-tight tabular-nums text-ink font-mono">{money(total)}</dd>
           </div>
         </dl>
       </div>
