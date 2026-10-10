@@ -26,7 +26,11 @@ function getDbInstance(): NodePgDatabase {
   }
 
   // Fallback para PostgreSQL embutido (PGlite) com persistência local em disco
-  const dbPath = path.resolve(process.cwd(), ".mecora_data");
+  // Em ambientes serverless (Vercel/Lambda), utiliza /tmp para evitar erro de filesystem somente-leitura
+  const isServerless = !!(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+  const dbPath = isServerless
+    ? path.join("/tmp", ".mecora_data")
+    : path.resolve(process.cwd(), ".mecora_data");
   const pglite =
     globalForDb.__mecoraPglite ??
     new PGlite(dbPath);
