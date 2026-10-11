@@ -241,8 +241,8 @@ export async function updateOrderDetails(
 ): Promise<ActionResult> {
   const [os] = await db.select().from(workOrders).where(eq(workOrders.id, id));
   if (!os) return fail("OS não encontrada.");
-  if (os.status === "entregue" || os.status === "cancelada") {
-    return fail("Não é permitido alterar os detalhes de uma ordem de serviço finalizada ou cancelada.");
+  if (os.status === "cancelada") {
+    return fail("Não é permitido alterar os detalhes de uma ordem de serviço cancelada.");
   }
 
   const updateData: Record<string, any> = {

@@ -490,7 +490,7 @@ export function OrderDetailView({ os, opts, workshop, baseUrl }: OrderDetailView
               internalNotes={os.notes}
               mechanicId={os.mechanicId}
               promisedAt={toDateInput(os.promisedAt)}
-              readOnly={finished}
+              readOnly={os.status === "cancelada"}
             />
           </div>
         )}

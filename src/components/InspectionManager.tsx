@@ -278,11 +278,29 @@ export function InspectionManager({
   }
 
   // Clique no diagrama do carro para posicionar avaria
-  function handleCarClick(e: React.MouseEvent<HTMLDivElement>) {
+  function handleCarClick(e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>) {
     if (readOnly) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    const target = carCanvasRef.current;
+    if (!target) return;
+    const rect = target.getBoundingClientRect();
+    let clientX: number;
+    let clientY: number;
+
+    if ("changedTouches" in e && e.changedTouches.length > 0) {
+      clientX = e.changedTouches[0].clientX;
+      clientY = e.changedTouches[0].clientY;
+    } else if ("touches" in e && e.touches.length > 0) {
+      clientX = e.touches[0].clientX;
+      clientY = e.touches[0].clientY;
+    } else if ("clientX" in e) {
+      clientX = e.clientX;
+      clientY = e.clientY;
+    } else {
+      return;
+    }
+
+    const x = Math.max(3, Math.min(97, ((clientX - rect.left) / rect.width) * 100));
+    const y = Math.max(3, Math.min(97, ((clientY - rect.top) / rect.height) * 100));
     setNewPinTemp({ x, y });
   }
 
@@ -293,14 +311,11 @@ export function InspectionManager({
     setIsUploading(true);
     setUploadFeedback(null);
 
-    let totalOriginal = 0;
-    let totalCompressed = 0;
     const uploadedItems: AttachmentItem[] = [];
 
     try {
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        totalOriginal += file.size;
 
         // Comprime no cliente para WebP otimizado (1280px máx, 80% qualidade)
         const compressed = await compressImage(file, {
@@ -309,8 +324,6 @@ export function InspectionManager({
           quality: 0.8,
           outputFormat: "image/webp",
         });
-
-        totalCompressed += compressed.compressedSize;
 
         const formData = new FormData();
         formData.append("file", compressed.file);
@@ -343,16 +356,8 @@ export function InspectionManager({
 
       setAttachments((prev) => [...uploadedItems, ...prev]);
 
-      const percentSaved = Math.max(
-        0,
-        Math.round(((totalOriginal - totalCompressed) / totalOriginal) * 100),
-      );
-
-      const origKb = Math.round(totalOriginal / 1024);
-      const compKb = Math.round(totalCompressed / 1024);
-
       setUploadFeedback(
-        `✨ ${files.length} foto(s) enviada(s)! Otimizado de ${origKb > 1024 ? `${(origKb / 1024).toFixed(1)}MB` : `${origKb}KB`} para ${compKb > 1024 ? `${(compKb / 1024).toFixed(1)}MB` : `${compKb}KB`} (${percentSaved}% de economia no banco/storage).`,
+        `✨ ${files.length} foto(s) adicionada(s) à vistoria com sucesso!`,
       );
     } catch (err) {
       console.error("[mecora-inspection] Erro no upload:", err);
@@ -402,8 +407,7 @@ export function InspectionManager({
             )}
           </div>
           <p className="text-xs text-stone-500 leading-relaxed">
-            Registre o estado do veículo no momento da entrada com fotos de celular comprimidas,
-            checklist de componentes e autorização do cliente.
+            Registre o estado do veículo no momento da entrada com fotos pelo celular, checklist de componentes e autorização do cliente.
           </p>
         </div>
 
@@ -640,7 +644,11 @@ export function InspectionManager({
             <div
               ref={carCanvasRef}
               onClick={handleCarClick}
-              className="relative w-full max-w-lg aspect-[16/10] bg-white rounded-xl border border-stone-200/80 shadow-2xs cursor-crosshair overflow-hidden"
+              onTouchEnd={handleCarClick}
+              role="button"
+              tabIndex={0}
+              aria-label="Diagrama do veículo para marcação de avarias"
+              className="relative w-full max-w-lg aspect-[16/10] bg-white rounded-xl border border-stone-200/80 shadow-2xs cursor-crosshair overflow-hidden touch-none"
             >
               {/* Ilustrações SVG do Carro correspondentes à vista */}
               {activeSection === "frente" && <CarFrontView />}
@@ -812,65 +820,62 @@ export function InspectionManager({
       </div>
 
       {/* ===================================================================== */}
-      {/* 4. GALERIA DE FOTOS DA VISTORIA COM COMPRESSÃO WEBP CLIENT-SIDE        */}
+      {/* 4. GALERIA DE FOTOS DA VISTORIA                                       */}
       {/* ===================================================================== */}
       <div className="rounded-2xl border border-stone-200/80 bg-white p-5 space-y-4 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-3">
           <div>
             <h3 className="text-sm font-bold text-stone-900 flex items-center gap-2">
               <Camera className="size-4 text-brand-600" />
-              Fotos da Vistoria & Avarias (Compactadas no Celular)
+              Fotos da Vistoria & Avarias
             </h3>
             <p className="text-xs text-stone-500">
-              Fotos tiradas no smartphone são convertidas para WebP (~150KB) antes do upload,
-              economizando armazenamento no Cloudflare R2 e sem pesar o banco de dados.
+              Anexe fotos de detalhes, peças e avarias do veículo diretamente pelo celular ou pela galeria.
             </p>
           </div>
 
           {/* Botões de Ação de Upload */}
-          {!readOnly && (
-            <div className="flex items-center gap-2">
-              {/* Input direto da Câmera do Celular */}
-              <input
-                ref={cameraInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="hidden"
-                onChange={(e) => handleFileUpload(e.target.files, "avaria")}
-              />
+          <div className="flex items-center gap-2">
+            {/* Input direto da Câmera do Celular */}
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => handleFileUpload(e.target.files, "avaria")}
+            />
 
-              {/* Input de Galeria / Múltiplas fotos */}
-              <input
-                ref={galleryInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                className="hidden"
-                onChange={(e) => handleFileUpload(e.target.files, "avaria")}
-              />
+            {/* Input de Galeria / Múltiplas fotos */}
+            <input
+              ref={galleryInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => handleFileUpload(e.target.files, "avaria")}
+            />
 
-              <button
-                type="button"
-                disabled={isUploading}
-                onClick={() => cameraInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-700 transition-all shadow-xs active:scale-95 disabled:opacity-50"
-              >
-                {isUploading ? <Loader2 className="size-3.5 animate-spin" /> : <Camera className="size-3.5" />}
-                <span>Tirar Foto</span>
-              </button>
+            <button
+              type="button"
+              disabled={isUploading || readOnly}
+              onClick={() => cameraInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-brand-700 transition-all shadow-xs active:scale-95 disabled:opacity-50"
+            >
+              {isUploading ? <Loader2 className="size-3.5 animate-spin" /> : <Camera className="size-3.5" />}
+              <span>Tirar Foto</span>
+            </button>
 
-              <button
-                type="button"
-                disabled={isUploading}
-                onClick={() => galleryInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50 transition-all shadow-2xs active:scale-95 disabled:opacity-50"
-              >
-                <Upload className="size-3.5 text-stone-500" />
-                <span>Galeria</span>
-              </button>
-            </div>
-          )}
+            <button
+              type="button"
+              disabled={isUploading || readOnly}
+              onClick={() => galleryInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50 transition-all shadow-2xs active:scale-95 disabled:opacity-50"
+            >
+              <Upload className="size-3.5 text-stone-500" />
+              <span>Galeria</span>
+            </button>
+          </div>
         </div>
 
         {/* Feedback visual de compressão */}
