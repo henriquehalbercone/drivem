@@ -94,18 +94,39 @@ export function createD1HttpClient(options: D1HttpClientOptions): D1Database {
   return client as unknown as D1Database;
 }
 
+let cachedEdgeDb: ReturnType<typeof drizzle> | null = null;
+let cachedHttpDb: ReturnType<typeof drizzle> | null = null;
+
 export function getD1DatabaseInstance(): ReturnType<typeof drizzle> {
-  // 1. Se estiver rodando dentro de um Cloudflare Worker / OpenNext com binding nativo DB
-  const globalEnv = (globalThis as unknown as { env?: { DB?: D1Database } })?.env;
-  if (globalEnv?.DB) {
-    return drizzle(globalEnv.DB, { schema });
+  // 1. Tentar obter binding DB via getCloudflareContext() do @opennextjs/cloudflare
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { getCloudflareContext } = require("@opennextjs/cloudflare");
+    const ctx = getCloudflareContext();
+    if (ctx?.env?.DB) {
+      return drizzle(ctx.env.DB, { schema });
+    }
+  } catch {
+    // Não está no contexto síncrono de request ou executando fora do OpenNext
   }
 
-  // 2. Fallback via HTTP API usando credenciais da Cloudflare no .env.local
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim() || "5d975385debe45d2c3b68cc1893c43cf";
-  const token = process.env.CLOUDFLARE_API_TOKEN?.trim() || "cfat_Oamu7oMfxdcJzOpmFph8HQJnPmiQJwDXTr3ZhsZo8c337ada";
-  const databaseId = process.env.CLOUDFLARE_D1_DATABASE_ID?.trim() || "37f22e23-a951-4a8c-b528-c4bce6380159";
+  // 2. Tentar globalThis.env.DB
+  const globalEnv = (globalThis as unknown as { env?: { DB?: D1Database } })?.env;
+  if (globalEnv?.DB) {
+    if (!cachedEdgeDb) cachedEdgeDb = drizzle(globalEnv.DB, { schema });
+    return cachedEdgeDb;
+  }
 
-  const httpClient = createD1HttpClient({ accountId, token, databaseId });
-  return drizzle(httpClient, { schema });
+  // 3. Fallback via HTTP API usando credenciais da Cloudflare no .env.local
+  if (!cachedHttpDb) {
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim() || "5d975385debe45d2c3b68cc1893c43cf";
+    const token = process.env.CLOUDFLARE_API_TOKEN?.trim() || "cfat_Oamu7oMfxdcJzOpmFph8HQJnPmiQJwDXTr3ZhsZo8c337ada";
+    const databaseId = process.env.CLOUDFLARE_D1_DATABASE_ID?.trim() || "37f22e23-a951-4a8c-b528-c4bce6380159";
+
+    const httpClient = createD1HttpClient({ accountId, token, databaseId });
+    cachedHttpDb = drizzle(httpClient, { schema });
+  }
+
+  return cachedHttpDb;
 }
+

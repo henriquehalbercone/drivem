@@ -1,8 +1,23 @@
 import { getD1DatabaseInstance } from "./d1-client";
 
 /**
- * Instância principal do banco de dados Drizzle ORM conectada ao Cloudflare D1 (mecora-db).
- * Funciona tanto no Edge Runtime da Cloudflare (binding nativo env.DB)
- * quanto no ambiente de desenvolvimento local Node.js (via REST API autenticada).
+ * Proxy dinâmico para o Drizzle ORM conectado ao Cloudflare D1 (mecora-db).
+ * Garante que em cada requisição no Cloudflare Worker ou localmente,
+ * o binding nativo ou HTTP client correto seja invocado transparentemente.
  */
-export const db = getD1DatabaseInstance();
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const db: any = new Proxy(
+  {},
+  {
+    get(_target, prop) {
+      const instance = getD1DatabaseInstance();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const value = (instance as any)[prop];
+      if (typeof value === "function") {
+        return value.bind(instance);
+      }
+      return value;
+    },
+  }
+);
+
