@@ -7,9 +7,12 @@ export function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-pathname", pathname);
 
-  // 1. Rotas estáticas e públicas sempre liberadas
+  // 1. Rotas estáticas sempre liberadas sem alterar headers
+  if (pathname.startsWith("/_next") || pathname.includes(".")) {
+    return NextResponse.next();
+  }
+
   const isPublicRoute =
-    pathname.startsWith("/_next") ||
     pathname.startsWith("/api/health") ||
     pathname.startsWith("/api/plate-lookup") ||
     pathname.startsWith("/login") ||
@@ -17,8 +20,7 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/proposta") ||
     pathname.startsWith("/rastreio") ||
     pathname.startsWith("/avaliar") ||
-    pathname === "/" ||
-    pathname.includes("."); // favicon, imagens, svg, etc.
+    pathname === "/";
 
   if (isPublicRoute) {
     return NextResponse.next({
@@ -48,6 +50,13 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico).*)",
+    "/ordens/:path*",
+    "/orcamentos/:path*",
+    "/clientes/:path*",
+    "/estoque/:path*",
+    "/financeiro/:path*",
+    "/configuracoes/:path*",
+    "/pos-atendimento/:path*",
+    "/tv/:path*",
   ],
 };
