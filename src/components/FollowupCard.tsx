@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { AlertCircle, CalendarClock, Check, Clock, FileText, Loader2, MessageCircle, X } from "lucide-react";
+import { AlertCircle, CalendarClock, Check, Clock, FileText, Loader2, MessageCircle, Star, X } from "lucide-react";
 import { completeFollowup, dismissFollowup, postponeFollowup } from "@/actions/registry";
 import { Modal } from "@/components/Modal";
 import { Avatar, Badge, Plate, cn } from "@/components/ui";
@@ -19,6 +19,7 @@ export type FollowupItem = {
   vehicle: string;
   plate: string;
   workOrderId: number;
+  publicToken?: string | null;
   whatsappHref: string | null;
 };
 
@@ -79,6 +80,17 @@ export function FollowupCard({ f }: { f: FollowupItem }) {
             <MessageCircle className="size-3.5 text-emerald-600" />
             WhatsApp
           </a>
+        )}
+        {f.type === "satisfacao" && f.publicToken && (
+          <Link
+            href={`/avaliar/${f.publicToken}`}
+            target="_blank"
+            className="btn btn-secondary btn-sm"
+            title="Abrir tela de avaliação do cliente"
+          >
+            <Star className="size-3.5 text-amber-500" />
+            Tela do cliente
+          </Link>
         )}
         {f.type === "revisao" && (
           <Link href={`/orcamentos/novo?customerId=${f.customerId}&vehicleId=${f.vehicleId}`} className="btn btn-secondary btn-sm">

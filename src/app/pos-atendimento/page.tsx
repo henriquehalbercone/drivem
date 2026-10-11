@@ -12,21 +12,40 @@ import {
 import { FollowupCard, type FollowupItem } from "@/components/FollowupCard";
 import { Avatar, Badge, Card, EmptyState, PageHeader, Stat, cn } from "@/components/ui";
 
+import { getWorkshopConfig } from "@/lib/workshop-server";
+
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Pós-atendimento" };
 
-function message(type: FollowupType, name: string, vehicle: string) {
+function message(
+  type: FollowupType,
+  name: string,
+  vehicle: string,
+  workshopName: string,
+  baseUrl: string,
+  publicToken?: string | null,
+) {
   const n = firstName(name);
-  if (type === "satisfacao")
-    return `Olá, ${n}! Aqui é da Mecora. Como foi sua experiência com o serviço no seu ${vehicle}? De 0 a 10, quanto você recomendaria nossa oficina a um amigo? Sua opinião nos ajuda a melhorar sempre.`;
-  if (type === "retorno")
-    return `Olá, ${n}! Passando para saber se o seu ${vehicle} segue tudo bem após o serviço na Mecora. Notou algum barulho ou comportamento diferente? Lembre-se que o serviço tem garantia de 90 dias.`;
-  return `Olá, ${n}! Está chegando a hora da revisão preventiva do seu ${vehicle}. Quer que a gente prepare um orçamento sem compromisso e agende o melhor dia para você?`;
+  if (type === "satisfacao") {
+    const link = publicToken
+      ? `\n\nVocê também pode avaliar em 10 segundos pelo celular no link abaixo:\n${baseUrl}/avaliar/${publicToken}`
+      : "";
+    return `Olá, ${n}! Aqui é da ${workshopName} 🚗\nComo foi sua experiência com o serviço no seu ${vehicle}?\nDe 0 a 10, quanto você recomendaria nossa oficina a um amigo? Sua opinião nos ajuda a melhorar sempre.${link}`;
+  }
+  if (type === "retorno") {
+    return `Olá, ${n}! Aqui é da ${workshopName}.\nPassando para saber se o seu ${vehicle} segue tudo bem após o serviço!\nNotou algum barulho ou comportamento diferente?\nLembre-se que você conta com nossa garantia de 90 dias.`;
+  }
+  return `Olá, ${n}! Aqui é da ${workshopName}.\nEstá chegando a hora da revisão preventiva periódica do seu ${vehicle} (óleo, filtros e checagem preventiva).\nQuer que a gente prepare um orçamento sem compromisso e agende o melhor dia para você?`;
 }
 
 export default async function FollowupsPage() {
-  const data = await getFollowups();
+  const [data, workshop] = await Promise.all([
+    getFollowups(),
+    getWorkshopConfig(),
+  ]);
   const { stats } = data;
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://mecora.henriquehalbercone.workers.dev";
+  const workshopName = workshop.name || "Mecora";
 
   const toItem = (r: (typeof data.due)[number]): FollowupItem => ({
     id: r.id,
@@ -38,7 +57,13 @@ export default async function FollowupsPage() {
     vehicle: r.vehicle,
     plate: r.plate,
     workOrderId: r.workOrderId,
-    whatsappHref: r.customerPhone ? whatsappUrl(r.customerPhone, message(r.type, r.customerName, r.vehicle)) : null,
+    publicToken: r.publicToken,
+    whatsappHref: r.customerPhone
+      ? whatsappUrl(
+          r.customerPhone,
+          message(r.type, r.customerName, r.vehicle, workshopName, baseUrl, r.publicToken),
+        )
+      : null,
   });
 
   const maxDist = Math.max(...stats.distribution, 1);

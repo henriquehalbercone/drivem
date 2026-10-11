@@ -479,6 +479,7 @@ export async function getFollowups() {
       rating: followups.rating,
       feedback: followups.feedback,
       workOrderId: followups.workOrderId,
+      publicToken: workOrders.publicToken,
       deliveredAt: workOrders.deliveredAt,
       customerId: customers.id,
       customerName: customers.name,
