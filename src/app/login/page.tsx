@@ -78,9 +78,8 @@ function LoginFormInner() {
       setLoading(false);
       setDone(true);
       setTimeout(() => {
-        router.push(callbackUrl);
-        router.refresh();
-      }, 1600);
+        window.location.href = callbackUrl;
+      }, 1200);
     });
   };
 
@@ -105,9 +104,8 @@ function LoginFormInner() {
       setLoading(false);
       setDone(true);
       setTimeout(() => {
-        router.push(callbackUrl);
-        router.refresh();
-      }, 1600);
+        window.location.href = callbackUrl;
+      }, 1200);
     });
   };
 

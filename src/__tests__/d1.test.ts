@@ -25,4 +25,45 @@ describe("Cloudflare D1 Database Integration", () => {
     const vecs = await db.select().from(vehicles);
     expect(vecs.length).toBeGreaterThan(0);
   });
+
+  it("executa getDashboard sem erros", async () => {
+    const { getDashboard } = await import("@/lib/queries");
+    const d = await getDashboard();
+    expect(d).toBeDefined();
+    expect(d.active.length).toBeGreaterThan(0);
+    expect(d.revenue.buckets.length).toBe(6);
+  });
+
+  it("executa consultas de todas as subpáginas sem erros", async () => {
+    const {
+      listQuotes,
+      listWorkOrders,
+      listCustomers,
+      listCatalog,
+      getFinance,
+      getFollowups,
+      getSidebarCounts,
+    } = await import("@/lib/queries");
+    const { getWorkshopConfig } = await import("@/lib/workshop-server");
+
+    const [quotes, orders, customers, catalog, finance, followups, config, counts] = await Promise.all([
+      listQuotes(),
+      listWorkOrders(),
+      listCustomers(),
+      listCatalog(),
+      getFinance(),
+      getFollowups(),
+      getWorkshopConfig(),
+      getSidebarCounts(),
+    ]);
+
+    expect(quotes.length).toBeGreaterThan(0);
+    expect(orders.length).toBeGreaterThan(0);
+    expect(customers.length).toBeGreaterThan(0);
+    expect(catalog.length).toBeGreaterThan(0);
+    expect(finance).toBeDefined();
+    expect(followups).toBeDefined();
+    expect(config).toBeDefined();
+    expect(counts.orders).toBeGreaterThan(0);
+  });
 });
