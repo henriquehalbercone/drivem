@@ -240,12 +240,40 @@ body {
     print-color-adjust: exact !important;
   }
 
+  /* Ocultar elementos da interface web (menu, barra superior, botões) */
   aside,
-  header,
   nav,
+  header:not(.document-header),
   .print-hide,
+  .print\:hidden,
   [data-print-hide="true"] {
     display: none !important;
+  }
+
+  /* Garante exibição impecável de cabeçalhos timbrados de documentos A4 */
+  header.document-header,
+  .document-header {
+    display: block !important;
+  }
+
+  /* Forçar layout lado a lado de 2 colunas nos blocos diagramados para impressão */
+  .print-grid-2 {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 1rem !important;
+  }
+
+  .print-grid-4 {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 0.5rem !important;
+  }
+
+  .print-flex-between {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: flex-start !important;
   }
 
   main {

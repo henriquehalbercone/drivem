@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Check,
@@ -60,10 +61,24 @@ type PublicQuoteProps = {
 };
 
 export function PublicQuoteView({ quote, workshop }: PublicQuoteProps) {
+  const router = useRouter();
   const [status, setStatus] = useState<QuoteStatus>(quote.status);
   const [approvedAt, setApprovedAt] = useState<Date | string | null>(quote.approvedAt || null);
   const [isPending, startTransition] = useTransition();
   const [copiedPix, setCopiedPix] = useState(false);
+
+  // Polling em tempo real (atualiza a cada 4s para refletir novos itens ou alterações feitas pela oficina)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      router.refresh();
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [router]);
+
+  useEffect(() => {
+    setStatus(quote.status);
+    setApprovedAt(quote.approvedAt || null);
+  }, [quote.status, quote.approvedAt]);
 
   const parts = quote.items.filter((i) => i.type === "peca");
   const services = quote.items.filter((i) => i.type === "servico");
@@ -94,6 +109,23 @@ export function PublicQuoteView({ quote, workshop }: PublicQuoteProps) {
   return (
     <div className="min-h-screen bg-[#f4f5fa] py-6 px-3 sm:px-6 font-sans text-stone-900">
       <div className="mx-auto max-w-2xl space-y-5">
+        {/* BADGE DE SINCRONIZAÇÃO EM TEMPO REAL */}
+        <div className="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium text-emerald-900 shadow-2xs animate-fade-in">
+          <div className="flex items-center gap-2.5">
+            <span className="relative flex size-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full size-2.5 bg-emerald-500"></span>
+            </span>
+            <span className="font-black text-emerald-950 uppercase tracking-wider text-[11px]">
+              Proposta Online ao Vivo
+            </span>
+          </div>
+          <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1.5">
+            <span className="inline-block size-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            Sincronizado em tempo real
+          </span>
+        </div>
+
         {/* CABEÇALHO DA OFICINA */}
         <header className="rounded-3xl bg-white p-5 sm:p-6 shadow-sm border border-stone-200/80">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

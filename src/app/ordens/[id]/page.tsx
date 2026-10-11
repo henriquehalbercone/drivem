@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { getFormOptions, getWorkOrder } from "@/lib/queries";
 import { getWorkshopConfig } from "@/lib/workshop-server";
 import { OrderDetailView } from "@/components/OrderDetailView";
@@ -24,5 +25,12 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 
   if (!os) notFound();
 
-  return <OrderDetailView os={os} opts={opts} workshop={workshop} />;
+  const headerList = await headers();
+  const host = headerList.get("x-forwarded-host") || headerList.get("host") || "";
+  const proto = headerList.get("x-forwarded-proto") || "https";
+  const baseUrl = host
+    ? `${proto}://${host}`
+    : (process.env.NEXT_PUBLIC_APP_URL || "https://mecora.henriquehalbercone.workers.dev");
+
+  return <OrderDetailView os={os} opts={opts} workshop={workshop} baseUrl={baseUrl} />;
 }

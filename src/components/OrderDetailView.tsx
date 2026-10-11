@@ -66,20 +66,31 @@ type OrderDetailViewProps = {
     mechanics: { id: number; name: string; specialty: string }[];
   };
   workshop: WorkshopConfig;
+  baseUrl?: string;
 };
 
-export function OrderDetailView({ os, opts, workshop }: OrderDetailViewProps) {
+export function OrderDetailView({ os, opts, workshop, baseUrl }: OrderDetailViewProps) {
   const [activeTab, setActiveTab] = useState<"operacional" | "entrada" | "saida">("operacional");
   const [copiedLink, setCopiedLink] = useState(false);
 
   const finished = os.status === "entregue" || os.status === "cancelada";
   const late = !finished && os.status !== "pronto" && !!os.promisedAt && dayDiff(os.promisedAt) < 0;
 
-  // Link público de rastreio para o cliente
+  // Link público de rastreio para o cliente (garante domínio limpo sem duplicações)
   const trackingToken = os.publicToken || os.id;
-  const trackingUrl = typeof window !== "undefined"
-    ? `${window.location.origin}/rastreio/${trackingToken}`
+  const initialTrackingUrl = baseUrl
+    ? `${baseUrl}/rastreio/${trackingToken}`
     : `/rastreio/${trackingToken}`;
+  const [trackingUrl, setTrackingUrl] = useState<string>(initialTrackingUrl);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.origin) {
+      setTrackingUrl(`${window.location.origin}/rastreio/${trackingToken}`);
+    }
+  }, [trackingToken]);
+
+  const itemEvents = os.events?.filter((e) => e.kind === "item") || [];
+  const hasAddedItems = itemEvents.length > 0;
 
   const message =
     os.status === "pronto"
@@ -98,6 +109,26 @@ export function OrderDetailView({ os, opts, workshop }: OrderDetailViewProps) {
           `Situação atual: *${OS_STATUS_META[os.status]?.label || os.status}*`,
           `Acompanhe o andamento em tempo real aqui: ${trackingUrl}`,
         ].join("\n");
+
+  const messageAdditions = [
+    `Olá, ${firstName(os.customerName)}! Aqui é da ${workshop.name} 🔧`,
+    `Durante a execução da OS ${orderNumber(os.id)} no seu ${os.brand} ${os.model} (${os.plate}), identificamos a necessidade de novos itens:`,
+    "",
+    ...os.items.map(
+      (i) =>
+        `• ${fmtQty(i.quantity)} ${i.unit || "un"} × ${i.description} — ${money(Math.round(i.quantity * i.unitPrice))}`,
+    ),
+    os.discount > 0 ? `Desconto: − ${money(os.discount)}` : "",
+    `*Novo Valor Total da OS: ${money(os.total)}*` +
+      (os.paid > 0 ? ` (pago: ${money(os.paid)} · saldo restante: ${money(os.balance)})` : ""),
+    "",
+    "Você pode conferir todos os detalhes e aprovar online pelo celular:",
+    trackingUrl,
+    "",
+    "Ficamos à disposição para esclarecer qualquer dúvida!",
+  ]
+    .filter((l, i, arr) => l !== "" || (arr[i - 1] !== "" && i !== arr.length - 1))
+    .join("\n");
 
   const warrantyUntil = os.deliveredAt ? addDays(new Date(os.deliveredAt), WARRANTY_DAYS) : null;
 
@@ -157,6 +188,19 @@ export function OrderDetailView({ os, opts, workshop }: OrderDetailViewProps) {
                 <Printer className="size-4" />
                 Imprimir Documento A4
               </button>
+
+              {os.status !== "cancelada" && hasAddedItems && (
+                <a
+                  href={whatsappUrl(os.customerPhone, messageAdditions)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-secondary !border-amber-300 !bg-amber-50 text-amber-950 hover:!bg-amber-100 text-xs sm:text-sm font-bold"
+                  title="Enviar mensagem com os itens adicionados para o cliente aprovar"
+                >
+                  <MessageCircle className="size-4 text-amber-600" />
+                  Avisar Adicionais
+                </a>
+              )}
 
               {os.status !== "cancelada" && (
                 <a

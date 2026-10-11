@@ -63,14 +63,15 @@ export function QuoteDetailView({
     if (typeof window !== "undefined" && window.location.origin) {
       const origin = window.location.origin;
       const token = quote.publicToken || quote.id;
-      const relativePart = `/proposta/${token}`;
-      const encRel = encodeURIComponent(relativePart);
-      const encAbs = encodeURIComponent(`${origin}/proposta/${token}`);
-      if (initialWhatsappHref.includes(encRel)) {
-        setWhatsappHref(initialWhatsappHref.replace(encRel, encAbs));
-      } else {
-        setWhatsappHref(initialWhatsappHref);
-      }
+      // Substitui qualquer URL de proposta (seja relativa %2Fproposta%2F... ou absoluta https%3A%2F%2F...%2Fproposta%2F...)
+      // pela URL canônica do domínio atual, evitando duplicação de protocolo/host.
+      const pattern = new RegExp(`(https?%3A%2F%2F[^%&\\s]+)?(%2Fproposta%2F${token})`, "g");
+      const cleanHref = initialWhatsappHref.replace(pattern, () => {
+        return encodeURIComponent(`${origin}/proposta/${token}`);
+      });
+      setWhatsappHref(cleanHref);
+    } else {
+      setWhatsappHref(initialWhatsappHref);
     }
   }, [initialWhatsappHref, quote.publicToken, quote.id]);
 

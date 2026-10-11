@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { DigitalSignaturePad } from "@/components/DigitalSignaturePad";
+import { approveOrderAdditionalItems } from "@/actions/public";
 import {
   CalendarClock,
   Check,
@@ -51,6 +53,7 @@ type PublicTrackingProps = {
     plate: string;
     mileageIn: number;
     mechanicName?: string | null;
+    events?: { id: number; kind: string; message: string; createdAt: Date | string }[];
     items: {
       id: number;
       type: "servico" | "peca";
@@ -67,7 +70,36 @@ type PublicTrackingProps = {
 };
 
 export function PublicOrderTrackingView({ order, workshop }: PublicTrackingProps) {
+  const router = useRouter();
   const [copiedPix, setCopiedPix] = useState(false);
+  const [isPendingAddition, startAdditionTransition] = useTransition();
+  const [isAdditionApproved, setIsAdditionApproved] = useState(false);
+
+  // Polling em tempo real (atualiza automaticamente a cada 4 segundos)
+  useEffect(() => {
+    const timer = setInterval(() => {
+      router.refresh();
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [router]);
+
+  // Identifica se há itens adicionados durante os trabalhos técnicos
+  const itemEvents = order.events?.filter((e) => e.kind === "item") || [];
+  const hasAdditions = itemEvents.length > 0;
+  const hasApprovedAdditions =
+    order.events?.some((e) => e.message.includes("aprovou online os novos itens")) || false;
+
+  function handleApproveAdditions() {
+    if (!confirm("Confirmar a aprovação das inclusões e novos itens da sua Ordem de Serviço?")) return;
+    startAdditionTransition(async () => {
+      const res = await approveOrderAdditionalItems(order.publicToken || order.id);
+      if (res.ok) {
+        setIsAdditionApproved(true);
+      } else {
+        alert(res.error || "Não foi possível confirmar a aprovação.");
+      }
+    });
+  }
 
   const steps = [
     {
@@ -126,6 +158,23 @@ export function PublicOrderTrackingView({ order, workshop }: PublicTrackingProps
   return (
     <div className="min-h-screen bg-[#f4f5fa] py-6 px-3 sm:px-6 font-sans text-stone-900">
       <div className="mx-auto max-w-2xl space-y-5">
+        {/* BADGE DE RASTREAMENTO EM TEMPO REAL */}
+        <div className="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium text-emerald-900 shadow-2xs animate-fade-in">
+          <div className="flex items-center gap-2.5">
+            <span className="relative flex size-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full size-2.5 bg-emerald-500"></span>
+            </span>
+            <span className="font-black text-emerald-950 uppercase tracking-wider text-[11px]">
+              Rastreamento ao Vivo
+            </span>
+          </div>
+          <span className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1.5">
+            <span className="inline-block size-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            Sincronizado em tempo real
+          </span>
+        </div>
+
         {/* CABEÇALHO DA OFICINA */}
         <header className="rounded-3xl bg-white p-5 sm:p-6 shadow-sm border border-stone-200/80">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -293,20 +342,78 @@ export function PublicOrderTrackingView({ order, workshop }: PublicTrackingProps
         {/* ITENS QUE ESTÃO SENDO FEITOS */}
         {order.items.length > 0 && (
           <div className="rounded-3xl bg-white p-5 sm:p-6 shadow-sm border border-stone-200/80 space-y-4">
-            <h3 className="text-sm font-black text-stone-950 uppercase tracking-wider border-b border-stone-100 pb-2">
-              Serviços e Peças Autorizados ({order.items.length})
-            </h3>
-            <div className="divide-y divide-stone-100">
-              {order.items.map((it) => (
-                <div key={it.id} className="py-2.5 flex items-center justify-between text-xs">
-                  <div>
-                    <p className="font-bold text-stone-900">{it.description}</p>
-                    <p className="text-[11px] text-stone-500 capitalize">
-                      {it.type === "servico" ? "Serviço / Mão de Obra" : "Peça Nova"}
+            <div className="flex items-center justify-between border-b border-stone-100 pb-2">
+              <h3 className="text-sm font-black text-stone-950 uppercase tracking-wider">
+                Serviços e Peças ({order.items.length})
+              </h3>
+              <span className="text-xs font-black text-stone-900 tabular-nums">
+                Total: {money(order.total)}
+              </span>
+            </div>
+
+            {/* ALERTA DE ADICIONAIS / NOVOS ITENS IDENTIFICADOS */}
+            {hasAdditions && (
+              <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3.5 space-y-2.5">
+                <div className="flex items-start gap-2.5">
+                  <div className="text-base select-none">⚠️</div>
+                  <div className="flex-1 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-black text-amber-950">Inclusão de Novos Itens / Serviços</span>
+                      <span className="text-[10px] font-bold uppercase bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">
+                        Atualizado
+                      </span>
+                    </div>
+                    <p className="text-amber-800 mt-1 leading-relaxed">
+                      Durante a revisão técnica no box mecânico, foram identificados itens adicionais necessários para a conclusão segura do serviço.
                     </p>
                   </div>
-                  <span className="text-[11px] font-semibold text-stone-600 tabular-nums">
-                    {fmtQty(it.quantity)} {it.unit || "un"}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {hasApprovedAdditions || isAdditionApproved ? (
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 text-emerald-800 px-3 py-1 text-xs font-bold">
+                      <CheckCircle2 className="size-3.5 text-emerald-600" />
+                      Alterações Aprovadas por Você
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isPendingAddition}
+                      onClick={handleApproveAdditions}
+                      className="btn btn-primary !bg-[#cbf348] !text-stone-950 hover:!bg-[#bce437] text-xs font-black py-1.5 px-3"
+                    >
+                      {isPendingAddition ? "Confirmando..." : "✅ Confirmar & Aprovar Novos Itens"}
+                    </button>
+                  )}
+                  {workshop.whatsapp && (
+                    <a
+                      href={whatsappUrl(
+                        workshop.whatsapp,
+                        `Olá, ${workshop.name}! Vi os novos itens adicionados na OS ${orderNumber(order.id)} e gostaria de tirar uma dúvida.`,
+                      )}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-stone-600 hover:text-stone-900 bg-white border border-stone-200 rounded-full px-3 py-1 shadow-2xs"
+                    >
+                      <MessageCircle className="size-3 text-emerald-600" />
+                      Dúvidas no WhatsApp
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="divide-y divide-stone-100">
+              {order.items.map((it) => (
+                <div key={it.id} className="py-2.5 flex items-center justify-between text-xs gap-3">
+                  <div>
+                    <p className="font-bold text-stone-900">{it.description}</p>
+                    <p className="text-[11px] text-stone-500">
+                      {it.type === "servico" ? "Serviço / Mão de Obra" : "Peça Nova"} · {fmtQty(it.quantity)} {it.unit || "un"} × {money(it.unitPrice)}
+                    </p>
+                  </div>
+                  <span className="text-xs font-black text-stone-950 tabular-nums shrink-0">
+                    {money(Math.round(it.quantity * it.unitPrice))}
                   </span>
                 </div>
               ))}

@@ -235,3 +235,44 @@ export async function signOrderDelivery(
   }
 }
 
+export async function approveOrderAdditionalItems(
+  orderIdOrToken: number | string,
+): Promise<ActionResult<{ approvedAt: string }>> {
+  try {
+    const isNumeric = typeof orderIdOrToken === "number" || /^\d+$/.test(String(orderIdOrToken).trim());
+    const { workOrders, workOrderEvents } = await import("@/db/schema");
+
+    const [order] = await db
+      .select({
+        id: workOrders.id,
+        status: workOrders.status,
+      })
+      .from(workOrders)
+      .where(
+        isNumeric
+          ? or(eq(workOrders.id, Number(orderIdOrToken)), eq(workOrders.publicToken, String(orderIdOrToken).trim()))
+          : eq(workOrders.publicToken, String(orderIdOrToken).trim()),
+      )
+      .limit(1);
+
+    if (!order) {
+      return fail("Ordem de serviço não encontrada.");
+    }
+
+    const now = new Date();
+    await db.insert(workOrderEvents).values({
+      workOrderId: order.id,
+      kind: "info",
+      message: "Cliente confirmou e aprovou online os novos itens/adicionais da OS via rastreamento em tempo real.",
+      createdAt: now,
+    });
+
+    refreshAll();
+    return { ok: true, approvedAt: now.toISOString() };
+  } catch (error) {
+    console.error("[mecora] Erro ao aprovar adicionais da OS pelo cliente:", error);
+    return fail("Não foi possível confirmar a aprovação no momento.");
+  }
+}
+
+

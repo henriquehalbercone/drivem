@@ -109,8 +109,8 @@ export function CommercialOrderDocument({
       {/* ========================================================================= */}
       {/* 1. CABEÇALHO COMERCIAL DA OFICINA & DADOS DA ORDEM                        */}
       {/* ========================================================================= */}
-      <header className="border-b-2 border-stone-800 pb-5 mb-5">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+      <header className="document-header border-b-2 border-stone-800 pb-5 mb-5 print:block">
+        <div className="flex flex-col sm:flex-row print:flex-row sm:items-start print:items-start sm:justify-between print:justify-between gap-4 print-flex-between">
           {/* Dados da Oficina */}
           <div className="space-y-1">
             <div className="flex items-center gap-3">
@@ -187,7 +187,7 @@ export function CommercialOrderDocument({
       {/* ========================================================================= */}
       {/* 2. DADOS DO CLIENTE & DADOS DO VEÍCULO (2 COLUNAS)                        */}
       {/* ========================================================================= */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5 print-avoid-break">
+      <section className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 print-grid-2 gap-4 mb-5 print-avoid-break">
         {/* Identificação do Cliente */}
         <div className="border border-stone-200 rounded-lg p-3.5 bg-stone-50/40">
           <div className="border-b border-stone-200/80 pb-1.5 mb-2">
@@ -288,7 +288,7 @@ export function CommercialOrderDocument({
             </div>
 
             {/* Itens do Veículo */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 print:grid-cols-4 print-grid-4 gap-2 text-xs">
               {[
                 { label: "Estepe", key: "estepe" },
                 { label: "Macaco", key: "macaco" },
@@ -338,7 +338,7 @@ export function CommercialOrderDocument({
               Autorizo a realização de vistoria técnica, desmontagens necessárias para diagnóstico e orçamento, bem como a circulação do veículo pelo corpo técnico em vias públicas para testes operacionais. Declaro ter conferido o checklist de entrada e retirado todos os objetos de valor do interior do veículo.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 print-grid-2 gap-8 pt-4">
               <div className="text-center">
                 <div className="border-t border-stone-400 pt-1.5">
                   <p className="font-bold text-stone-900 text-xs">{order.customerName}</p>
@@ -448,7 +448,7 @@ export function CommercialOrderDocument({
           )}
 
           {/* Totais & Pagamentos */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <section className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 print-grid-2 gap-4">
             {/* Extrato de Pagamento */}
             <div className="border border-stone-200 rounded-lg p-3 bg-stone-50/40 text-xs">
               <h4 className="font-bold uppercase tracking-wider text-stone-700 mb-2 border-b pb-1">
@@ -520,7 +520,7 @@ export function CommercialOrderDocument({
               O cliente declara que retirou o veículo testado e aprovado em seu funcionamento, recebendo as instruções de uso e as peças substituídas colocadas à sua disposição nesta data.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 print-grid-2 gap-8 pt-4">
               <div className="text-center">
                 <div className="border-t border-stone-400 pt-1.5">
                   <p className="font-bold text-stone-900 text-xs">{workshop.name}</p>

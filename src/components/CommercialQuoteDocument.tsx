@@ -79,8 +79,8 @@ export function CommercialQuoteDocument({
       {/* ========================================================================= */}
       {/* 1. CABEÇALHO COMERCIAL DA OFICINA & DADOS DA PROPOSTA                     */}
       {/* ========================================================================= */}
-      <header className="border-b-2 border-stone-800 pb-5 mb-5">
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+      <header className="document-header border-b-2 border-stone-800 pb-5 mb-5 print:block">
+        <div className="flex flex-col sm:flex-row print:flex-row sm:items-start print:items-start sm:justify-between print:justify-between gap-4 print-flex-between">
           {/* Dados da Oficina */}
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -146,7 +146,7 @@ export function CommercialQuoteDocument({
       {/* ========================================================================= */}
       {/* 2. DADOS DO CLIENTE & DADOS DO VEÍCULO (2 COLUNAS)                        */}
       {/* ========================================================================= */}
-      <section className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5 print-avoid-break">
+      <section className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 print-grid-2 gap-4 mb-5 print-avoid-break">
         {/* Identificação do Cliente */}
         <div className="border border-stone-200 rounded-lg p-3.5 bg-stone-50/40">
           <div className="border-b border-stone-200/80 pb-1.5 mb-2 flex items-center justify-between">
@@ -370,7 +370,7 @@ export function CommercialQuoteDocument({
           autorizando a execução conforme os prazos e condições estipulados pela oficina mecânica.
         </p>
 
-        <div className="grid grid-cols-2 gap-8 sm:gap-16 text-center text-xs">
+        <div className="grid grid-cols-2 print:grid-cols-2 print-grid-2 gap-8 sm:gap-16 text-center text-xs">
           <div>
             <div className="border-b border-stone-900 pb-1 mb-1.5 font-bold text-stone-900 truncate">
               {quote.customerName}
