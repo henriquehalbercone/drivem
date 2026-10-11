@@ -186,3 +186,67 @@ export function brParts(d: Date | string) {
   const [y, m, day] = dayKey(d).split("-").map(Number);
   return { y, m, d: day };
 }
+
+/** Converte valor monetário em centavos para texto por extenso em reais (pt-BR). */
+export function numberToWordsBRL(cents: number): string {
+  if (!cents || cents <= 0) return "Zero reais";
+  const reais = Math.floor(cents / 100);
+  const centavos = cents % 100;
+
+  const unidades = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"];
+  const dezenas10 = ["dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+  const dezenas = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+  const centenas = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+
+  function converterGrupo(n: number): string {
+    if (n === 0) return "";
+    if (n === 100) return "cem";
+    const c = Math.floor(n / 100);
+    const d = Math.floor((n % 100) / 10);
+    const u = n % 10;
+    const partes: string[] = [];
+    if (c > 0) partes.push(centenas[c]);
+    if (d === 1) {
+      partes.push(dezenas10[u]);
+    } else {
+      if (d > 1) partes.push(dezenas[d]);
+      if (u > 0) partes.push(unidades[u]);
+    }
+    return partes.join(" e ");
+  }
+
+  const partesTexto: string[] = [];
+  const milhar = Math.floor(reais / 1000);
+  const resto = reais % 1000;
+
+  if (milhar > 0) {
+    if (milhar === 1) {
+      partesTexto.push("um mil");
+    } else {
+      partesTexto.push(`${converterGrupo(milhar)} mil`);
+    }
+  }
+
+  if (resto > 0) {
+    partesTexto.push(converterGrupo(resto));
+  }
+
+  let resultado = "";
+  if (reais > 0) {
+    const textoReais = partesTexto.join(resto > 0 && (resto < 100 || resto % 100 === 0) ? " e " : " ");
+    resultado = `${textoReais} ${reais === 1 ? "real" : "reais"}`;
+  }
+
+  if (centavos > 0) {
+    const textoCentavos = converterGrupo(centavos);
+    const sufixoCentavos = `${textoCentavos} ${centavos === 1 ? "centavo" : "centavos"}`;
+    if (reais > 0) {
+      resultado += ` e ${sufixoCentavos}`;
+    } else {
+      resultado = sufixoCentavos;
+    }
+  }
+
+  return resultado ? resultado.charAt(0).toUpperCase() + resultado.slice(1) : "Zero reais";
+}
+

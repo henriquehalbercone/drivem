@@ -13,6 +13,7 @@ import {
   workOrderEvents,
   workOrderItems,
   workOrders,
+  workOrderTimeEntries,
 } from "@/db/schema";
 import {
   OS_ACTIVE_STATUSES,
@@ -273,12 +274,30 @@ export async function getWorkOrder(idOrToken: number | string) {
     .limit(1);
   if (!o) return null;
 
-  const [items, events, pays, fups, atts] = await Promise.all([
+  const [items, events, pays, fups, atts, times] = await Promise.all([
     db.select().from(workOrderItems).where(eq(workOrderItems.workOrderId, o.id)).orderBy(asc(workOrderItems.id)),
     db.select().from(workOrderEvents).where(eq(workOrderEvents.workOrderId, o.id)).orderBy(desc(workOrderEvents.createdAt), desc(workOrderEvents.id)),
     db.select().from(payments).where(eq(payments.workOrderId, o.id)).orderBy(asc(payments.paidAt)),
     db.select().from(followups).where(eq(followups.workOrderId, o.id)).orderBy(asc(followups.dueAt)),
     db.select().from(workOrderAttachments).where(eq(workOrderAttachments.workOrderId, o.id)).orderBy(desc(workOrderAttachments.createdAt)),
+    db
+      .select({
+        id: workOrderTimeEntries.id,
+        workOrderId: workOrderTimeEntries.workOrderId,
+        mechanicId: workOrderTimeEntries.mechanicId,
+        mechanicName: mechanics.name,
+        serviceName: workOrderTimeEntries.serviceName,
+        startedAt: workOrderTimeEntries.startedAt,
+        endedAt: workOrderTimeEntries.endedAt,
+        durationSeconds: workOrderTimeEntries.durationSeconds,
+        status: workOrderTimeEntries.status,
+        notes: workOrderTimeEntries.notes,
+        createdAt: workOrderTimeEntries.createdAt,
+      })
+      .from(workOrderTimeEntries)
+      .leftJoin(mechanics, eq(workOrderTimeEntries.mechanicId, mechanics.id))
+      .where(eq(workOrderTimeEntries.workOrderId, o.id))
+      .orderBy(desc(workOrderTimeEntries.startedAt)),
   ]);
   const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
   const total = subtotal - o.discount;
@@ -290,6 +309,7 @@ export async function getWorkOrder(idOrToken: number | string) {
     payments: pays,
     followups: fups,
     attachments: atts,
+    timeEntries: times,
     subtotal,
     total,
     paid,
@@ -544,7 +564,7 @@ function monthBuckets(rows: { amount: number; paidAt: Date }[]) {
 
 export async function getFinance() {
   const start = monthStartUTC(5);
-  const [payRows, receivables, recent, deliveredRows, activeMechanics] = await Promise.all([
+  const [payRows, receivables, recent, deliveredRows, activeMechanics, timeRows] = await Promise.all([
     db.select({ amount: payments.amount, method: payments.method, paidAt: payments.paidAt }).from(payments).where(gte(payments.paidAt, start)),
     db
       .select({ ...osListSelect, cost: osCost })
@@ -564,7 +584,14 @@ export async function getFinance() {
         paidAt: payments.paidAt,
         workOrderId: payments.workOrderId,
         customerName: customers.name,
+        customerPhone: customers.phone,
+        customerDocument: customers.document,
+        vehicleBrand: vehicles.brand,
+        vehicleModel: vehicles.model,
         plate: vehicles.plate,
+        workOrderSubtotal: osSubtotal,
+        workOrderDiscount: workOrders.discount,
+        workOrderPaid: sql<number>`coalesce((select sum(p.amount) from payments p where p.work_order_id = work_orders.id), 0)`,
       })
       .from(payments)
       .innerJoin(workOrders, eq(payments.workOrderId, workOrders.id))
@@ -577,6 +604,13 @@ export async function getFinance() {
       .from(workOrders)
       .where(and(eq(workOrders.status, "entregue"), gte(workOrders.deliveredAt, monthStartUTC(1)))),
     db.select({ id: mechanics.id, name: mechanics.name, specialty: mechanics.specialty, commissionRate: mechanics.commissionRate }).from(mechanics).where(eq(mechanics.active, true)),
+    db
+      .select({
+        mechanicId: workOrderTimeEntries.mechanicId,
+        durationSeconds: workOrderTimeEntries.durationSeconds,
+      })
+      .from(workOrderTimeEntries)
+      .where(gte(workOrderTimeEntries.startedAt, monthStartUTC(1))),
   ]);
 
   const buckets = monthBuckets(payRows);
@@ -605,6 +639,12 @@ export async function getFinance() {
     const mechOrders = deliveredThisMonth.filter((d) => d.mechanicId === m.id);
     const mechVolume = mechOrders.reduce((s, d) => s + (d.subtotal - d.discount), 0);
     const commissionTotal = Math.round(mechVolume * (m.commissionRate / 100));
+    
+    // Calcula horas apontadas no cronômetro/box neste mês
+    const mechTimes = timeRows.filter((t) => t.mechanicId === m.id);
+    const totalSecs = mechTimes.reduce((acc, t) => acc + (t.durationSeconds || 0), 0);
+    const hoursLogged = totalSecs > 0 ? (totalSecs / 3600).toFixed(1) : "0.0";
+
     return {
       id: m.id,
       name: m.name,
@@ -613,6 +653,7 @@ export async function getFinance() {
       orderCount: mechOrders.length,
       volume: mechVolume,
       commission: commissionTotal,
+      hoursLogged,
     };
   });
 

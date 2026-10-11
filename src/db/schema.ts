@@ -390,3 +390,34 @@ export const workOrderAttachments = sqliteTable(
     index("wo_attachments_workshop_idx").on(t.workshopId),
   ],
 );
+
+export const workOrderTimeEntries = sqliteTable(
+  "work_order_time_entries",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    workshopId: integer("workshop_id")
+      .notNull()
+      .default(1)
+      .references(() => workshops.id, { onDelete: "cascade" }),
+    workOrderId: integer("work_order_id")
+      .notNull()
+      .references(() => workOrders.id, { onDelete: "cascade" }),
+    mechanicId: integer("mechanic_id").references(() => mechanics.id, {
+      onDelete: "set null",
+    }),
+    serviceName: text("service_name").notNull(),
+    startedAt: integer("started_at", { mode: "timestamp_ms" }).notNull(),
+    endedAt: integer("ended_at", { mode: "timestamp_ms" }),
+    durationSeconds: integer("duration_seconds").notNull().default(0),
+    status: text("status").$type<"running" | "paused" | "completed">().notNull().default("running"),
+    notes: text("notes").notNull().default(""),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    index("wo_time_entries_os_idx").on(t.workOrderId),
+    index("wo_time_entries_mech_idx").on(t.mechanicId),
+  ],
+);
+

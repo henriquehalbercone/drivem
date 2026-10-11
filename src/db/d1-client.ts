@@ -100,11 +100,15 @@ let cachedHttpDb: ReturnType<typeof drizzle> | null = null;
 export function getD1DatabaseInstance(): ReturnType<typeof drizzle> {
   // 1. Em ambiente nativo Cloudflare Workers (vinext / workerd)
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { env } = require("cloudflare:workers");
-    if (env?.DB) {
-      if (!cachedEdgeDb) cachedEdgeDb = drizzle(env.DB, { schema });
-      return cachedEdgeDb;
+    const mod = "cloudflare:workers";
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const req = typeof __non_webpack_require__ !== "undefined" ? __non_webpack_require__ : typeof require === "function" ? require : null;
+    if (req) {
+      const { env } = req(mod);
+      if (env?.DB) {
+        if (!cachedEdgeDb) cachedEdgeDb = drizzle(env.DB, { schema });
+        return cachedEdgeDb;
+      }
     }
   } catch {
     // Não executando no workerd ou em dev Node.js

@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   ClipboardList,
+  Clock,
   Copy,
   ExternalLink,
   FileCheck,
@@ -34,8 +35,10 @@ import {
 } from "@/components/CommercialOrderDocument";
 import { InspectionManager } from "@/components/InspectionManager";
 import { DigitalSignaturePad } from "@/components/DigitalSignaturePad";
+import { WorkOrderTimerPanel, type TimeEntryItem } from "@/components/WorkOrderTimerPanel";
 import { signOrderIntake } from "@/actions/orders";
 import { signOrderDelivery } from "@/actions/public";
+
 import { Avatar, Badge, Card, OsBadge, PageHeader, Plate, cn } from "@/components/ui";
 import { FOLLOWUP_META, OS_STATUS_META, WARRANTY_DAYS, type OsStatus } from "@/lib/domain";
 import {
@@ -68,6 +71,7 @@ type OrderDetailViewProps = {
     events: { id: number; kind: string; message: string; createdAt: Date | string }[];
     followups: { id: number; type: string; status: string; dueAt: Date | string }[];
     notes?: string;
+    timeEntries?: TimeEntryItem[];
   };
   opts: {
     catalog: FormCatalogItem[];
@@ -78,7 +82,7 @@ type OrderDetailViewProps = {
 };
 
 export function OrderDetailView({ os, opts, workshop, baseUrl }: OrderDetailViewProps) {
-  const [activeTab, setActiveTab] = useState<"operacional" | "vistoria" | "entrada" | "saida">("operacional");
+  const [activeTab, setActiveTab] = useState<"operacional" | "vistoria" | "box" | "entrada" | "saida">("operacional");
   const [copiedLink, setCopiedLink] = useState(false);
   const [showExitSigModal, setShowExitSigModal] = useState(false);
   const [showIntakeSigModal, setShowIntakeSigModal] = useState(false);
@@ -265,6 +269,23 @@ export function OrderDetailView({ os, opts, workshop, baseUrl }: OrderDetailView
 
             <button
               type="button"
+              onClick={() => setActiveTab("box")}
+              className={cn(
+                "flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all",
+                activeTab === "box"
+                  ? "bg-white text-stone-900 shadow-sm"
+                  : "text-stone-600 hover:text-stone-900",
+              )}
+            >
+              <Clock className="size-4 text-lime-600" />
+              Box & Cronômetro
+              {os.timeEntries?.some((t) => t.status === "running") && (
+                <span className="flex size-2 rounded-full bg-emerald-500 animate-pulse" />
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveTab("entrada")}
               className={cn(
                 "flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all",
@@ -312,6 +333,33 @@ export function OrderDetailView({ os, opts, workshop, baseUrl }: OrderDetailView
         {activeTab === "operacional" && (
           <div className="space-y-5 animate-fade-up">
             <OrderStatusPanel id={os.id} status={os.status} balance={os.balance} />
+
+            {/* Banner de Cronômetro Ativo se houver serviço rodando no Box */}
+            {os.timeEntries?.some((t) => t.status === "running") && (
+              <div className="flex items-center justify-between rounded-2xl bg-stone-900 px-5 py-3.5 text-white shadow-lg ring-1 ring-white/10">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-3 rounded-full bg-lime-400 animate-pulse" />
+                  <div>
+                    <p className="text-xs font-bold text-white uppercase tracking-wider">
+                      ⏱️ Serviço em andamento no Box
+                    </p>
+                    <p className="text-xs text-stone-300">
+                      {os.timeEntries.find((t) => t.status === "running")?.serviceName} ·{" "}
+                      <span className="text-lime-300 font-medium">
+                        {os.timeEntries.find((t) => t.status === "running")?.mechanicName || "Mecânico"}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("box")}
+                  className="rounded-xl bg-lime-400 px-3.5 py-1.5 text-xs font-black text-stone-950 hover:bg-lime-300 transition"
+                >
+                  Abrir Cronômetro
+                </button>
+              </div>
+            )}
 
             <div className="grid items-start gap-5 xl:grid-cols-[1fr_22rem]">
               <div className="space-y-5">
@@ -452,7 +500,19 @@ export function OrderDetailView({ os, opts, workshop, baseUrl }: OrderDetailView
                     paid={os.paid}
                     balance={os.balance}
                     payments={os.payments}
-                    disabled={finished}
+                    disabled={os.status === "cancelada"}
+                    customer={{
+                      name: os.customerName,
+                      phone: os.customerPhone,
+                      document: os.customerDocument,
+                    }}
+                    vehicle={{
+                      brand: os.brand,
+                      model: os.model,
+                      plate: os.plate,
+                      year: os.year,
+                    }}
+                    workshop={workshop}
                   />
                 </Card>
 
@@ -495,7 +555,21 @@ export function OrderDetailView({ os, opts, workshop, baseUrl }: OrderDetailView
           </div>
         )}
 
-        {/* 3. FICHA DE ENTRADA / PRANCHETA DA OFICINA */}
+        {/* 3. BOX OPERACIONAL & CRONÔMETRO DE HORAS */}
+        {activeTab === "box" && (
+          <div className="animate-fade-up">
+            <WorkOrderTimerPanel
+              workOrderId={os.id}
+              mechanics={opts.mechanics}
+              orderMechanicId={os.mechanicId}
+              items={os.items}
+              timeEntries={os.timeEntries || []}
+              readOnly={os.status === "cancelada"}
+            />
+          </div>
+        )}
+
+        {/* 4. FICHA DE ENTRADA / PRANCHETA DA OFICINA */}
         {activeTab === "entrada" && (
           <div className="animate-fade-up">
             <div className="mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-stone-100 rounded-xl p-3">

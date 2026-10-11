@@ -51,16 +51,22 @@ export function getStorageConfig(): StorageConfig {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function getNativeR2Bucket(): any {
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { env } = require("cloudflare:workers");
-    if (env?.STORAGE) return env.STORAGE;
-  } catch {
-    // Não em ambiente cloudflare:workers
-  }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const globalEnv = (globalThis as any)?.env;
+  const globalEnv = (globalThis as any)?.env || (globalThis as any);
   if (globalEnv?.STORAGE) return globalEnv.STORAGE;
+
+  try {
+    // Usa chamada dinâmica com variável para evitar erro no webpack convencional
+    const mod = "cloudflare:workers";
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const req = typeof __non_webpack_require__ !== "undefined" ? __non_webpack_require__ : typeof require === "function" ? require : null;
+    if (req) {
+      const { env } = req(mod);
+      if (env?.STORAGE) return env.STORAGE;
+    }
+  } catch {
+    // Não em ambiente cloudflare:workers nativo
+  }
   return null;
 }
 

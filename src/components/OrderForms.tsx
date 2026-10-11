@@ -1,11 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AlertCircle, Check, Loader2, Plus, Undo2 } from "lucide-react";
+import { AlertCircle, Check, Loader2, Plus, Receipt, Undo2 } from "lucide-react";
 import { addPayment, deletePayment, updateOrderDetails } from "@/actions/orders";
 import { Badge, Field, ProgressBar } from "@/components/ui";
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, type PaymentMethod } from "@/lib/domain";
 import { centsToInput, fmtDateTime, money, parseMoney } from "@/lib/format";
+import { PaymentReceiptModal, type ReceiptPaymentData } from "@/components/PaymentReceiptModal";
+import { WORKSHOP_CONFIG, type WorkshopConfig } from "@/lib/workshop";
+
 
 export function OrderDetailsForm({
   id,
@@ -228,6 +231,9 @@ export function PaymentPanel({
   balance,
   disabled,
   payments,
+  customer,
+  vehicle,
+  workshop,
 }: {
   orderId: number;
   total: number;
@@ -235,12 +241,16 @@ export function PaymentPanel({
   balance: number;
   disabled: boolean;
   payments: { id: number; amount: number; method: PaymentMethod; paidAt: Date }[];
+  customer?: { name: string; phone?: string; document?: string };
+  vehicle?: { brand: string; model: string; plate: string; year?: number | null; mileage?: number | null };
+  workshop?: WorkshopConfig;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [amount, setAmount] = useState(centsToInput(balance));
   const [method, setMethod] = useState<PaymentMethod>("pix");
+  const [receiptPayment, setReceiptPayment] = useState<ReceiptPaymentData | null>(null);
 
   const pctPaid = total > 0 ? (paid / total) * 100 : 0;
   const settled = total > 0 && balance === 0;
@@ -253,6 +263,15 @@ export function PaymentPanel({
       setAdding(false);
     });
   }
+
+  const orderData = {
+    id: orderId,
+    total,
+    paid,
+    balance,
+    customer: customer || { name: "Cliente da OS" },
+    vehicle: vehicle || { brand: "Veículo", model: "", plate: "---" },
+  };
 
   return (
     <div>
@@ -297,29 +316,50 @@ export function PaymentPanel({
                   {PAYMENT_METHOD_LABEL[p.method]} · {fmtDateTime(p.paidAt)}
                 </p>
               </div>
-              {!disabled && (
+              <div className="flex items-center gap-1.5 print:hidden">
                 <button
                   type="button"
-                  className="btn btn-ghost btn-sm print:hidden"
-                  disabled={pending}
-                  title="Estornar pagamento"
-                  onClick={() => {
-                    if (confirm("Estornar este pagamento?")) {
-                      startTransition(async () => {
-                        const res = await deletePayment(p.id);
-                        if (!res.ok) setError(res.error);
-                      });
-                    }
-                  }}
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setReceiptPayment(p)}
+                  title="Emitir Recibo A4 ou Térmico 80mm deste pagamento"
                 >
-                  <Undo2 className="size-3.5" />
-                  Estornar
+                  <Receipt className="size-3.5 text-emerald-600" />
+                  <span>Recibo</span>
                 </button>
-              )}
+                {!disabled && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={pending}
+                    title="Estornar pagamento"
+                    onClick={() => {
+                      if (confirm("Estornar este pagamento?")) {
+                        startTransition(async () => {
+                          const res = await deletePayment(p.id);
+                          if (!res.ok) setError(res.error);
+                        });
+                      }
+                    }}
+                  >
+                    <Undo2 className="size-3.5" />
+                    Estornar
+                  </button>
+                )}
+              </div>
             </li>
           ))}
         </ul>
       )}
+
+      {/* Modal de Recibo & Comprovante */}
+      <PaymentReceiptModal
+        open={!!receiptPayment}
+        onClose={() => setReceiptPayment(null)}
+        payment={receiptPayment}
+        order={orderData}
+        workshop={workshop || WORKSHOP_CONFIG}
+      />
+
 
       {!disabled && balance > 0 && (
         <div className="mt-4 print:hidden">

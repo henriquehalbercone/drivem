@@ -204,3 +204,7 @@ export const FOLLOWUP_STATUSES = ["pendente", "concluido", "dispensado"] as cons
 export type FollowupStatus = (typeof FOLLOWUP_STATUSES)[number];
 
 export const WARRANTY_DAYS = 90;
+
+/* ------------------------- Apontamento de Horas -------------------------- */
+export type TimeEntryStatus = "running" | "paused" | "completed";
+

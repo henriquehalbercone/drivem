@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { CheckCircle2, Download, MessageCircle, PiggyBank, Receipt, TrendingUp, UserCheck, Wallet } from "lucide-react";
 import { getFinance } from "@/lib/queries";
+import { getWorkshopConfig } from "@/lib/workshop-server";
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL } from "@/lib/domain";
 import {
   dayDiff,
   firstName,
   fmtDate,
-  fmtDateTime,
   money,
   orderNumber,
   pct,
@@ -15,14 +15,16 @@ import {
 } from "@/lib/format";
 import { RevenueChart } from "@/components/charts";
 import { Card, EmptyState, OsBadge, PageHeader, Plate, Stat, cn } from "@/components/ui";
+import { FinanceRecentPaymentsTable } from "@/components/FinanceRecentPaymentsTable";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Financeiro" };
 
 export default async function FinancePage() {
-  const f = await getFinance();
+  const [f, workshop] = await Promise.all([getFinance(), getWorkshopConfig()]);
   const methodTotal = Object.values(f.methodTotals).reduce((s, v) => s + v, 0);
   const diff = f.receivedPrev > 0 ? ((f.received - f.receivedPrev) / f.receivedPrev) * 100 : null;
+
 
   return (
     <div className="animate-fade-up">
@@ -191,6 +193,7 @@ export default async function FinancePage() {
                   <th>Especialidade</th>
                   <th className="text-center">Taxa de comissão</th>
                   <th className="text-center">OS entregues</th>
+                  <th className="text-center">Horas no box</th>
                   <th className="text-right">Volume produzido</th>
                   <th className="text-right">Comissão a pagar</th>
                 </tr>
@@ -205,6 +208,9 @@ export default async function FinancePage() {
                     <td className="text-muted">{m.specialty || "Geral"}</td>
                     <td className="text-center font-medium">{m.rate}%</td>
                     <td className="text-center tabular-nums">{m.orderCount}</td>
+                    <td className="text-center tabular-nums font-semibold text-stone-700">
+                      {m.hoursLogged} h
+                    </td>
                     <td className="text-right tabular-nums text-muted">{money(m.volume)}</td>
                     <td className="text-right font-bold tabular-nums text-emerald-700">{money(m.commission)}</td>
                   </tr>
@@ -219,38 +225,7 @@ export default async function FinancePage() {
         {f.recent.length === 0 ? (
           <EmptyState title="Nenhum recebimento registrado" />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th>Data</th>
-                  <th>OS</th>
-                  <th>Cliente</th>
-                  <th>Veículo</th>
-                  <th>Forma</th>
-                  <th className="text-right">Valor</th>
-                </tr>
-              </thead>
-              <tbody>
-                {f.recent.map((p) => (
-                  <tr key={p.id} className="row-hover">
-                    <td className="whitespace-nowrap text-muted">{fmtDateTime(p.paidAt)}</td>
-                    <td>
-                      <Link href={`/ordens/${p.workOrderId}`} className="font-semibold hover:text-brand-600">
-                        {orderNumber(p.workOrderId)}
-                      </Link>
-                    </td>
-                    <td>{p.customerName}</td>
-                    <td>
-                      <Plate plate={p.plate} size="sm" />
-                    </td>
-                    <td>{PAYMENT_METHOD_LABEL[p.method]}</td>
-                    <td className="text-right font-semibold tabular-nums text-emerald-700">+ {money(p.amount)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <FinanceRecentPaymentsTable payments={f.recent} workshop={workshop} />
         )}
       </Card>
     </div>
