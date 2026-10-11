@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -52,11 +52,27 @@ export function QuoteDetailView({
   opts,
   expired,
   editable,
-  whatsappHref,
+  whatsappHref: initialWhatsappHref,
   steps,
   workshop,
 }: QuoteDetailViewProps) {
   const [activeTab, setActiveTab] = useState<"operacional" | "comercial">("operacional");
+  const [whatsappHref, setWhatsappHref] = useState(initialWhatsappHref);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.location.origin) {
+      const origin = window.location.origin;
+      const token = quote.publicToken || quote.id;
+      const relativePart = `/proposta/${token}`;
+      const encRel = encodeURIComponent(relativePart);
+      const encAbs = encodeURIComponent(`${origin}/proposta/${token}`);
+      if (initialWhatsappHref.includes(encRel)) {
+        setWhatsappHref(initialWhatsappHref.replace(encRel, encAbs));
+      } else {
+        setWhatsappHref(initialWhatsappHref);
+      }
+    }
+  }, [initialWhatsappHref, quote.publicToken, quote.id]);
 
   return (
     <>

@@ -23,7 +23,8 @@
     "CLOUDFLARE_D1_DATABASE_NAME": "mecora-db",
     "CLOUDFLARE_D1_DATABASE_ID": "37f22e23-a951-4a8c-b528-c4bce6380159",
     "CLOUDFLARE_R2_BUCKET_NAME": "mecora-storage",
-    "CLOUDFLARE_R2_PUBLIC_URL": "https://pub-10edab99ff7747db9efafec627152287.r2.dev"
+    "CLOUDFLARE_R2_PUBLIC_URL": "https://pub-10edab99ff7747db9efafec627152287.r2.dev",
+    "NEXT_PUBLIC_APP_URL": "https://mecora.henriquehalbercone.workers.dev"
   },
   "observability": {
     "enabled": true,

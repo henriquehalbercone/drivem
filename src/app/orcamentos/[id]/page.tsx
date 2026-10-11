@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { getFormOptions, getQuote } from "@/lib/queries";
 import { getWorkshopConfig } from "@/lib/workshop-server";
 import { QuoteDetailView } from "@/components/QuoteDetailView";
@@ -36,6 +37,14 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
   const expired = quote.status === "enviado" && !!quote.validUntil && dayDiff(quote.validUntil) < 0;
   const editable = quote.status === "rascunho";
 
+  const headerList = await headers();
+  const host = headerList.get("x-forwarded-host") || headerList.get("host") || "";
+  const proto = headerList.get("x-forwarded-proto") || "https";
+  const baseUrl = host
+    ? `${proto}://${host}`
+    : (process.env.NEXT_PUBLIC_APP_URL || "https://mecora.henriquehalbercone.workers.dev");
+  const proposalUrl = `${baseUrl}/proposta/${quote.publicToken || quote.id}`;
+
   const message = [
     `Olá, ${firstName(quote.customerName)}! Aqui é da ${workshop.name} 🔧`,
     `Segue o orçamento ${quoteNumber(quote.id)} para o seu ${quote.brand} ${quote.model} (${quote.plate}):`,
@@ -46,7 +55,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
     quote.validUntil ? `Válido até ${fmtDate(quote.validUntil)}.` : "",
     "",
     `Você também pode visualizar todos os detalhes e aprovar online pelo celular:`,
-    `/proposta/${quote.publicToken || quote.id}`,
+    proposalUrl,
     "",
     "Posso confirmar o serviço e agendar a entrada do veículo?",
   ]
