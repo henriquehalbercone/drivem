@@ -94,28 +94,41 @@ export function createD1HttpClient(options: D1HttpClientOptions): D1Database {
   return client as unknown as D1Database;
 }
 
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+
 let cachedEdgeDb: ReturnType<typeof drizzle> | null = null;
 let cachedHttpDb: ReturnType<typeof drizzle> | null = null;
 
 export function getD1DatabaseInstance(): ReturnType<typeof drizzle> {
-  // 1. Tentar obter binding DB via getCloudflareContext() do @opennextjs/cloudflare
+  // 1. Tentar obter binding DB via getCloudflareContext()
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { getCloudflareContext } = require("@opennextjs/cloudflare");
     const ctx = getCloudflareContext();
     if (ctx?.env?.DB) {
       return drizzle(ctx.env.DB, { schema });
     }
   } catch {
-    // Não está no contexto síncrono de request ou executando fora do OpenNext
+    // Não disponível fora de request
   }
 
-  // 2. Tentar globalThis.env.DB
+  // 2. Tentar Symbol.for("__cloudflare-context__") diretamente
+  try {
+    const sym = Symbol.for("__cloudflare-context__");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ctx = (globalThis as any)[sym];
+    if (ctx?.env?.DB) {
+      return drizzle(ctx.env.DB, { schema });
+    }
+  } catch {
+    // ignore
+  }
+
+  // 3. Tentar globalThis.env.DB
   const globalEnv = (globalThis as unknown as { env?: { DB?: D1Database } })?.env;
   if (globalEnv?.DB) {
     if (!cachedEdgeDb) cachedEdgeDb = drizzle(globalEnv.DB, { schema });
     return cachedEdgeDb;
   }
+
 
   // 3. Fallback via HTTP API usando credenciais da Cloudflare no .env.local
   if (!cachedHttpDb) {
