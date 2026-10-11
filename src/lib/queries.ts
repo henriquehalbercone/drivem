@@ -9,6 +9,7 @@ import {
   quoteItems,
   quotes,
   vehicles,
+  workOrderAttachments,
   workOrderEvents,
   workOrderItems,
   workOrders,
@@ -243,6 +244,9 @@ export async function getWorkOrder(idOrToken: number | string) {
       fuelLevel: workOrders.fuelLevel,
       checklist: workOrders.checklist,
       discount: workOrders.discount,
+      signatureUrl: workOrders.signatureUrl,
+      signedAt: workOrders.signedAt,
+      signedBy: workOrders.signedBy,
       openedAt: workOrders.openedAt,
       promisedAt: workOrders.promisedAt,
       readyAt: workOrders.readyAt,
@@ -269,11 +273,12 @@ export async function getWorkOrder(idOrToken: number | string) {
     .limit(1);
   if (!o) return null;
 
-  const [items, events, pays, fups] = await Promise.all([
+  const [items, events, pays, fups, atts] = await Promise.all([
     db.select().from(workOrderItems).where(eq(workOrderItems.workOrderId, o.id)).orderBy(asc(workOrderItems.id)),
     db.select().from(workOrderEvents).where(eq(workOrderEvents.workOrderId, o.id)).orderBy(desc(workOrderEvents.createdAt), desc(workOrderEvents.id)),
     db.select().from(payments).where(eq(payments.workOrderId, o.id)).orderBy(asc(payments.paidAt)),
     db.select().from(followups).where(eq(followups.workOrderId, o.id)).orderBy(asc(followups.dueAt)),
+    db.select().from(workOrderAttachments).where(eq(workOrderAttachments.workOrderId, o.id)).orderBy(desc(workOrderAttachments.createdAt)),
   ]);
   const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
   const total = subtotal - o.discount;
@@ -284,6 +289,7 @@ export async function getWorkOrder(idOrToken: number | string) {
     events,
     payments: pays,
     followups: fups,
+    attachments: atts,
     subtotal,
     total,
     paid,

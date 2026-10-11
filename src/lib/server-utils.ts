@@ -12,6 +12,10 @@ export function fail(error: string) {
   return { ok: false as const, error };
 }
 
+export function ok<T extends object>(data: T): { ok: true } & T {
+  return { ok: true as const, ...data };
+}
+
 export function refreshAll() {
   revalidatePath("/", "layout");
 }

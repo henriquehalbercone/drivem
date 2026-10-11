@@ -28,6 +28,7 @@ export type WorkshopConfig = {
   technician: string;
   defaultWarranty: string;
   commercialConditions: string[];
+  logoUrl?: string;
 };
 
 export const WORKSHOP_CONFIG: WorkshopConfig = {

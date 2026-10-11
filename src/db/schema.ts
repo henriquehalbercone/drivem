@@ -211,6 +211,9 @@ export const workOrders = pgTable(
     checklist: text("checklist").notNull().default(""), // JSON string dos itens verificados e avarias
     discount: integer("discount").notNull().default(0),
     stockDeducted: boolean("stock_deducted").notNull().default(false),
+    signatureUrl: text("signature_url"),
+    signedAt: timestamp("signed_at"),
+    signedBy: text("signed_by"),
     openedAt: timestamp("opened_at").notNull().defaultNow(),
     promisedAt: timestamp("promised_at"),
     readyAt: timestamp("ready_at"),
@@ -332,5 +335,34 @@ export const workshopSettings = pgTable("workshop_settings", {
       "As peças substituídas ficarão à disposição do proprietário até a entrega do veículo.",
     ])
   ),
+  logoUrl: text("logo_url"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+/* -------------------- Anexos e Arquivos (Cloudflare R2) ------------------- */
+
+export const workOrderAttachments = pgTable(
+  "work_order_attachments",
+  {
+    id: serial("id").primaryKey(),
+    workshopId: integer("workshop_id")
+      .notNull()
+      .default(1)
+      .references(() => workshops.id, { onDelete: "cascade" }),
+    workOrderId: integer("work_order_id")
+      .notNull()
+      .references(() => workOrders.id, { onDelete: "cascade" }),
+    fileUrl: text("file_url").notNull(),
+    fileName: text("file_name").notNull(),
+    fileKey: text("file_key").notNull(),
+    fileType: text("file_type").notNull().default("image/jpeg"),
+    fileSize: integer("file_size").notNull().default(0),
+    category: text("category").$type<"checklist" | "avaria" | "assinatura" | "nota_fiscal" | "outro">().notNull().default("avaria"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("wo_attachments_os_idx").on(t.workOrderId),
+    index("wo_attachments_workshop_idx").on(t.workshopId),
+  ],
+);
+

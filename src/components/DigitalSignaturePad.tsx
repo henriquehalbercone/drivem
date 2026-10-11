@@ -92,8 +92,11 @@ export function DigitalSignaturePad({
       return;
     }
 
+    const canvas = canvasRef.current;
+    const signatureBase64 = canvas ? canvas.toDataURL("image/png") : undefined;
+
     startTransition(async () => {
-      const res = await signOrderDelivery(orderToken, customerName);
+      const res = await signOrderDelivery(orderToken, customerName, signatureBase64);
       if (!res.ok) {
         setError(res.error);
         return;

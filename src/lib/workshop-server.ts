@@ -106,6 +106,7 @@ export async function getWorkshopConfig(): Promise<WorkshopConfig> {
       technician: row.technician,
       defaultWarranty: row.defaultWarranty,
       commercialConditions: conditions,
+      logoUrl: row.logoUrl || undefined,
     };
   } catch (error) {
     console.error("[mecora] Erro ao carregar configurações da oficina, usando fallback:", error);

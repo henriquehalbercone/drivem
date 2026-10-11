@@ -22,6 +22,9 @@ export type CommercialOrderData = {
   mileageIn: number;
   fuelLevel?: string;
   checklist?: string;
+  signatureUrl?: string | null;
+  signedAt?: Date | string | null;
+  signedBy?: string | null;
   discount: number;
   openedAt: Date | string;
   promisedAt?: Date | string | null;
@@ -110,8 +113,17 @@ export function CommercialOrderDocument({
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           {/* Dados da Oficina */}
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="inline-block size-4 rounded bg-[#cbf348] border border-stone-900" />
+            <div className="flex items-center gap-3">
+              {workshop.logoUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={workshop.logoUrl}
+                  alt={workshop.name}
+                  className="h-10 max-w-[140px] object-contain rounded"
+                />
+              ) : (
+                <span className="inline-block size-4 rounded bg-[#cbf348] border border-stone-900" />
+              )}
               <h1 className="text-xl sm:text-2xl font-black tracking-tight text-stone-950 uppercase">
                 {workshop.name}
               </h1>
@@ -515,10 +527,26 @@ export function CommercialOrderDocument({
                   <p className="text-[10px] text-stone-500">Oficina Executante / Responsável Técnico</p>
                 </div>
               </div>
-              <div className="text-center">
-                <div className="border-t border-stone-400 pt-1.5">
-                  <p className="font-bold text-stone-900 text-xs">{order.customerName}</p>
-                  <p className="text-[10px] text-stone-500">Declaro ter recebido o veículo e termos de garantia</p>
+              <div className="text-center flex flex-col items-center justify-end">
+                {order.signatureUrl ? (
+                  <div className="mb-2 max-h-16 flex items-center justify-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={order.signatureUrl}
+                      alt="Assinatura Digital de Entrega"
+                      className="max-h-14 w-auto object-contain"
+                    />
+                  </div>
+                ) : null}
+                <div className="w-full border-t border-stone-400 pt-1.5">
+                  <p className="font-bold text-stone-900 text-xs">
+                    {order.signedBy || order.customerName}
+                  </p>
+                  <p className="text-[10px] text-stone-500">
+                    {order.signedAt
+                      ? `Assinatura digital confirmada em ${fmtDateTime(order.signedAt)}`
+                      : "Declaro ter recebido o veículo e termos de garantia"}
+                  </p>
                 </div>
               </div>
             </div>

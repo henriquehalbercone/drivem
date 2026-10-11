@@ -155,10 +155,11 @@ export async function submitPublicRating(
 export async function signOrderDelivery(
   orderIdOrToken: number | string,
   signerName: string,
-): Promise<ActionResult<{ signedAt: string }>> {
+  signatureBase64?: string,
+): Promise<ActionResult<{ signedAt: string; signatureUrl?: string }>> {
   try {
     const isNumeric = typeof orderIdOrToken === "number" || /^\d+$/.test(String(orderIdOrToken).trim());
-    const { workOrders, workOrderEvents } = await import("@/db/schema");
+    const { workOrders, workOrderEvents, workOrderAttachments } = await import("@/db/schema");
 
     const [order] = await db
       .select({
@@ -181,17 +182,56 @@ export async function signOrderDelivery(
     const cleanName = String(signerName ?? "").trim().slice(0, 100) || "Cliente";
     const now = new Date();
 
+    let uploadedSignatureUrl: string | undefined = undefined;
+
+    // Se a imagem da assinatura for enviada e o Cloudflare R2 estiver configurado, faz o upload
+    if (signatureBase64 && signatureBase64.startsWith("data:image/")) {
+      try {
+        const { isCloudflareR2Configured, uploadBase64ToR2 } = await import("@/lib/storage");
+        if (isCloudflareR2Configured()) {
+          const key = `workshops/${order.workshopId}/signatures/os-${order.id}-${Date.now()}.png`;
+          const uploadRes = await uploadBase64ToR2(key, signatureBase64, "assinatura");
+          uploadedSignatureUrl = uploadRes.url;
+
+          // Registra na tabela de anexos da OS
+          await db.insert(workOrderAttachments).values({
+            workshopId: order.workshopId,
+            workOrderId: order.id,
+            fileUrl: uploadRes.url,
+            fileName: `assinatura_os_${order.id}.png`,
+            fileKey: key,
+            fileType: "image/png",
+            fileSize: Math.round((signatureBase64.length * 3) / 4),
+            category: "assinatura",
+          });
+        }
+      } catch (uploadErr) {
+        console.warn("[mecora] Aviso: Falha ao enviar assinatura para Cloudflare R2:", uploadErr);
+      }
+    }
+
+    // Atualiza a OS com os dados da assinatura
+    await db
+      .update(workOrders)
+      .set({
+        signedAt: now,
+        signedBy: cleanName,
+        signatureUrl: uploadedSignatureUrl ?? null,
+      })
+      .where(eq(workOrders.id, order.id));
+
     await db.insert(workOrderEvents).values({
       workOrderId: order.id,
       kind: "info",
-      message: `Assinatura de entrega digital confirmada por: ${cleanName}.`,
+      message: `Assinatura de entrega digital confirmada por: ${cleanName}.${uploadedSignatureUrl ? " Comprovante digital armazenado com segurança no Cloudflare R2." : ""}`,
       createdAt: now,
     });
 
     refreshAll();
-    return { ok: true, signedAt: now.toISOString() };
+    return { ok: true, signedAt: now.toISOString(), signatureUrl: uploadedSignatureUrl };
   } catch (error) {
     console.error("[mecora] Erro ao registrar assinatura digital:", error);
     return fail("Não foi possível registrar a assinatura no momento.");
   }
 }
+
