@@ -1,28 +1,58 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { CheckCircle2, Eraser, PenLine, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Eraser, PenLine, ShieldCheck, User } from "lucide-react";
 import { signOrderDelivery } from "@/actions/public";
+import { fmtDateTime } from "@/lib/format";
 
-type DigitalSignaturePadProps = {
-  orderToken: string;
+export type DigitalSignaturePadProps = {
+  title?: string;
+  description?: string;
   customerName: string;
-  orderId: number;
+  orderToken?: string;
+  orderId?: number;
+  initialSigned?: boolean;
+  signatureUrl?: string | null;
+  signedAt?: Date | string | null;
+  signedBy?: string | null;
+  legalNotice?: string;
+  allowSignerChange?: boolean;
+  onSave?: (
+    signatureBase64: string,
+    signerName: string,
+  ) => Promise<{ ok: boolean; error?: string; signedAt?: string; signatureUrl?: string }>;
+  onSuccess?: (result: { signedAt: string; signatureUrl?: string }) => void;
+  onCancel?: () => void;
 };
 
 export function DigitalSignaturePad({
-  orderToken,
+  title = "Assinatura Digital",
+  description,
   customerName,
+  orderToken,
   orderId,
+  initialSigned = false,
+  signatureUrl,
+  signedAt,
+  signedBy,
+  legalNotice = "Validade jurídica nos termos do Art. 10 da MP 2.200-2/2001.",
+  allowSignerChange = true,
+  onSave,
+  onSuccess,
+  onCancel,
 }: DigitalSignaturePadProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(false);
-  const [signed, setSigned] = useState(false);
+  const [signed, setSigned] = useState(initialSigned || Boolean(signatureUrl));
+  const [currentSignatureUrl, setCurrentSignatureUrl] = useState<string | null>(signatureUrl || null);
+  const [currentSigner, setCurrentSigner] = useState(signedBy || customerName);
+  const [currentSignedAt, setCurrentSignedAt] = useState<Date | string | null>(signedAt || null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
+    if (signed) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -37,7 +67,7 @@ export function DigitalSignaturePad({
     ctx.lineJoin = "round";
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = "#14151b";
-  }, []);
+  }, [signed]);
 
   function startDrawing(e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) {
     const canvas = canvasRef.current;
@@ -96,13 +126,42 @@ export function DigitalSignaturePad({
     const signatureBase64 = canvas ? canvas.toDataURL("image/png") : undefined;
 
     startTransition(async () => {
-      const res = await signOrderDelivery(orderToken, customerName, signatureBase64);
-      if (!res.ok) {
-        setError(res.error);
-        return;
+      try {
+        if (onSave) {
+          const res = await onSave(signatureBase64 || "", currentSigner);
+          if (!res.ok) {
+            setError(res.error || "Falha ao salvar assinatura.");
+            return;
+          }
+          setSigned(true);
+          if (res.signatureUrl) setCurrentSignatureUrl(res.signatureUrl);
+          if (res.signedAt) setCurrentSignedAt(res.signedAt);
+          onSuccess?.({ signedAt: res.signedAt || new Date().toISOString(), signatureUrl: res.signatureUrl });
+        } else if (orderToken || orderId) {
+          const tokenOrId = orderToken || orderId!;
+          const res = await signOrderDelivery(tokenOrId, currentSigner, signatureBase64);
+          if (!res.ok) {
+            setError(res.error);
+            return;
+          }
+          setSigned(true);
+          if (res.signatureUrl) setCurrentSignatureUrl(res.signatureUrl);
+          if (res.signedAt) setCurrentSignedAt(res.signedAt);
+          onSuccess?.({ signedAt: res.signedAt, signatureUrl: res.signatureUrl });
+        } else {
+          setError("Configuração de salvamento de assinatura não encontrada.");
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Erro ao registrar assinatura.");
       }
-      setSigned(true);
     });
+  }
+
+  function handleReSign() {
+    setSigned(false);
+    setHasDrawn(false);
+    setCurrentSignatureUrl(null);
+    setError(null);
   }
 
   return (
@@ -111,7 +170,7 @@ export function DigitalSignaturePad({
         <div className="flex items-center gap-2">
           <PenLine className="size-4 text-graphite-900" />
           <h3 className="text-xs font-bold uppercase tracking-wider text-stone-900">
-            Assinatura Digital de Retirada
+            {title}
           </h3>
         </div>
         {signed && (
@@ -123,20 +182,61 @@ export function DigitalSignaturePad({
       </div>
 
       {signed ? (
-        <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-4 text-center space-y-1.5 animate-fade-in">
-          <CheckCircle2 className="size-8 text-emerald-600 mx-auto" />
-          <p className="text-sm font-bold text-emerald-950">
-            Termo de Retirada Confirmado Digitalmente
-          </p>
-          <p className="text-xs text-emerald-800">
-            Assinatura de <strong>{customerName}</strong> registrada na ordem de serviço. O histórico de conformidade técnica está arquivado com segurança.
-          </p>
+        <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200 p-4 text-center space-y-2.5 animate-fade-in">
+          {currentSignatureUrl ? (
+            <div className="flex justify-center py-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={currentSignatureUrl}
+                alt="Assinatura Digital"
+                className="max-h-20 w-auto object-contain bg-white rounded-lg p-2 border border-emerald-200 shadow-2xs"
+              />
+            </div>
+          ) : (
+            <CheckCircle2 className="size-8 text-emerald-600 mx-auto" />
+          )}
+
+          <div>
+            <p className="text-sm font-bold text-emerald-950">
+              Termo Confirmado Digitalmente
+            </p>
+            <p className="text-xs text-emerald-800">
+              Assinado por <strong>{currentSigner}</strong>
+              {currentSignedAt && (
+                <> em {fmtDateTime(currentSignedAt)}</>
+              )}
+            </p>
+          </div>
+
+          <div className="flex items-center justify-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={handleReSign}
+              className="text-[11px] font-semibold text-stone-600 hover:text-stone-900 underline"
+            >
+              Assinar novamente
+            </button>
+          </div>
         </div>
       ) : (
         <div className="space-y-3">
           <p className="text-xs text-stone-600 leading-relaxed">
-            Faça sua rubrica no quadro abaixo para validar o recebimento do veículo e encerramento do serviço:
+            {description || "Faça sua rubrica no quadro abaixo com o dedo ou mouse para validar:"}
           </p>
+
+          {allowSignerChange && (
+            <div className="flex items-center gap-2 rounded-xl bg-stone-50 border border-stone-200 px-3 py-1.5 text-xs">
+              <User className="size-3.5 text-stone-500 shrink-0" />
+              <span className="text-stone-500 font-medium shrink-0">Assinado por:</span>
+              <input
+                type="text"
+                value={currentSigner}
+                onChange={(e) => setCurrentSigner(e.target.value)}
+                placeholder="Nome completo do signatário"
+                className="w-full bg-transparent font-bold text-stone-900 outline-none placeholder:text-stone-400"
+              />
+            </div>
+          )}
 
           {error && (
             <p className="text-xs font-semibold text-rose-600 bg-rose-50 p-2.5 rounded-xl border border-rose-200">
@@ -154,7 +254,7 @@ export function DigitalSignaturePad({
               onTouchStart={startDrawing}
               onTouchMove={draw}
               onTouchEnd={stopDrawing}
-              className="w-full h-32 cursor-crosshair block"
+              className="w-full h-36 cursor-crosshair block"
             />
             {!hasDrawn && (
               <div className="pointer-events-none absolute inset-0 grid place-items-center text-xs font-semibold text-stone-400 select-none">
@@ -164,15 +264,27 @@ export function DigitalSignaturePad({
           </div>
 
           <div className="flex items-center justify-between gap-3 pt-1">
-            <button
-              type="button"
-              onClick={clearCanvas}
-              disabled={!hasDrawn || pending}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 transition-all disabled:opacity-40"
-            >
-              <Eraser className="size-3.5" />
-              <span>Limpar</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={clearCanvas}
+                disabled={!hasDrawn || pending}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 transition-all disabled:opacity-40"
+              >
+                <Eraser className="size-3.5" />
+                <span>Limpar</span>
+              </button>
+
+              {onCancel && (
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-50"
+                >
+                  Cancelar
+                </button>
+              )}
+            </div>
 
             <button
               type="button"
@@ -187,7 +299,7 @@ export function DigitalSignaturePad({
 
           <div className="flex items-center gap-1.5 text-[10px] text-stone-400 pt-1">
             <ShieldCheck className="size-3.5 text-stone-500" />
-            <span>Validade jurídica nos termos do Art. 10 da MP 2.200-2/2001.</span>
+            <span>{legalNotice}</span>
           </div>
         </div>
       )}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   CalendarClock,
+  Camera,
   Check,
   CheckCircle2,
   ClipboardList,
@@ -14,11 +15,13 @@ import {
   Gauge,
   HeartHandshake,
   MessageCircle,
+  PenLine,
   Phone,
   Printer,
   ShieldCheck,
   User,
   Wrench,
+  X,
 } from "lucide-react";
 import { ItemsManager } from "@/components/ItemsManager";
 import { OrderDetailsForm, PaymentPanel } from "@/components/OrderForms";
@@ -29,6 +32,10 @@ import {
   type CommercialOrderData,
   type OrderPrintMode,
 } from "@/components/CommercialOrderDocument";
+import { InspectionManager } from "@/components/InspectionManager";
+import { DigitalSignaturePad } from "@/components/DigitalSignaturePad";
+import { signOrderIntake } from "@/actions/orders";
+import { signOrderDelivery } from "@/actions/public";
 import { Avatar, Badge, Card, OsBadge, PageHeader, Plate, cn } from "@/components/ui";
 import { FOLLOWUP_META, OS_STATUS_META, WARRANTY_DAYS, type OsStatus } from "@/lib/domain";
 import {
@@ -71,8 +78,10 @@ type OrderDetailViewProps = {
 };
 
 export function OrderDetailView({ os, opts, workshop, baseUrl }: OrderDetailViewProps) {
-  const [activeTab, setActiveTab] = useState<"operacional" | "entrada" | "saida">("operacional");
+  const [activeTab, setActiveTab] = useState<"operacional" | "vistoria" | "entrada" | "saida">("operacional");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showExitSigModal, setShowExitSigModal] = useState(false);
+  const [showIntakeSigModal, setShowIntakeSigModal] = useState(false);
 
   const finished = os.status === "entregue" || os.status === "cancelada";
   const late = !finished && os.status !== "pronto" && !!os.promisedAt && dayDiff(os.promisedAt) < 0;
@@ -237,6 +246,25 @@ export function OrderDetailView({ os, opts, workshop, baseUrl }: OrderDetailView
 
             <button
               type="button"
+              onClick={() => setActiveTab("vistoria")}
+              className={cn(
+                "flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all",
+                activeTab === "vistoria"
+                  ? "bg-white text-stone-900 shadow-sm"
+                  : "text-stone-600 hover:text-stone-900",
+              )}
+            >
+              <Camera className="size-4 text-brand-600" />
+              Vistoria & Avarias
+              {(os.attachments?.length || 0) > 0 && (
+                <span className="size-4.5 rounded-full bg-brand-600 text-white text-[10px] flex items-center justify-center font-bold px-1.5 py-0.5">
+                  {os.attachments?.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveTab("entrada")}
               className={cn(
                 "flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all",
@@ -335,6 +363,36 @@ export function OrderDetailView({ os, opts, workshop, baseUrl }: OrderDetailView
                     ))}
                   </ol>
                 </Card>
+                <Card title="Vistoria de Pátio & Fotos">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold text-stone-800">
+                          Tanque: <b>{os.fuelLevel || "Não inf."}</b>
+                        </span>
+                        <span className="text-stone-300">·</span>
+                        <span className="text-xs text-stone-600">
+                          Km: <b>{os.mileageIn ? os.mileageIn.toLocaleString("pt-BR") : "0"}</b>
+                        </span>
+                        <span className="text-stone-300">·</span>
+                        <span className="text-xs text-stone-600">
+                          Fotos: <b>{os.attachments?.length || 0} anexada(s)</b>
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted">
+                        Fotos de câmera comprimidas em WebP e mapa de avarias nos 5 ângulos do veículo.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("vistoria")}
+                      className="btn btn-secondary btn-sm font-bold flex items-center gap-1.5 shrink-0"
+                    >
+                      <Camera className="size-3.5 text-brand-600" />
+                      Abrir Vistoria Completa
+                    </button>
+                  </div>
+                </Card>
               </div>
 
               <div className="space-y-5">
@@ -418,21 +476,50 @@ export function OrderDetailView({ os, opts, workshop, baseUrl }: OrderDetailView
           </div>
         )}
 
-        {/* 2. FICHA DE ENTRADA / PRANCHETA DA OFICINA */}
+        {/* 2. VISTORIA DE PÁTIO, FOTOS OTIMIZADAS & AVARIAS */}
+        {activeTab === "vistoria" && (
+          <div className="animate-fade-up">
+            <InspectionManager
+              orderId={os.id}
+              customerName={os.customerName}
+              initialChecklist={os.checklist}
+              initialFuelLevel={os.fuelLevel}
+              initialMileageIn={os.mileageIn}
+              initialAttachments={os.attachments || []}
+              diagnosis={os.diagnosis}
+              internalNotes={os.notes}
+              mechanicId={os.mechanicId}
+              promisedAt={toDateInput(os.promisedAt)}
+              readOnly={finished}
+            />
+          </div>
+        )}
+
+        {/* 3. FICHA DE ENTRADA / PRANCHETA DA OFICINA */}
         {activeTab === "entrada" && (
           <div className="animate-fade-up">
-            <div className="mb-3 flex items-center justify-between bg-stone-100 rounded-xl p-3">
+            <div className="mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-stone-100 rounded-xl p-3">
               <span className="text-xs font-bold text-stone-700">
                 📄 Visualização prévia da Ficha de Recepção e Checklist A4
               </span>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="btn btn-primary btn-sm"
-              >
-                <Printer className="size-3.5" />
-                Imprimir Ficha de Entrada
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowIntakeSigModal(true)}
+                  className="btn btn-secondary btn-sm !bg-white font-bold"
+                >
+                  <PenLine className="size-3.5 text-graphite-900" />
+                  Coletar Assinatura de Entrada
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="btn btn-primary btn-sm"
+                >
+                  <Printer className="size-3.5" />
+                  Imprimir Ficha de Entrada
+                </button>
+              </div>
             </div>
             <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm max-w-4xl mx-auto">
               <CommercialOrderDocument order={os} workshop={workshop} mode="entrada" />
@@ -440,21 +527,31 @@ export function OrderDetailView({ os, opts, workshop, baseUrl }: OrderDetailView
           </div>
         )}
 
-        {/* 3. TERMO DE SAÍDA & GARANTIA CDC */}
+        {/* 4. TERMO DE SAÍDA & GARANTIA CDC */}
         {activeTab === "saida" && (
           <div className="animate-fade-up">
-            <div className="mb-3 flex items-center justify-between bg-stone-100 rounded-xl p-3">
+            <div className="mb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-stone-100 rounded-xl p-3">
               <span className="text-xs font-bold text-stone-700">
                 📄 Visualização prévia do Termo de Retirada, Quitação e Garantia CDC
               </span>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="btn btn-primary btn-sm"
-              >
-                <Printer className="size-3.5" />
-                Imprimir Termo de Garantia
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowExitSigModal(true)}
+                  className="btn btn-secondary btn-sm !bg-white font-bold"
+                >
+                  <PenLine className="size-3.5 text-emerald-600" />
+                  {os.signatureUrl ? "Ver / Reassinar Retirada" : "Coletar Assinatura de Retirada"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="btn btn-primary btn-sm"
+                >
+                  <Printer className="size-3.5" />
+                  Imprimir Termo de Garantia
+                </button>
+              </div>
             </div>
             <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm max-w-4xl mx-auto">
               <CommercialOrderDocument order={os} workshop={workshop} mode="saida" />
@@ -462,6 +559,68 @@ export function OrderDetailView({ os, opts, workshop, baseUrl }: OrderDetailView
           </div>
         )}
       </div>
+
+      {/* Modal de Assinatura de Entrada */}
+      {showIntakeSigModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-fade-in">
+          <div className="w-full max-w-lg rounded-3xl bg-white p-5 shadow-2xl relative">
+            <button
+              type="button"
+              onClick={() => setShowIntakeSigModal(false)}
+              className="absolute right-4 top-4 size-8 flex items-center justify-center rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200"
+            >
+              <X className="size-4" />
+            </button>
+            <DigitalSignaturePad
+              title="Assinatura de Recepção & Vistoria"
+              description="Autorizo a realização de vistoria técnica e testes no veículo, conferindo os itens assinalados no checklist de entrada:"
+              customerName={os.customerName}
+              orderId={os.id}
+              onSave={async (signatureBase64, signerName) => {
+                const res = await signOrderIntake(os.id, signerName, signatureBase64);
+                if (res.ok) {
+                  setShowIntakeSigModal(false);
+                }
+                return res;
+              }}
+              onCancel={() => setShowIntakeSigModal(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Assinatura de Retirada & Garantia CDC */}
+      {showExitSigModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-fade-in">
+          <div className="w-full max-w-lg rounded-3xl bg-white p-5 shadow-2xl relative">
+            <button
+              type="button"
+              onClick={() => setShowExitSigModal(false)}
+              className="absolute right-4 top-4 size-8 flex items-center justify-center rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200"
+            >
+              <X className="size-4" />
+            </button>
+            <DigitalSignaturePad
+              title="Assinatura de Retirada & Garantia CDC"
+              description="Declaro ter recebido o veículo devidamente testado e reparado, ciente do termo de garantia legal de 90 dias:"
+              customerName={os.customerName}
+              orderId={os.id}
+              initialSigned={Boolean(os.signatureUrl)}
+              signatureUrl={os.signatureUrl}
+              signedAt={os.signedAt}
+              signedBy={os.signedBy}
+              onSave={async (signatureBase64, signerName) => {
+                const res = await signOrderDelivery(os.id, signerName, signatureBase64);
+                if (res.ok) {
+                  setShowExitSigModal(false);
+                }
+                return res;
+              }}
+              onCancel={() => setShowExitSigModal(false)}
+            />
+          </div>
+        </div>
+      )}
 
       {/* ===================================================================== */}
       {/* 2. VISUALIZAÇÃO FÍSICA A4 (EXIBIDA SOMENTE DURANTE A IMPRESSÃO)       */}

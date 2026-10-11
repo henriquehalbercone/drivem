@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { isCloudflareR2Configured, uploadToR2 } from "@/lib/storage";
+import { isCloudflareR2Configured, uploadToR2, deleteFromR2 } from "@/lib/storage";
 import { db } from "@/db";
 import { workOrderAttachments, workOrders } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024; // 15MB
 
@@ -119,6 +119,59 @@ export async function POST(req: NextRequest) {
       {
         ok: false,
         error: error instanceof Error ? error.message : "Erro interno ao enviar arquivo para o Cloudflare R2.",
+      },
+      { status: 500 },
+    );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const session = await getSession();
+    const workshopId = session?.workshop.id ?? 1;
+
+    const { searchParams } = new URL(req.url);
+    const attachmentIdRaw = searchParams.get("id");
+    const attachmentId = attachmentIdRaw ? parseInt(attachmentIdRaw, 10) : null;
+
+    if (!attachmentId || isNaN(attachmentId)) {
+      return NextResponse.json({ ok: false, error: "ID do anexo inválido." }, { status: 400 });
+    }
+
+    const [att] = await db
+      .select()
+      .from(workOrderAttachments)
+      .where(
+        and(
+          eq(workOrderAttachments.id, attachmentId),
+          eq(workOrderAttachments.workshopId, workshopId),
+        ),
+      )
+      .limit(1);
+
+    if (!att) {
+      return NextResponse.json({ ok: false, error: "Anexo não encontrado." }, { status: 404 });
+    }
+
+    // Tenta remover do Cloudflare R2 se configurado
+    if (att.fileKey && isCloudflareR2Configured()) {
+      try {
+        await deleteFromR2(att.fileKey);
+      } catch (r2Err) {
+        console.warn("[mecora-upload] Aviso ao remover objeto do R2:", r2Err);
+      }
+    }
+
+    // Remove do banco de dados D1
+    await db.delete(workOrderAttachments).where(eq(workOrderAttachments.id, attachmentId));
+
+    return NextResponse.json({ ok: true, deletedId: attachmentId });
+  } catch (error) {
+    console.error("[mecora-upload] Erro ao excluir anexo:", error);
+    return NextResponse.json(
+      {
+        ok: false,
+        error: error instanceof Error ? error.message : "Erro ao excluir anexo.",
       },
       { status: 500 },
     );

@@ -25,6 +25,15 @@ export type CommercialOrderData = {
   signatureUrl?: string | null;
   signedAt?: Date | string | null;
   signedBy?: string | null;
+  attachments?: {
+    id: number;
+    fileUrl: string;
+    fileName: string;
+    fileSize: number;
+    fileType: string;
+    category: string;
+    createdAt: Date | string;
+  }[];
   discount: number;
   openedAt: Date | string;
   promisedAt?: Date | string | null;
@@ -83,7 +92,8 @@ export function CommercialOrderDocument({
   const total = partsSubtotal + servicesSubtotal - discount;
 
   // Parser do checklist de pátio (se houver salvo em formato JSON)
-  let parsedChecklist: Record<string, boolean | string> = {};
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let parsedChecklist: Record<string, any> = {};
   try {
     if (order.checklist) {
       parsedChecklist = JSON.parse(order.checklist);
@@ -299,7 +309,9 @@ export function CommercialOrderDocument({
                 { label: "Aparelho de Som", key: "som" },
                 { label: "Objetos Pessoais", key: "objetos" },
               ].map((item) => {
-                const checked = parsedChecklist[item.key] === true;
+                const checked =
+                  parsedChecklist.items?.[item.key] === true ||
+                  parsedChecklist[item.key] === true;
                 return (
                   <div
                     key={item.key}
@@ -324,9 +336,30 @@ export function CommercialOrderDocument({
                 Avarias Pré-existentes / Riscos / Observações Visuais:
               </span>
               <div className="border border-stone-200 rounded bg-white p-2.5 text-xs text-stone-700 min-h-[45px]">
-                {typeof parsedChecklist.avarias === "string" && parsedChecklist.avarias
-                  ? parsedChecklist.avarias
-                  : order.notes || "Nenhuma avaria grave identificada no momento da recepção."}
+                {Array.isArray(parsedChecklist.damages) && parsedChecklist.damages.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {parsedChecklist.damages.map((d: any, idx: number) => (
+                      <div
+                        key={idx}
+                        className="flex items-center gap-1.5 bg-stone-50 p-1.5 rounded border border-stone-200/80"
+                      >
+                        <span className="size-2 rounded-full bg-rose-500 shrink-0" />
+                        <span className="font-bold uppercase text-[10px] text-stone-800">
+                          {d.section}:
+                        </span>
+                        <span className="text-stone-700 truncate">
+                          {d.type} {d.note ? `— ${d.note}` : ""}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-stone-600">
+                    {typeof parsedChecklist.avarias === "string" && parsedChecklist.avarias
+                      ? parsedChecklist.avarias
+                      : order.notes || "Nenhuma avaria grave identificada no momento da recepção."}
+                  </p>
+                )}
               </div>
             </div>
           </section>
@@ -339,14 +372,31 @@ export function CommercialOrderDocument({
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 print:grid-cols-2 print-grid-2 gap-8 pt-4">
-              <div className="text-center">
-                <div className="border-t border-stone-400 pt-1.5">
-                  <p className="font-bold text-stone-900 text-xs">{order.customerName}</p>
-                  <p className="text-[10px] text-stone-500">Assinatura do Proprietário / Cliente</p>
+              <div className="text-center flex flex-col items-center justify-end">
+                {parsedChecklist.intakeSignature?.signatureUrl ? (
+                  <div className="mb-2 max-h-16 flex items-center justify-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={parsedChecklist.intakeSignature.signatureUrl}
+                      alt="Assinatura Digital de Entrada"
+                      className="max-h-14 w-auto object-contain"
+                    />
+                  </div>
+                ) : null}
+                <div className="w-full border-t border-stone-400 pt-1.5">
+                  <p className="font-bold text-stone-900 text-xs">
+                    {parsedChecklist.intakeSignature?.signedBy || order.customerName}
+                  </p>
+                  <p className="text-[10px] text-stone-500">
+                    {parsedChecklist.intakeSignature?.signedAt
+                      ? `Autorização confirmada digitalmente em ${fmtDateTime(parsedChecklist.intakeSignature.signedAt)}`
+                      : "Assinatura do Proprietário / Cliente"}
+                  </p>
                 </div>
               </div>
-              <div className="text-center">
-                <div className="border-t border-stone-400 pt-1.5">
+
+              <div className="text-center flex flex-col items-center justify-end">
+                <div className="w-full border-t border-stone-400 pt-1.5">
                   <p className="font-bold text-stone-900 text-xs">{workshop.name}</p>
                   <p className="text-[10px] text-stone-500">Recepção Técnica / Vistoriador Responsável</p>
                 </div>

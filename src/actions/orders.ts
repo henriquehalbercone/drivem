@@ -12,6 +12,7 @@ import {
   workOrderEvents,
   workOrderItems,
   workOrders,
+  workOrderAttachments,
 } from "@/db/schema";
 import {
   OS_STATUSES,
@@ -427,3 +428,86 @@ export async function deletePayment(paymentId: number): Promise<ActionResult> {
   refreshAll();
   return { ok: true };
 }
+
+/* ------------------------------- Assinatura de Entrada -------------------- */
+
+export async function signOrderIntake(
+  orderId: number,
+  signerName: string,
+  signatureBase64?: string,
+): Promise<ActionResult<{ signedAt: string; signatureUrl?: string }>> {
+  try {
+    const [order] = await db
+      .select({
+        id: workOrders.id,
+        workshopId: workOrders.workshopId,
+        checklist: workOrders.checklist,
+      })
+      .from(workOrders)
+      .where(eq(workOrders.id, orderId))
+      .limit(1);
+
+    if (!order) return fail("Ordem de serviço não encontrada.");
+
+    const cleanName = String(signerName ?? "").trim().slice(0, 100) || "Cliente";
+    const now = new Date();
+    let uploadedSignatureUrl: string | undefined = undefined;
+
+    if (signatureBase64 && signatureBase64.startsWith("data:image/")) {
+      try {
+        const { isCloudflareR2Configured, uploadBase64ToR2 } = await import("@/lib/storage");
+        if (isCloudflareR2Configured()) {
+          const key = `workshops/${order.workshopId}/signatures/intake-os-${order.id}-${Date.now()}.png`;
+          const uploadRes = await uploadBase64ToR2(key, signatureBase64, "assinatura");
+          uploadedSignatureUrl = uploadRes.url;
+
+          await db.insert(workOrderAttachments).values({
+            workshopId: order.workshopId,
+            workOrderId: order.id,
+            fileUrl: uploadRes.url,
+            fileName: `assinatura_entrada_os_${order.id}.png`,
+            fileKey: key,
+            fileType: "image/png",
+            fileSize: Math.round((signatureBase64.length * 3) / 4),
+            category: "assinatura",
+          });
+        }
+      } catch (uploadErr) {
+        console.warn("[mecora] Falha ao enviar assinatura de entrada para Cloudflare R2:", uploadErr);
+      }
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let parsedChecklist: Record<string, any> = {};
+    try {
+      if (order.checklist) parsedChecklist = JSON.parse(order.checklist);
+    } catch {
+      parsedChecklist = { notes: order.checklist };
+    }
+
+    parsedChecklist.intakeSignature = {
+      signedBy: cleanName,
+      signedAt: now.toISOString(),
+      signatureUrl: uploadedSignatureUrl ?? null,
+    };
+
+    await db
+      .update(workOrders)
+      .set({ checklist: JSON.stringify(parsedChecklist) })
+      .where(eq(workOrders.id, order.id));
+
+    await db.insert(workOrderEvents).values({
+      workOrderId: order.id,
+      kind: "info",
+      message: `Assinatura de entrada e autorização de vistoria confirmada por: ${cleanName}.${uploadedSignatureUrl ? " Comprovante digital arquivado no Cloudflare R2." : ""}`,
+      createdAt: now,
+    });
+
+    refreshAll();
+    return { ok: true, signedAt: now.toISOString(), signatureUrl: uploadedSignatureUrl };
+  } catch (error) {
+    console.error("[mecora] Erro ao registrar assinatura de entrada:", error);
+    return fail("Não foi possível registrar a assinatura de entrada.");
+  }
+}
+

@@ -49,7 +49,23 @@ export function getStorageConfig(): StorageConfig {
   };
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function getNativeR2Bucket(): any {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { env } = require("cloudflare:workers");
+    if (env?.STORAGE) return env.STORAGE;
+  } catch {
+    // Não em ambiente cloudflare:workers
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const globalEnv = (globalThis as any)?.env;
+  if (globalEnv?.STORAGE) return globalEnv.STORAGE;
+  return null;
+}
+
 export function isCloudflareR2Configured(): boolean {
+  if (getNativeR2Bucket()) return true;
   const config = getStorageConfig();
   return Boolean(config.accessKeyId && config.secretAccessKey && config.endpoint);
 }
@@ -125,13 +141,30 @@ export async function uploadToR2({
   bucketName,
   metadata,
 }: UploadOptions): Promise<UploadResult> {
-  const client = getR2Client();
+  const cleanKey = key.replace(/^\//, "");
   const config = getStorageConfig();
   const bucket = bucketName || config.bucketName || "mecora-storage";
+  const nativeBucket = getNativeR2Bucket();
+
+  if (nativeBucket) {
+    const rawBody = typeof body === "string" ? Buffer.from(body) : body;
+    await nativeBucket.put(cleanKey, rawBody, {
+      httpMetadata: { contentType },
+      customMetadata: metadata,
+    });
+
+    return {
+      key: cleanKey,
+      bucketName: bucket,
+      url: getR2PublicUrl(cleanKey, bucket),
+    };
+  }
+
+  const client = getR2Client();
 
   const command = new PutObjectCommand({
     Bucket: bucket,
-    Key: key,
+    Key: cleanKey,
     Body: typeof body === "string" ? Buffer.from(body) : body,
     ContentType: contentType,
     Metadata: metadata,
@@ -140,9 +173,9 @@ export async function uploadToR2({
   await client.send(command);
 
   return {
-    key,
+    key: cleanKey,
     bucketName: bucket,
-    url: getR2PublicUrl(key, bucket),
+    url: getR2PublicUrl(cleanKey, bucket),
   };
 }
 
