@@ -1,14 +1,11 @@
 import {
-  boolean,
-  doublePrecision,
   index,
   integer,
-  pgTable,
-  serial,
+  real,
+  sqliteTable,
   text,
-  timestamp,
   uniqueIndex,
-} from "drizzle-orm/pg-core";
+} from "drizzle-orm/sqlite-core";
 import type {
   FollowupStatus,
   FollowupType,
@@ -22,20 +19,24 @@ import type {
 
 /* -------------------------- Multi-Tenancy & Auth -------------------------- */
 
-export const workshops = pgTable("workshops", {
-  id: serial("id").primaryKey(),
+export const workshops = sqliteTable("workshops", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull().default("Oficina Central"),
   legalName: text("legal_name").notNull().default("Oficina Central Auto Mecânica & Serviços Ltda."),
   document: text("document").notNull().default("24.891.432/0001-85"),
   phone: text("phone").notNull().default("(11) 3456-7890"),
   email: text("email").notNull().default("contato@oficinacentral.com.br"),
   slug: text("slug").notNull().default("oficina-central"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
 });
 
-export const users = pgTable("users", {
-  id: serial("id").primaryKey(),
+export const users = sqliteTable("users", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   workshopId: integer("workshop_id")
     .notNull()
     .default(1)
@@ -44,15 +45,19 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   role: text("role").$type<"admin" | "operador" | "mecanico">().notNull().default("admin"),
-  active: boolean("active").notNull().default(true),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
 });
 
-export const sessions = pgTable(
+export const sessions = sqliteTable(
   "sessions",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     token: text("token").notNull().unique(),
     userId: integer("user_id")
       .notNull()
@@ -61,16 +66,18 @@ export const sessions = pgTable(
       .notNull()
       .default(1)
       .references(() => workshops.id, { onDelete: "cascade" }),
-    expiresAt: timestamp("expires_at").notNull(),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
   },
   (t) => [index("sessions_token_idx").on(t.token)],
 );
 
 /* ----------------------------- Cadastros Base ----------------------------- */
 
-export const customers = pgTable("customers", {
-  id: serial("id").primaryKey(),
+export const customers = sqliteTable("customers", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   workshopId: integer("workshop_id")
     .notNull()
     .default(1)
@@ -80,13 +87,15 @@ export const customers = pgTable("customers", {
   email: text("email").notNull().default(""),
   document: text("document").notNull().default(""),
   notes: text("notes").notNull().default(""),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
 });
 
-export const vehicles = pgTable(
+export const vehicles = sqliteTable(
   "vehicles",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     customerId: integer("customer_id")
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
@@ -96,7 +105,9 @@ export const vehicles = pgTable(
     year: integer("year"),
     color: text("color").notNull().default(""),
     mileage: integer("mileage").notNull().default(0),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
   },
   (t) => [
     index("vehicles_customer_idx").on(t.customerId),
@@ -104,20 +115,20 @@ export const vehicles = pgTable(
   ],
 );
 
-export const mechanics = pgTable("mechanics", {
-  id: serial("id").primaryKey(),
+export const mechanics = sqliteTable("mechanics", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   workshopId: integer("workshop_id")
     .notNull()
     .default(1)
     .references(() => workshops.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   specialty: text("specialty").notNull().default(""),
-  commissionRate: integer("commission_rate").notNull().default(10), // percentagem (ex: 10 = 10%)
-  active: boolean("active").notNull().default(true),
+  commissionRate: integer("commission_rate").notNull().default(10),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
 });
 
-export const catalogItems = pgTable("catalog_items", {
-  id: serial("id").primaryKey(),
+export const catalogItems = sqliteTable("catalog_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   workshopId: integer("workshop_id")
     .notNull()
     .default(1)
@@ -130,14 +141,16 @@ export const catalogItems = pgTable("catalog_items", {
   cost: integer("cost").notNull().default(0),
   stock: integer("stock").notNull().default(0),
   minStock: integer("min_stock").notNull().default(0),
-  active: boolean("active").notNull().default(true),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
 });
 
-export const quotes = pgTable(
+export const quotes = sqliteTable(
   "quotes",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     workshopId: integer("workshop_id")
       .notNull()
       .default(1)
@@ -153,18 +166,20 @@ export const quotes = pgTable(
     complaint: text("complaint").notNull().default(""),
     notes: text("notes").notNull().default(""),
     discount: integer("discount").notNull().default(0),
-    validUntil: timestamp("valid_until"),
-    sentAt: timestamp("sent_at"),
-    approvedAt: timestamp("approved_at"),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    validUntil: integer("valid_until", { mode: "timestamp_ms" }),
+    sentAt: integer("sent_at", { mode: "timestamp_ms" }),
+    approvedAt: integer("approved_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
   },
   (t) => [index("quotes_status_idx").on(t.status), index("quotes_public_token_idx").on(t.publicToken)],
 );
 
-export const quoteItems = pgTable(
+export const quoteItems = sqliteTable(
   "quote_items",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     quoteId: integer("quote_id")
       .notNull()
       .references(() => quotes.id, { onDelete: "cascade" }),
@@ -174,17 +189,17 @@ export const quoteItems = pgTable(
     type: text("type").$type<ItemType>().notNull(),
     description: text("description").notNull(),
     unit: text("unit").notNull().default("un"),
-    quantity: doublePrecision("quantity").notNull().default(1),
+    quantity: real("quantity").notNull().default(1),
     unitPrice: integer("unit_price").notNull().default(0),
     unitCost: integer("unit_cost").notNull().default(0),
   },
   (t) => [index("quote_items_quote_idx").on(t.quoteId)],
 );
 
-export const workOrders = pgTable(
+export const workOrders = sqliteTable(
   "work_orders",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     workshopId: integer("workshop_id")
       .notNull()
       .default(1)
@@ -207,17 +222,19 @@ export const workOrders = pgTable(
     diagnosis: text("diagnosis").notNull().default(""),
     notes: text("notes").notNull().default(""),
     mileageIn: integer("mileage_in").notNull().default(0),
-    fuelLevel: text("fuel_level").notNull().default(""), // ex: 'vazio', '1/4', '1/2', '3/4', 'cheio'
-    checklist: text("checklist").notNull().default(""), // JSON string dos itens verificados e avarias
+    fuelLevel: text("fuel_level").notNull().default(""),
+    checklist: text("checklist").notNull().default(""),
     discount: integer("discount").notNull().default(0),
-    stockDeducted: boolean("stock_deducted").notNull().default(false),
+    stockDeducted: integer("stock_deducted", { mode: "boolean" }).notNull().default(false),
     signatureUrl: text("signature_url"),
-    signedAt: timestamp("signed_at"),
+    signedAt: integer("signed_at", { mode: "timestamp_ms" }),
     signedBy: text("signed_by"),
-    openedAt: timestamp("opened_at").notNull().defaultNow(),
-    promisedAt: timestamp("promised_at"),
-    readyAt: timestamp("ready_at"),
-    deliveredAt: timestamp("delivered_at"),
+    openedAt: integer("opened_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    promisedAt: integer("promised_at", { mode: "timestamp_ms" }),
+    readyAt: integer("ready_at", { mode: "timestamp_ms" }),
+    deliveredAt: integer("delivered_at", { mode: "timestamp_ms" }),
   },
   (t) => [
     index("work_orders_status_idx").on(t.status),
@@ -226,10 +243,10 @@ export const workOrders = pgTable(
   ],
 );
 
-export const workOrderItems = pgTable(
+export const workOrderItems = sqliteTable(
   "work_order_items",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     workOrderId: integer("work_order_id")
       .notNull()
       .references(() => workOrders.id, { onDelete: "cascade" }),
@@ -239,45 +256,49 @@ export const workOrderItems = pgTable(
     type: text("type").$type<ItemType>().notNull(),
     description: text("description").notNull(),
     unit: text("unit").notNull().default("un"),
-    quantity: doublePrecision("quantity").notNull().default(1),
+    quantity: real("quantity").notNull().default(1),
     unitPrice: integer("unit_price").notNull().default(0),
     unitCost: integer("unit_cost").notNull().default(0),
   },
   (t) => [index("work_order_items_os_idx").on(t.workOrderId)],
 );
 
-export const workOrderEvents = pgTable(
+export const workOrderEvents = sqliteTable(
   "work_order_events",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     workOrderId: integer("work_order_id")
       .notNull()
       .references(() => workOrders.id, { onDelete: "cascade" }),
     kind: text("kind").notNull().default("info"),
     message: text("message").notNull(),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
   },
   (t) => [index("work_order_events_os_idx").on(t.workOrderId)],
 );
 
-export const payments = pgTable(
+export const payments = sqliteTable(
   "payments",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     workOrderId: integer("work_order_id")
       .notNull()
       .references(() => workOrders.id, { onDelete: "cascade" }),
     amount: integer("amount").notNull(),
     method: text("method").$type<PaymentMethod>().notNull().default("pix"),
-    paidAt: timestamp("paid_at").notNull().defaultNow(),
+    paidAt: integer("paid_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
   },
   (t) => [index("payments_os_idx").on(t.workOrderId)],
 );
 
-export const followups = pgTable(
+export const followups = sqliteTable(
   "followups",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     workOrderId: integer("work_order_id")
       .notNull()
       .references(() => workOrders.id, { onDelete: "cascade" }),
@@ -289,11 +310,13 @@ export const followups = pgTable(
       .references(() => vehicles.id, { onDelete: "cascade" }),
     type: text("type").$type<FollowupType>().notNull(),
     status: text("status").$type<FollowupStatus>().notNull().default("pendente"),
-    dueAt: timestamp("due_at").notNull(),
-    completedAt: timestamp("completed_at"),
+    dueAt: integer("due_at", { mode: "timestamp_ms" }).notNull(),
+    completedAt: integer("completed_at", { mode: "timestamp_ms" }),
     rating: integer("rating"),
     feedback: text("feedback").notNull().default(""),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
   },
   (t) => [
     index("followups_status_due_idx").on(t.status, t.dueAt),
@@ -301,8 +324,8 @@ export const followups = pgTable(
   ],
 );
 
-export const workshopSettings = pgTable("workshop_settings", {
-  id: serial("id").primaryKey(),
+export const workshopSettings = sqliteTable("workshop_settings", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
   workshopId: integer("workshop_id")
     .notNull()
     .default(1)
@@ -336,15 +359,15 @@ export const workshopSettings = pgTable("workshop_settings", {
     ])
   ),
   logoUrl: text("logo_url"),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
 });
 
-/* -------------------- Anexos e Arquivos (Cloudflare R2) ------------------- */
-
-export const workOrderAttachments = pgTable(
+export const workOrderAttachments = sqliteTable(
   "work_order_attachments",
   {
-    id: serial("id").primaryKey(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     workshopId: integer("workshop_id")
       .notNull()
       .default(1)
@@ -358,11 +381,12 @@ export const workOrderAttachments = pgTable(
     fileType: text("file_type").notNull().default("image/jpeg"),
     fileSize: integer("file_size").notNull().default(0),
     category: text("category").$type<"checklist" | "avaria" | "assinatura" | "nota_fiscal" | "outro">().notNull().default("avaria"),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
   },
   (t) => [
     index("wo_attachments_os_idx").on(t.workOrderId),
     index("wo_attachments_workshop_idx").on(t.workshopId),
   ],
 );
-

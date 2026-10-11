@@ -1,44 +1,8 @@
-import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { workshopSettings } from "@/db/schema";
 import { WORKSHOP_CONFIG, type WorkshopConfig } from "@/lib/workshop";
 
-async function ensureTable() {
-  try {
-    await db.execute(sql.raw(`
-      CREATE TABLE IF NOT EXISTS workshop_settings (
-        id serial PRIMARY KEY,
-        name text NOT NULL DEFAULT 'Oficina Central',
-        legal_name text NOT NULL DEFAULT 'Oficina Central Auto Mecânica & Serviços Ltda.',
-        document text NOT NULL DEFAULT '24.891.432/0001-85',
-        state_registration text DEFAULT '109.876.543.110',
-        phone text NOT NULL DEFAULT '(11) 3456-7890',
-        whatsapp text NOT NULL DEFAULT '(11) 98765-4321',
-        email text NOT NULL DEFAULT 'contato@oficinacentral.com.br',
-        website text DEFAULT 'www.oficinacentral.com.br',
-        pix_key text NOT NULL DEFAULT '24.891.432/0001-85',
-        pix_key_type text NOT NULL DEFAULT 'CNPJ',
-        pix_recipient text NOT NULL DEFAULT 'Oficina Central Ltda',
-        street text NOT NULL DEFAULT 'Av. dos Bandeirantes',
-        number text NOT NULL DEFAULT '2450',
-        complement text DEFAULT 'Galpão A',
-        neighborhood text NOT NULL DEFAULT 'Vila Olímpia',
-        city text NOT NULL DEFAULT 'São Paulo',
-        state text NOT NULL DEFAULT 'SP',
-        zip_code text NOT NULL DEFAULT '04071-000',
-        technician text NOT NULL DEFAULT 'Henrique Halbercone — Consultor Técnico Responsável',
-        default_warranty text NOT NULL DEFAULT 'Garantia legal de 90 (noventa) dias para serviços executados e peças novas aplicadas, conforme estabelece o Art. 26 da Lei Federal nº 8.078/1990 (Código de Defesa do Consumidor).',
-        commercial_conditions text NOT NULL DEFAULT '["Orçamento preliminar válido pelo prazo indicado a contar da data de emissão.","Formas de pagamento: Pix, Cartão de Débito ou Cartão de Crédito em até 12x.","Havendo necessidade de substituição de componentes adicionais identificados após a desmontagem técnica, será solicitada nova autorização prévia ao cliente.","As peças substituídas ficarão à disposição do proprietário até a entrega do veículo."]',
-        updated_at timestamp DEFAULT now() NOT NULL
-      )
-    `));
-  } catch {
-    // Tabela já existe ou não pôde ser criada agora
-  }
-}
-
 export async function getWorkshopConfig(): Promise<WorkshopConfig> {
-  await ensureTable();
 
   try {
     const rows = await db.select().from(workshopSettings).limit(1);

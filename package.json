@@ -4,12 +4,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:cf": "opennextjs-cloudflare build",
+    "deploy:cf": "opennextjs-cloudflare build && wrangler deploy",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio",
     "test": "vitest run"
   },
   "overrides": {
@@ -33,6 +32,8 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261011.1",
+    "@opennextjs/cloudflare": "^1.20.10",
     "@tailwindcss/postcss": "4.1.17",
     "@types/node": "22.19.15",
     "@types/papaparse": "^5.5.2",
@@ -45,6 +46,7 @@
     "postcss": "^8.5.29",
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3",
-    "vitest": "^5.0.3"
+    "vitest": "^5.0.3",
+    "wrangler": "^4.149.0"
   }
 }
