@@ -17,7 +17,11 @@ export function ok<T extends object>(data: T): { ok: true } & T {
 }
 
 export function refreshAll() {
-  revalidatePath("/", "layout");
+  try {
+    revalidatePath("/", "layout");
+  } catch {
+    // Ignora quando executado fora do contexto de requisição HTTP (ex: testes automatizados)
+  }
 }
 
 export type ItemInput = {

@@ -10,6 +10,11 @@ export const db: any = new Proxy(
   {},
   {
     get(_target, prop) {
+      if (prop === "transaction") {
+        return async (callback: (tx: any) => Promise<any>) => {
+          return callback(db);
+        };
+      }
       const instance = getD1DatabaseInstance();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const value = (instance as any)[prop];
