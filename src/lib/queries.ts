@@ -602,9 +602,16 @@ function monthBuckets(rows: { amount: number; paidAt: Date }[]) {
 }
 
 export async function getFinance() {
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
   const start = monthStartUTC(5);
   const [payRows, receivables, recent, deliveredRows, activeMechanics, timeRows] = await Promise.all([
-    db.select({ amount: payments.amount, method: payments.method, paidAt: payments.paidAt }).from(payments).where(gte(payments.paidAt, start)),
+    db
+      .select({ amount: payments.amount, method: payments.method, paidAt: payments.paidAt })
+      .from(payments)
+      .innerJoin(workOrders, eq(payments.workOrderId, workOrders.id))
+      .where(and(eq(workOrders.workshopId, workshopId), gte(payments.paidAt, start))),
     db
       .select({ ...osListSelect, cost: osCost })
       .from(workOrders)
@@ -612,7 +619,10 @@ export async function getFinance() {
       .innerJoin(vehicles, eq(workOrders.vehicleId, vehicles.id))
       .leftJoin(mechanics, eq(workOrders.mechanicId, mechanics.id))
       .where(
-        sql`work_orders.status <> 'cancelada' and (coalesce((select sum(oi.quantity * oi.unit_price) from work_order_items oi where oi.work_order_id = work_orders.id), 0) - work_orders.discount - coalesce((select sum(p.amount) from payments p where p.work_order_id = work_orders.id), 0)) > 0`,
+        and(
+          eq(workOrders.workshopId, workshopId),
+          sql`work_orders.status <> 'cancelada' and (coalesce((select sum(oi.quantity * oi.unit_price) from work_order_items oi where oi.work_order_id = work_orders.id), 0) - work_orders.discount - coalesce((select sum(p.amount) from payments p where p.work_order_id = work_orders.id), 0)) > 0`,
+        ),
       )
       .orderBy(asc(workOrders.openedAt)),
     db
@@ -636,20 +646,25 @@ export async function getFinance() {
       .innerJoin(workOrders, eq(payments.workOrderId, workOrders.id))
       .innerJoin(customers, eq(workOrders.customerId, customers.id))
       .innerJoin(vehicles, eq(workOrders.vehicleId, vehicles.id))
+      .where(eq(workOrders.workshopId, workshopId))
       .orderBy(desc(payments.paidAt), desc(payments.id))
       .limit(12),
     db
       .select({ id: workOrders.id, mechanicId: workOrders.mechanicId, deliveredAt: workOrders.deliveredAt, discount: workOrders.discount, subtotal: osSubtotal, cost: osCost })
       .from(workOrders)
-      .where(and(eq(workOrders.status, "entregue"), gte(workOrders.deliveredAt, monthStartUTC(1)))),
-    db.select({ id: mechanics.id, name: mechanics.name, specialty: mechanics.specialty, commissionRate: mechanics.commissionRate }).from(mechanics).where(eq(mechanics.active, true)),
+      .where(and(eq(workOrders.workshopId, workshopId), eq(workOrders.status, "entregue"), gte(workOrders.deliveredAt, monthStartUTC(1)))),
+    db
+      .select({ id: mechanics.id, name: mechanics.name, specialty: mechanics.specialty, commissionRate: mechanics.commissionRate })
+      .from(mechanics)
+      .where(and(eq(mechanics.workshopId, workshopId), eq(mechanics.active, true))),
     db
       .select({
         mechanicId: workOrderTimeEntries.mechanicId,
         durationSeconds: workOrderTimeEntries.durationSeconds,
       })
       .from(workOrderTimeEntries)
-      .where(gte(workOrderTimeEntries.startedAt, monthStartUTC(1))),
+      .innerJoin(workOrders, eq(workOrderTimeEntries.workOrderId, workOrders.id))
+      .where(and(eq(workOrders.workshopId, workshopId), gte(workOrderTimeEntries.startedAt, monthStartUTC(1)))),
   ]);
 
   const buckets = monthBuckets(payRows);

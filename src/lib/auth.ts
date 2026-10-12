@@ -81,9 +81,22 @@ export async function getSession(): Promise<AuthContext | null> {
         workshopId: workshop.id,
         name: workshop.name,
         legalName: workshop.legalName,
+        document: "",
+        stateRegistration: "",
         phone: workshop.phone,
         whatsapp: workshop.phone,
         email: workshop.email,
+        website: "",
+        pixKey: "",
+        pixKeyType: "Pix",
+        pixRecipient: "",
+        street: "",
+        number: "",
+        complement: "",
+        neighborhood: "",
+        city: "",
+        state: "",
+        zipCode: "",
         technician: `${session.user.name || "Responsável"} — Consultor Técnico`,
       });
     }
@@ -252,14 +265,27 @@ export async function registerWorkshop(input: {
       })
       .returning();
 
-    // 4. Configurações comerciais padrão
+    // 4. Configurações comerciais limpas
     await db.insert(workshopSettings).values({
       workshopId: newWorkshop.id,
       name: cleanWorkshop,
       legalName: cleanWorkshop,
-      phone: cleanPhone || "(11) 99999-9999",
-      whatsapp: cleanPhone || "(11) 99999-9999",
+      document: "",
+      stateRegistration: "",
+      phone: cleanPhone || "",
+      whatsapp: cleanPhone || "",
       email: cleanEmail,
+      website: "",
+      pixKey: "",
+      pixKeyType: "Pix",
+      pixRecipient: "",
+      street: "",
+      number: "",
+      complement: "",
+      neighborhood: "",
+      city: "",
+      state: "",
+      zipCode: "",
       technician: `${cleanUserName} — Responsável Técnico`,
     });
 
