@@ -58,8 +58,23 @@ export function createD1HttpClient(options: D1HttpClientOptions): D1Database {
           return results[0];
         },
         async raw<T = unknown[]>() {
-          const { results } = await stmt.all<Record<string, unknown>>();
-          return results.map((r: Record<string, unknown>) => Object.values(r)) as T[];
+          const rawUrl = `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/raw`;
+          const res = await fetch(rawUrl, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ sql: query, params: boundParams }),
+          });
+          const data = await res.json();
+          if (!data.success) {
+            const msg = data.errors?.[0]?.message || "Erro na consulta raw ao Cloudflare D1";
+            console.error("[mecora-d1] Erro na query raw:", query, boundParams, msg);
+            throw new Error(msg);
+          }
+          const rawResult = data.result?.[0]?.results;
+          return (rawResult?.rows || []) as T[];
         },
       } as unknown as D1PreparedStatement;
       return stmt;

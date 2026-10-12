@@ -139,38 +139,15 @@ export async function getQuote(idOrToken: number | string) {
     : eq(quotes.publicToken, String(idOrToken).trim());
 
   const [q] = await db
-    .select({
-      id: quotes.id,
-      publicToken: quotes.publicToken,
-      status: quotes.status,
-      complaint: quotes.complaint,
-      notes: quotes.notes,
-      discount: quotes.discount,
-      validUntil: quotes.validUntil,
-      sentAt: quotes.sentAt,
-      approvedAt: quotes.approvedAt,
-      createdAt: quotes.createdAt,
-      customerId: customers.id,
-      customerName: customers.name,
-      customerPhone: customers.phone,
-      customerEmail: customers.email,
-      customerDocument: customers.document,
-      vehicleId: vehicles.id,
-      plate: vehicles.plate,
-      brand: vehicles.brand,
-      model: vehicles.model,
-      year: vehicles.year,
-      color: vehicles.color,
-      mileage: vehicles.mileage,
-    })
+    .select()
     .from(quotes)
-    .innerJoin(customers, eq(quotes.customerId, customers.id))
-    .innerJoin(vehicles, eq(quotes.vehicleId, vehicles.id))
     .where(whereCondition)
     .limit(1);
   if (!q) return null;
 
-  const [items, orders] = await Promise.all([
+  const [custRows, vehRows, items, orders] = await Promise.all([
+    db.select().from(customers).where(eq(customers.id, q.customerId)).limit(1),
+    db.select().from(vehicles).where(eq(vehicles.id, q.vehicleId)).limit(1),
     db.select().from(quoteItems).where(eq(quoteItems.quoteId, q.id)).orderBy(asc(quoteItems.id)),
     db
       .select({ id: workOrders.id, status: workOrders.status, publicToken: workOrders.publicToken })
@@ -178,8 +155,39 @@ export async function getQuote(idOrToken: number | string) {
       .where(eq(workOrders.quoteId, q.id))
       .limit(1),
   ]);
-  const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
-  return { ...q, items, subtotal, total: subtotal - q.discount, order: orders[0] ?? null };
+
+  const cust = custRows[0] ?? null;
+  const veh = vehRows[0] ?? null;
+  const subtotal = items.reduce((s: number, i: any) => s + i.quantity * i.unitPrice, 0);
+
+  return {
+    id: q.id,
+    publicToken: q.publicToken,
+    status: q.status,
+    complaint: q.complaint || "",
+    notes: q.notes || "",
+    discount: q.discount || 0,
+    validUntil: q.validUntil,
+    sentAt: q.sentAt,
+    approvedAt: q.approvedAt,
+    createdAt: q.createdAt,
+    customerId: cust?.id ?? q.customerId,
+    customerName: cust?.name ?? "Cliente não identificado",
+    customerPhone: cust?.phone ?? "",
+    customerEmail: cust?.email ?? "",
+    customerDocument: cust?.document ?? "",
+    vehicleId: veh?.id ?? q.vehicleId,
+    plate: veh?.plate ?? "",
+    brand: veh?.brand ?? "",
+    model: veh?.model ?? "",
+    year: veh?.year ?? 0,
+    color: veh?.color ?? "",
+    mileage: veh?.mileage ?? 0,
+    items,
+    subtotal,
+    total: subtotal - (q.discount || 0),
+    order: orders[0] ?? null,
+  };
 }
 
 /* ----------------------------- Ordens de serviço -------------------------- */
@@ -248,48 +256,18 @@ export async function getWorkOrder(idOrToken: number | string) {
     : eq(workOrders.publicToken, String(idOrToken).trim());
 
   const [o] = await db
-    .select({
-      id: workOrders.id,
-      publicToken: workOrders.publicToken,
-      quoteId: workOrders.quoteId,
-      status: workOrders.status,
-      complaint: workOrders.complaint,
-      diagnosis: workOrders.diagnosis,
-      notes: workOrders.notes,
-      mileageIn: workOrders.mileageIn,
-      fuelLevel: workOrders.fuelLevel,
-      checklist: workOrders.checklist,
-      discount: workOrders.discount,
-      signatureUrl: workOrders.signatureUrl,
-      signedAt: workOrders.signedAt,
-      signedBy: workOrders.signedBy,
-      openedAt: workOrders.openedAt,
-      promisedAt: workOrders.promisedAt,
-      readyAt: workOrders.readyAt,
-      deliveredAt: workOrders.deliveredAt,
-      customerId: customers.id,
-      customerName: customers.name,
-      customerPhone: customers.phone,
-      customerEmail: customers.email,
-      customerDocument: customers.document,
-      vehicleId: vehicles.id,
-      plate: vehicles.plate,
-      brand: vehicles.brand,
-      model: vehicles.model,
-      year: vehicles.year,
-      color: vehicles.color,
-      mechanicId: workOrders.mechanicId,
-      mechanicName: mechanics.name,
-    })
+    .select()
     .from(workOrders)
-    .innerJoin(customers, eq(workOrders.customerId, customers.id))
-    .innerJoin(vehicles, eq(workOrders.vehicleId, vehicles.id))
-    .leftJoin(mechanics, eq(workOrders.mechanicId, mechanics.id))
     .where(whereCondition)
     .limit(1);
   if (!o) return null;
 
-  const [items, events, pays, fups, atts, times] = await Promise.all([
+  const [custRows, vehRows, mechRows, items, events, pays, fups, atts, times] = await Promise.all([
+    db.select().from(customers).where(eq(customers.id, o.customerId)).limit(1),
+    db.select().from(vehicles).where(eq(vehicles.id, o.vehicleId)).limit(1),
+    o.mechanicId
+      ? db.select().from(mechanics).where(eq(mechanics.id, o.mechanicId)).limit(1)
+      : Promise.resolve([]),
     db.select().from(workOrderItems).where(eq(workOrderItems.workOrderId, o.id)).orderBy(asc(workOrderItems.id)),
     db.select().from(workOrderEvents).where(eq(workOrderEvents.workOrderId, o.id)).orderBy(desc(workOrderEvents.createdAt), desc(workOrderEvents.id)),
     db.select().from(payments).where(eq(payments.workOrderId, o.id)).orderBy(asc(payments.paidAt)),
@@ -314,11 +292,30 @@ export async function getWorkOrder(idOrToken: number | string) {
       .where(eq(workOrderTimeEntries.workOrderId, o.id))
       .orderBy(desc(workOrderTimeEntries.startedAt)),
   ]);
-  const subtotal = items.reduce((s, i) => s + i.quantity * i.unitPrice, 0);
-  const total = subtotal - o.discount;
-  const paid = pays.reduce((s, p) => s + p.amount, 0);
+
+  const cust = custRows[0] ?? null;
+  const veh = vehRows[0] ?? null;
+  const mech = mechRows[0] ?? null;
+
+  const subtotal = items.reduce((s: number, i: any) => s + i.quantity * i.unitPrice, 0);
+  const total = subtotal - (o.discount || 0);
+  const paid = pays.reduce((s: number, p: any) => s + p.amount, 0);
+
   return {
     ...o,
+    customerId: cust?.id ?? o.customerId,
+    customerName: cust?.name ?? "Cliente não identificado",
+    customerPhone: cust?.phone ?? "",
+    customerEmail: cust?.email ?? "",
+    customerDocument: cust?.document ?? "",
+    vehicleId: veh?.id ?? o.vehicleId,
+    plate: veh?.plate ?? "",
+    brand: veh?.brand ?? "",
+    model: veh?.model ?? "",
+    year: veh?.year ?? 0,
+    color: veh?.color ?? "",
+    mechanicId: o.mechanicId,
+    mechanicName: mech?.name ?? null,
     items,
     events,
     payments: pays,
