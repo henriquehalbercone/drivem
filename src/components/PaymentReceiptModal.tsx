@@ -315,7 +315,7 @@ _${workshop.name} · ${workshop.phone}_`;
               <div className="mt-10 flex flex-col sm:flex-row items-end justify-between gap-6 pt-4 border-t border-stone-200 text-xs">
                 <div className="text-stone-500 text-[11px]">
                   <p>{workshop.address.city} - {workshop.address.state}, {fmtDate(paidDate)}.</p>
-                  <p className="mt-0.5">Mecora Auto Gestão · Documento gerado eletronicamente</p>
+                  <p className="mt-0.5">Drivem Auto Gestão · Documento gerado eletronicamente</p>
                 </div>
 
                 <div className="text-center min-w-56">
@@ -418,9 +418,9 @@ _${workshop.name} · ${workshop.phone}_`;
                 {isSettled ? ">>> CONTA QUITADA <<<" : ">>> PAGAMENTO PARCIAL <<<"}
               </div>
 
-              {/* Hash Simulado de Autenticidade do Mecora */}
+              {/* Hash Simulado de Autenticidade do Drivem */}
               <div className="text-center text-[9px] text-stone-600 space-y-0.5">
-                <p>Autenticação Mecora Cloud</p>
+                <p>Autenticação Drivem Cloud</p>
                 <p className="font-mono text-[8px] tracking-widest text-stone-500">
                   {`AUTH-${String(payment.id).padStart(4, "0")}-${paidDate.getTime().toString(16).toUpperCase()}`}
                 </p>

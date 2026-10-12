@@ -146,7 +146,7 @@ export function FollowupCard({ f }: { f: FollowupItem }) {
       >
         {f.type === "satisfacao" ? (
           <div>
-            <p className="label">De 0 a 10, quanto o cliente recomendaria a Mecora?</p>
+            <p className="label">De 0 a 10, quanto o cliente recomendaria sua oficina?</p>
             <div className="mt-2 grid grid-cols-11 gap-1">
               {Array.from({ length: 11 }, (_, i) => (
                 <button

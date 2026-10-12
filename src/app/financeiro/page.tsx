@@ -138,7 +138,7 @@ export default async function FinancePage() {
               <tbody>
                 {f.receivables.map((r) => {
                   const overdue = r.status === "entregue" && r.deliveredAt && dayDiff(r.deliveredAt) < 0;
-                  const msg = `Olá, ${firstName(r.customerName)}! Aqui é da Mecora. Identificamos um saldo de ${money(r.balance)} referente à ${orderNumber(r.id)} do seu ${r.vehicle} (${r.plate}). Podemos enviar a chave Pix para pagamento?`;
+                  const msg = `Olá, ${firstName(r.customerName)}! Aqui é da oficina. Identificamos um saldo de ${money(r.balance)} referente à ${orderNumber(r.id)} do seu ${r.vehicle} (${r.plate}). Podemos enviar a chave Pix para pagamento?`;
                   return (
                     <tr key={r.id} className="row-hover">
                       <td>

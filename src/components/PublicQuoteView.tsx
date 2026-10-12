@@ -396,7 +396,7 @@ export function PublicQuoteView({ quote, workshop }: PublicQuoteProps) {
             {workshop.name} · {workshop.address.street}, {workshop.address.number} — {workshop.address.city}/{workshop.address.state}
           </p>
           <p className="mt-1 text-[11px] text-stone-400">
-            Plataforma de Atendimento Mecora
+            Plataforma de Atendimento Drivem
           </p>
         </footer>
       </div>

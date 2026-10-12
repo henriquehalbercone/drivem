@@ -1,4 +1,4 @@
-// Constantes de domínio do Mecora — puras (sem dependência de banco), usáveis no cliente e no servidor.
+// Constantes de domínio do Drivem — puras (sem dependência de banco), usáveis no cliente e no servidor.
 
 export type Tone =
   | "slate"

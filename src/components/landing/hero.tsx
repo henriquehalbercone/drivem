@@ -135,7 +135,7 @@ function HeroDashboard() {
             <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" /><span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" /><span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
           </div>
           <div className="mx-auto flex w-full max-w-[320px] items-center justify-center gap-1.5 rounded-full bg-slate-100 px-4 py-1 text-[11px] font-medium text-slate-500">
-            <ShieldCheck className="h-3 w-3 text-emerald-500" /> app.mecora.com.br/painel
+            <ShieldCheck className="h-3 w-3 text-emerald-500" /> app.drivem.com.br/painel
           </div>
           <div className="w-12" />
         </div>
@@ -144,7 +144,7 @@ function HeroDashboard() {
           <div className="hidden w-[172px] shrink-0 flex-col gap-1 bg-[#0b0e13] p-3 sm:flex">
             <div className="mb-2 flex items-center gap-2 px-2 py-1.5">
               <div className="grid h-7 w-7 place-items-center rounded-[9px] bg-[#c8f135]"><div className="h-2.5 w-2.5 rounded-full border-2 border-black" /></div>
-              <div className="text-[13px] font-bold text-white">Mecora</div>
+              <div className="text-[13px] font-bold text-white">Drivem</div>
             </div>
             {[
               { icon: LayoutDashboard, label: "Dashboard", active: true },
@@ -359,7 +359,7 @@ export function LogoMarquee() {
   const row = [...items, ...items];
   return (
     <div className="relative border-y border-white/[0.07] bg-[#08090d] py-6">
-      <div className="mb-4 text-center text-[11px] font-semibold tracking-[0.22em] text-white/35 uppercase">Oficinas que aceleraram com o Mecora</div>
+      <div className="mb-4 text-center text-[11px] font-semibold tracking-[0.22em] text-white/35 uppercase">Oficinas que aceleraram com o Drivem</div>
       <div className="relative overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]">
         <div className="flex w-max animate-marquee gap-12 pr-12">
           {row.map((n, i) => (
@@ -381,7 +381,7 @@ export function PainSolution() {
       <Reveal className="mx-auto max-w-[720px] text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-1.5 text-[12px] font-semibold tracking-[0.14em] text-white/60 uppercase"><Zap className="h-3.5 w-3.5 text-[#c8f135]" /> Por que trocar</div>
         <h2 className="font-display mt-5 text-[30px] leading-tight font-extrabold tracking-tight text-white sm:text-[46px]">
-          Excel trava. Papel some. <br className="hidden sm:block" /> <span className="text-white/40">O Mecora acelera.</span>
+          Excel trava. Papel some. <br className="hidden sm:block" /> <span className="text-white/40">O Drivem acelera.</span>
         </h2>
       </Reveal>
       <div className="mt-10 grid gap-4 sm:mt-14 lg:grid-cols-2">
@@ -389,7 +389,7 @@ export function PainSolution() {
           <div className="relative h-full overflow-hidden rounded-[26px] border border-white/[0.08] bg-[#0b0e13] p-7 sm:p-9">
             <div className="absolute top-0 right-0 h-40 w-40 rounded-full bg-rose-500/10 blur-3xl" />
             <div className="inline-flex rounded-full border border-rose-400/25 bg-rose-500/10 px-3.5 py-1.5 text-[12px] font-bold text-rose-300">❌ OPERAÇÃO NO ESCURO</div>
-            <h3 className="font-display mt-4 text-[22px] font-bold text-white/85 sm:text-2xl">O dia a dia sem o Mecora</h3>
+            <h3 className="font-display mt-4 text-[22px] font-bold text-white/85 sm:text-2xl">O dia a dia sem o Drivem</h3>
             <ul className="mt-6 space-y-4">
               {[
                 "Recepção de 15 min por carro redigitando dados no Excel",
@@ -408,7 +408,7 @@ export function PainSolution() {
         <Reveal delay={0.12}>
           <div className="relative h-full overflow-hidden rounded-[26px] border border-[#c8f135]/30 bg-gradient-to-b from-[#c8f135]/[0.1] to-[#0b0e13] p-7 sm:p-9">
             <div className="absolute -top-20 -right-20 h-64 w-64 rounded-full bg-[#c8f135]/20 blur-3xl" />
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#c8f135] px-3.5 py-1.5 text-[12px] font-extrabold text-black">✓ OPERAÇÃO MECORA</div>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#c8f135] px-3.5 py-1.5 text-[12px] font-extrabold text-black">✓ OPERAÇÃO DRIVEM</div>
             <h3 className="font-display mt-4 text-[22px] font-bold text-white sm:text-2xl">O mesmo dia, 10x mais rápido</h3>
             <ul className="mt-6 space-y-4">
               {[

@@ -20,12 +20,12 @@ export default function ErrorBoundary({
     );
 
   useEffect(() => {
-    console.error("[mecora] Erro capturado na interface:", error);
+    console.error("[drivem] Erro capturado na interface:", error);
     if (isChunkError && typeof window !== "undefined") {
-      const lastReload = sessionStorage.getItem("mecora_chunk_reload_ts");
+      const lastReload = sessionStorage.getItem("drivem_chunk_reload_ts");
       const now = Date.now();
       if (!lastReload || now - parseInt(lastReload, 10) > 8000) {
-        sessionStorage.setItem("mecora_chunk_reload_ts", now.toString());
+        sessionStorage.setItem("drivem_chunk_reload_ts", now.toString());
         window.location.reload();
       }
     }
@@ -48,7 +48,7 @@ export default function ErrorBoundary({
 
       <p className="mt-2 text-sm text-muted max-w-md mx-auto leading-relaxed">
         {isChunkError
-          ? "Uma nova atualização do Mecora foi aplicada no servidor. Clique abaixo para carregar os recursos atualizados."
+          ? "Uma nova atualização do Drivem foi aplicada no servidor. Clique abaixo para carregar os recursos atualizados."
           : error.message && !error.message.includes("digest")
             ? error.message
             : "Ocorreu uma oscilação na conexão com o servidor. Clique no botão abaixo para tentar recarregar."}

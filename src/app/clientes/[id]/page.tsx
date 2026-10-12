@@ -66,7 +66,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
           <>
             {c.phone && (
               <a
-                href={whatsappUrl(c.phone, `Olá, ${firstName(c.name)}! Aqui é da Mecora.`)}
+                href={whatsappUrl(c.phone, `Olá, ${firstName(c.name)}! Aqui é da oficina.`)}
                 target="_blank"
                 rel="noreferrer"
                 className="btn btn-secondary"

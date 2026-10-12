@@ -1,5 +1,5 @@
 {
-  "name": "mecora",
+  "name": "drivem",
   "private": true,
   "scripts": {
     "dev": "next dev",

@@ -550,7 +550,7 @@ export function PublicOrderTrackingView({ order, workshop }: PublicTrackingProps
             {workshop.name} · Tel: {workshop.phone} · WhatsApp: {workshop.whatsapp}
           </p>
           <p className="mt-1 text-[11px] text-stone-400">
-            Plataforma de Atendimento Mecora
+            Plataforma de Atendimento Drivem
           </p>
         </footer>
       </div>

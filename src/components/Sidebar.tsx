@@ -60,7 +60,7 @@ export function Sidebar({ counts }: { counts: Counts }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/logo-dark.png"
-        alt="Mecora — Gestão Inteligente Para Oficinas Mecânicas"
+        alt="Drivem — Gestão Inteligente Para Oficinas Mecânicas"
         className="h-10 w-auto max-w-[190px] object-contain"
       />
     </div>
@@ -121,7 +121,7 @@ export function Sidebar({ counts }: { counts: Counts }) {
         <div className="flex items-start justify-between">
           <div className="space-y-1">
             <span className="inline-block rounded-full bg-[#cbf348]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#cbf348] uppercase tracking-wider">
-              Mecora App
+              Drivem App
             </span>
             <p className="text-sm font-bold text-white pt-1">Acesso Oficina Mobile</p>
             <p className="text-xs text-stone-400 leading-snug">
@@ -149,7 +149,7 @@ export function Sidebar({ counts }: { counts: Counts }) {
       <div className="sticky top-0 z-30 flex items-center justify-between bg-[#14151b] px-4 py-3 lg:hidden print:hidden border-b border-white/10 shadow-sm">
         <div className="flex items-center gap-3">
           <LogoMark size={30} />
-          <span className="text-base font-bold tracking-tight text-white">Mecora</span>
+          <span className="text-base font-bold tracking-tight text-white">Drivem</span>
         </div>
         <button
           type="button"

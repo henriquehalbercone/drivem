@@ -31,7 +31,7 @@ export function ProductDemo({ toast }: { toast: (msg: string) => void }) {
           <h2 className="font-display mt-4 sm:mt-5 text-[24px] xs:text-[28px] sm:text-[48px] leading-[1.12] sm:leading-[1.08] font-extrabold tracking-tight text-slate-900">
             Não é slide. É o produto <span className="relative inline-block">funcionando<svg viewBox="0 0 220 12" className="absolute -bottom-1 left-0 w-full"><path d="M3 9 C 70 3, 150 3, 217 7" stroke="#9dc41a" strokeWidth="5" strokeLinecap="round" fill="none" /></svg></span> aqui.
           </h2>
-          <p className="mt-3 sm:mt-4 text-[14px] text-slate-500 sm:text-[16.5px]">Clique, digite, arraste. Cada aba abaixo é uma simulação fiel do Mecora — do jeito que sua equipe vai usar todos os dias.</p>
+          <p className="mt-3 sm:mt-4 text-[14px] text-slate-500 sm:text-[16.5px]">Clique, digite, arraste. Cada aba abaixo é uma simulação fiel do Drivem — do jeito que sua equipe vai usar todos os dias.</p>
         </Reveal>
 
         {/* tab bar */}
@@ -450,7 +450,7 @@ export function TVOverlay({ open, onClose, orders }: { open: boolean; onClose: (
           </div>
         ))}
       </div>
-      <div className="relative mt-4 flex items-center justify-center gap-2 text-[12px] text-white/40"><Tv className="h-4 w-4" /> mecora.tv · modo kiosk · pressione ✕ para sair da demonstração</div>
+      <div className="relative mt-4 flex items-center justify-center gap-2 text-[12px] text-white/40"><Tv className="h-4 w-4" /> drivem.tv · modo kiosk · pressione ✕ para sair da demonstração</div>
     </motion.div>
   );
 }
@@ -676,7 +676,7 @@ function ClienteDemo({ toast }: { toast: (m: string) => void }) {
               )}
             </div>
           )}
-          <div className="border-t border-slate-100 bg-slate-50 px-5 py-2.5 text-center font-mono text-[10px] text-slate-400">mecora.app/rastreio/OS-0055 · sem login</div>
+          <div className="border-t border-slate-100 bg-slate-50 px-5 py-2.5 text-center font-mono text-[10px] text-slate-400">drivem.app/rastreio/OS-0055 · sem login</div>
         </div>
       </div>
     </div>

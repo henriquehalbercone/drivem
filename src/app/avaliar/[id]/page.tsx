@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const order = await getWorkOrder(id.trim());
   return {
-    title: `Avaliação do Atendimento ${order ? orderNumber(order.id) : ""} · Mecora`,
+    title: `Avaliação do Atendimento ${order ? orderNumber(order.id) : ""} · Drivem`,
   };
 }
 

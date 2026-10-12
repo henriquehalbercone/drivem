@@ -158,7 +158,7 @@ function LoginFormInner() {
 
       setLoading(false);
       setDoneMsg({
-        title: `Bem-vindo ao Mecora, ${userName.split(" ")[0]}!`,
+        title: `Bem-vindo ao Drivem, ${userName.split(" ")[0]}!`,
         desc: `Sua oficina "${workshopName}" foi criada com sucesso. Redirecionando...`,
       });
       setTimeout(() => {
@@ -188,11 +188,11 @@ function LoginFormInner() {
             Voltar ao site
           </button>
 
-          {/* Logo oficial do Mecora no topo */}
+          {/* Logo oficial do Drivem no topo */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo-dark.png"
-            alt="Mecora — Gestão Inteligente Para Oficinas Mecânicas"
+            alt="Drivem — Gestão Inteligente Para Oficinas Mecânicas"
             className="h-10 w-auto object-contain"
           />
         </div>
@@ -271,7 +271,7 @@ function LoginFormInner() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo-light.png"
-            alt="Mecora"
+            alt="Drivem"
             className="h-8 w-auto object-contain"
           />
         </div>
@@ -575,7 +575,7 @@ function LoginFormInner() {
                             Quem é o responsável?
                           </h2>
                           <p className="mt-1 text-[13.5px] text-slate-500">
-                            Informe seu nome e o e-mail que você usará para entrar no Mecora.
+                            Informe seu nome e o e-mail que você usará para entrar no Drivem.
                           </p>
                         </div>
 

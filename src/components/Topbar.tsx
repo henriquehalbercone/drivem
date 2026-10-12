@@ -48,7 +48,7 @@ export function Topbar({ user, workshop }: TopbarProps) {
             {isHome ? (
               <div>
                 <h1 className="text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-ink flex items-center gap-1.5 sm:gap-2">
-                  <span>Bem-vindo ao Mecora</span>
+                  <span>Bem-vindo ao Drivem</span>
                   <span className="inline-block animate-bounce">👋</span>
                 </h1>
                 <p className="mt-0.5 text-xs sm:text-sm text-ink-muted truncate">

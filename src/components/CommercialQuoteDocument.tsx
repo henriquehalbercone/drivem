@@ -390,7 +390,7 @@ export function CommercialQuoteDocument({
         </div>
 
         <div className="mt-8 pt-4 border-t border-stone-200 flex flex-col sm:flex-row items-center justify-between text-[10px] text-stone-400">
-          <span>Sistema Mecora · Gestão Automotiva Integrada</span>
+          <span>Sistema Drivem · Gestão Automotiva Integrada</span>
           <span>Impresso em: {new Date().toLocaleDateString("pt-BR")} às {new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
         </div>
       </footer>

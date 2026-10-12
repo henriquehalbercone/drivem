@@ -246,11 +246,11 @@ export function Testimonials() {
 export function FAQ() {
   const [open, setOpen] = useState(0);
   const faqs = [
-    { q: "Qual é o valor do Mecora e como funciona a cobrança?", a: "Temos um plano único e transparente de R$ 79,90 por mês com todas as ferramentas 100% liberadas. Não cobramos taxa de adesão, não há limite de ordens de serviço e você tem 30 dias totalmente gratuitos para testar." },
+    { q: "Qual é o valor do Drivem e como funciona a cobrança?", a: "Temos um plano único e transparente de R$ 79,90 por mês com todas as ferramentas 100% liberadas. Não cobramos taxa de adesão, não há limite de ordens de serviço e você tem 30 dias totalmente gratuitos para testar." },
     { q: "Posso cancelar quando quiser? Existe fidelidade?", a: "Sem fidelidade, sem contrato de permanência e sem burocracia. Você pode cancelar a qualquer momento direto pelo painel com 1 clique. Além disso, todos os dados da sua oficina podem ser exportados em CSV ou Excel quando você quiser." },
     { q: "Preciso cadastrar cartão de crédito para testar?", a: "Não. Você começa seu período de teste de 30 dias gratuitos sem colocar nenhum dado de cartão de crédito. É só cadastrar sua oficina e começar a usar no pátio e no balcão." },
     { q: "Como funciona a migração do Excel e dos meus clientes?", a: "Nosso time importa sua planilha gratuitamente no onboarding: clientes, veículos, placas e histórico. Em média, oficinas com 500+ clientes migram em menos de 48h, sem digitar nada." },
-    { q: "Meu cliente precisa baixar aplicativo?", a: "Não — e esse é o grande diferencial do Mecora. Proposta comercial, rastreio ao vivo do veículo e pesquisa de satisfação abrem diretamente no navegador do smartphone do cliente através de links enviados no WhatsApp. Aprovação em 1 clique e assinatura touch com o dedo." },
+    { q: "Meu cliente precisa baixar aplicativo?", a: "Não — e esse é o grande diferencial do Drivem. Proposta comercial, rastreio ao vivo do veículo e pesquisa de satisfação abrem diretamente no navegador do smartphone do cliente através de links enviados no WhatsApp. Aprovação em 1 clique e assinatura touch com o dedo." },
     { q: "Quantos usuários ou mecânicos posso cadastrar?", a: "Usuários e mecânicos são ilimitados no mesmo plano de R$ 79,90/mês. Toda a sua equipe (recepção, mecânicos do pátio, financeiro) acessa o sistema sem nenhuma cobrança adicional por funcionário." },
   ];
   return (
@@ -326,7 +326,7 @@ export function Footer({ onLogin }: { onLogin: () => void }) {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/logo-dark.png"
-                alt="Mecora — Gestão Inteligente Para Oficinas Mecânicas"
+                alt="Drivem — Gestão Inteligente Para Oficinas Mecânicas"
                 className="h-11 w-auto object-contain"
               />
             </div>
@@ -347,7 +347,7 @@ export function Footer({ onLogin }: { onLogin: () => void }) {
           ))}
         </div>
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/[0.07] pt-7 sm:flex-row">
-          <div className="text-[12.5px] text-white/35">© 2026 Mecora Tecnologia Ltda · CNPJ 00.000.000/0001-00 · Feito para quem vive de box cheio.</div>
+          <div className="text-[12.5px] text-white/35">© 2026 Drivem Tecnologia Ltda · CNPJ 00.000.000/0001-00 · Feito para quem vive de box cheio.</div>
           <div className="flex gap-2">
             <button onClick={onLogin} className="cursor-pointer rounded-full border border-white/12 px-5 py-2.5 text-[13px] font-semibold text-white/70 transition hover:border-[#c8f135]/50 hover:text-white">Área do cliente</button>
             <a href="#topo" className="rounded-full bg-white/[0.07] px-5 py-2.5 text-[13px] font-semibold text-white/70 transition hover:bg-white/[0.12] hover:text-white">Voltar ao topo ↑</a>

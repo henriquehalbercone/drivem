@@ -7,6 +7,6 @@ export async function register() {
     await ensureSeed();
   } catch (err) {
     // Se as tabelas ainda não existirem, o layout tenta novamente na primeira requisição.
-    console.error("[mecora] seed inicial adiado:", err instanceof Error ? err.message : err);
+    console.error("[drivem] seed inicial adiado:", err instanceof Error ? err.message : err);
   }
 }

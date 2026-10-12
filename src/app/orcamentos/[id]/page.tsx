@@ -42,7 +42,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
   const proto = headerList.get("x-forwarded-proto") || "https";
   const baseUrl = host
     ? `${proto}://${host}`
-    : (process.env.NEXT_PUBLIC_APP_URL || "https://mecora.henriquehalbercone.workers.dev");
+    : (process.env.NEXT_PUBLIC_APP_URL || "https://drivem.henriquehalbercone.workers.dev");
   const proposalUrl = `${baseUrl}/proposta/${quote.publicToken || quote.id}`;
 
   const message = [

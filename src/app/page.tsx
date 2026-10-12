@@ -144,7 +144,7 @@ export default async function DashboardPage() {
           </div>
         </Link>
 
-        {/* Card 4 Destaque Dark: Estilo "Go Premium / Mecora Pro" */}
+        {/* Card 4 Destaque Dark: Estilo "Go Premium / Drivem Pro" */}
         <div className="relative overflow-hidden rounded-3xl bg-[#14151b] p-5 text-white shadow-lg border border-white/5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">

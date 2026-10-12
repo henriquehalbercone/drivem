@@ -44,8 +44,8 @@ export default async function FollowupsPage() {
     getWorkshopConfig(),
   ]);
   const { stats } = data;
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://mecora.henriquehalbercone.workers.dev";
-  const workshopName = workshop.name || "Mecora";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://drivem.henriquehalbercone.workers.dev";
+  const workshopName = workshop.name || "Drivem";
 
   const toItem = (r: (typeof data.due)[number]): FollowupItem => ({
     id: r.id,
@@ -262,7 +262,7 @@ export default async function FollowupsPage() {
                       <a
                         href={whatsappUrl(
                           r.customerPhone,
-                          `Olá, ${firstName(r.customerName)}! Aqui é da Mecora. Vimos o seu feedback sobre o serviço no ${r.vehicle} e gostaríamos de resolver. Pode nos contar mais sobre o que aconteceu?`,
+                          `Olá, ${firstName(r.customerName)}! Aqui é da Drivem. Vimos o seu feedback sobre o serviço no ${r.vehicle} e gostaríamos de resolver. Pode nos contar mais sobre o que aconteceu?`,
                         )}
                         target="_blank"
                         rel="noreferrer"

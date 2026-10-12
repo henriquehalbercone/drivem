@@ -98,7 +98,7 @@ export const testimonials = [
     role: "Teles Auto Service · Belo Horizonte/MG",
     text: "O rastreio com assinatura digital na retirada mudou a percepção de valor. NPS foi de 42 para 78. Cliente indica, volta e paga sem chorar desconto.",
     metric: "78",
-    metricLabel: "NPS médio pós-Mecora",
+    metricLabel: "NPS médio pós-Drivem",
     initials: "MT",
     color: "bg-sky-300",
   },

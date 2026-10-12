@@ -11,11 +11,11 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: {
-    default: "Mecora — Gestão de oficina mecânica",
-    template: "%s · Mecora",
+    default: "Drivem — Gestão de oficina mecânica",
+    template: "%s · Drivem",
   },
   description:
-    "Mecora: do orçamento ao pós-atendimento. Gerencie clientes, ordens de serviço, estoque, financeiro e a satisfação da sua oficina em um só lugar.",
+    "Drivem: do orçamento ao pós-atendimento. Gerencie clientes, ordens de serviço, estoque, financeiro e a satisfação da sua oficina em um só lugar.",
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -39,7 +39,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         getSession().catch(() => null),
       ]);
     } catch (err) {
-      console.error("[mecora] falha ao preparar dados iniciais", err);
+      console.error("[drivem] falha ao preparar dados iniciais", err);
     }
   } else {
     session = await getSession().catch(() => null);

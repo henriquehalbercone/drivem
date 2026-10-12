@@ -5,7 +5,7 @@ import { TvBoard, type TvOrder } from "@/components/TvBoard";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Modo TV · Painel de Pátio ao Vivo · Mecora",
+  title: "Modo TV · Painel de Pátio ao Vivo · Drivem",
 };
 
 export default async function TvPage() {

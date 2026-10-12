@@ -50,7 +50,7 @@ export async function GET() {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="mecora-relatorio-financeiro-${dateStr}.csv"`,
+      "Content-Disposition": `attachment; filename="drivem-relatorio-financeiro-${dateStr}.csv"`,
     },
   });
 }

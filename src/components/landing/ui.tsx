@@ -53,7 +53,7 @@ export function Logo({ dark = false, compact = false }: { dark?: boolean; compac
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src="/logo-icon.png"
-        alt="Mecora"
+        alt="Drivem"
         className="h-9 w-9 object-contain"
       />
     );
@@ -63,7 +63,7 @@ export function Logo({ dark = false, compact = false }: { dark?: boolean; compac
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={dark ? "/logo-light.png" : "/logo-dark.png"}
-      alt="Mecora — Gestão Inteligente Para Oficinas Mecânicas"
+      alt="Drivem — Gestão Inteligente Para Oficinas Mecânicas"
       className="h-10 w-auto object-contain"
     />
   );
