@@ -71,7 +71,7 @@ export function ProductDemo({ toast }: { toast: (msg: string) => void }) {
         </div>
 
         <Reveal className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-[13px] font-medium text-slate-500">
-          <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-emerald-500" /> Cálculos em centavos inteiros — zero erro de arredondamento</span>
+          <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-emerald-500" /> Contas e fechamentos exatos — zero divergência de valores</span>
           <span className="flex items-center gap-1.5"><Lock className="h-4 w-4 text-slate-400" /> Proposta congelada após envio — sem alteração acidental</span>
           <span className="flex items-center gap-1.5"><Sparkles className="h-4 w-4 text-[#9dc41a]" /> Padrão Mercosul + placa cinza antiga</span>
         </Reveal>
@@ -515,7 +515,7 @@ function OrcamentoDemo({ toast }: { toast: (m: string) => void }) {
           <div className="text-left sm:text-right">
             <div className="text-[12px] text-slate-400">Subtotal {fmtBRL(subtotal)} · Desc. −{fmtBRL(discValue)}</div>
             <div className="font-display text-[26px] font-extrabold">{fmtBRL(total)}</div>
-            <div className="font-mono text-[10.5px] text-slate-400">cálculo em centavos inteiros · {total}¢</div>
+            <div className="text-[11px] text-emerald-600 font-medium">total calculado com precisão</div>
           </div>
         </div>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row">

@@ -11,36 +11,36 @@ import { testimonials, singlePlan } from "./data";
 export function FeaturesBento() {
   const cards = [
     {
-      icon: Fingerprint, title: "Multi-tenancy nativo", desc: "Cada oficina 100% isolada com sessões seguras e criptografia scrypt. Dados protegidos com isolamento total.",
+      icon: ShieldCheck, title: "Dados 100% Seguros na Nuvem", desc: "Backup automático de clientes, veículos e histórico financeiro. Se o computador da oficina estragar, nenhum dado é perdido.",
       span: "", accent: false,
     },
     {
-      icon: Calculator, title: "Rigor financeiro em centavos", desc: "Subtotal, descontos em R$ ou %, margens e comissões calculados em centavos inteiros. Zero erro de arredondamento.",
+      icon: Calculator, title: "Controle Financeiro Preciso", desc: "Cálculo exato de peças, mão de obra, margens de lucro e comissões. Fluxo de caixa limpo e sem divergências no fechamento.",
       span: "", accent: false,
     },
     {
-      icon: Clock, title: "Cronômetro de Box & Produtividade", desc: "Apontamento do tempo real de execução de cada serviço por mecânico, com cálculo de eficiência do box e comissões.",
+      icon: Clock, title: "Cronômetro de Box & Produtividade", desc: "Acompanhe o tempo de cada serviço no box em tempo real. Meça a produtividade dos mecânicos e pague comissões com justiça.",
       span: "", accent: true,
     },
     {
-      icon: Camera, title: "Checklist com Fotos R2 & Diagrama", desc: "Vistoria no celular com fotos no Cloudflare R2 e marcação visual de avarias no diagrama interativo do veículo.",
+      icon: Camera, title: "Vistoria com Fotos & Proteção", desc: "Tire fotos pelo celular e aponte riscos e avarias no diagrama na entrada do veículo. Proteja sua oficina contra reclamações indevidas.",
       span: "", accent: false,
     },
     {
-      icon: Printer, title: "Recibos A4 & Térmico 80mm", desc: "Emissão de recibo comercial timbrado e cupom térmico para impressora de balcão com quitação no WhatsApp em 1 clique.",
+      icon: Printer, title: "Recibos A4 & Impressora Térmica", desc: "Imprima termos e fichas em folha A4 ou em cupom térmico de 80mm no balcão, e envie o comprovante de quitação no WhatsApp com 1 toque.",
       span: "", accent: false,
     },
     {
-      icon: BellRing, title: "Pós-venda no piloto automático", desc: "Pesquisa NPS 0–10, termos de garantia e lembretes automáticos de revisão preventiva (30, 90, 180 dias) disparados na entrega.",
+      icon: BellRing, title: "Pós-Venda que Traz o Cliente de Volta", desc: "Pesquisa de satisfação NPS e lembretes automáticos de troca de óleo e revisão preventiva aos 30, 90 e 180 dias.",
       span: "", accent: false,
     },
   ];
   return (
     <section id="recursos" className="relative mx-auto max-w-[1200px] scroll-mt-16 px-4 py-20 sm:px-6 sm:py-28">
       <Reveal className="mx-auto max-w-[720px] text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-[#c8f135]/25 bg-[#c8f135]/[0.07] px-4 py-1.5 text-[12px] font-semibold tracking-[0.14em] text-[#c8f135] uppercase">Engenharia de verdade</div>
+        <div className="inline-flex items-center gap-2 rounded-full border border-[#c8f135]/25 bg-[#c8f135]/[0.07] px-4 py-1.5 text-[12px] font-semibold tracking-[0.14em] text-[#c8f135] uppercase">Feito para o seu dia a dia</div>
         <h2 className="font-display mt-5 text-[24px] sm:text-[46px] leading-tight font-extrabold tracking-tight text-white">Feito para aguentar o ritmo do box.</h2>
-        <p className="mt-4 text-white/55">Next.js 15 App Router + React 19, Cloudflare D1 (SQL Edge), Cloudflare R2 e cobertura de testes Vitest no domínio.</p>
+        <p className="mt-4 text-white/60 text-[15px] sm:text-[17px] leading-relaxed">Sem travamentos, sem perda de dados e acessível de qualquer lugar: no balcão da recepção, no celular do mecânico ou na sua casa.</p>
       </Reveal>
       <div className="mt-10 grid gap-4 sm:grid-cols-2 sm:mt-14 lg:grid-cols-3">
         {cards.map((c, i) => (
@@ -56,17 +56,18 @@ export function FeaturesBento() {
           </Reveal>
         ))}
       </div>
-      {/* tech strip */}
+      {/* benefits strip */}
       <Reveal className="mt-6">
         <div className="flex flex-wrap items-center justify-center gap-2.5">
-          {["Next.js 15 App Router", "React 19", "Cloudflare D1 (SQL)", "Cloudflare R2", "Drizzle ORM", "Tailwind CSS", "scrypt auth", "Vitest", "PWA mobile"].map((t) => (
-            <span key={t} className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 font-mono text-[12px] text-white/60">{t}</span>
+          {["Backup automático na nuvem", "Acesse pelo celular, tablet ou PC", "Compatível com impressora térmica 80mm", "Fotos e vistorias ilimitadas", "Avisos no WhatsApp com 1 clique", "Zero complicação ou instalação", "99,9% de estabilidade garantida"].map((t) => (
+            <span key={t} className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-[12.5px] font-medium text-white/70">{t}</span>
           ))}
         </div>
       </Reveal>
     </section>
   );
 }
+
 
 /* ================= COMPARISON STRIP ================= */
 export function CompareStrip() {
