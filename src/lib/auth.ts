@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
@@ -21,7 +22,7 @@ export type AuthContext = {
   };
 };
 
-export async function getSession(): Promise<AuthContext | null> {
+export const getSession = cache(async (): Promise<AuthContext | null> => {
   try {
     const h = await headers();
     const session = await auth.api.getSession({ headers: h });
@@ -119,7 +120,7 @@ export async function getSession(): Promise<AuthContext | null> {
     console.error("[mecora] Erro ao recuperar sessão Better Auth:", err);
     return null;
   }
-}
+});
 
 export async function requireAuth(): Promise<AuthContext> {
   const session = await getSession();

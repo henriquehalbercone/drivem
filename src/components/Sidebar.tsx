@@ -76,6 +76,7 @@ export function Sidebar({ counts }: { counts: Counts }) {
             <li key={item.href}>
               <Link
                 href={item.href}
+                prefetch={false}
                 className={cn(
                   "group relative flex items-center gap-3.5 rounded-2xl px-4 py-3 text-sm font-semibold transition-all duration-200",
                   active

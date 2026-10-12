@@ -1,10 +1,11 @@
+import { cache } from "react";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { workshopSettings, workshops } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { WORKSHOP_CONFIG, type WorkshopConfig } from "@/lib/workshop";
 
-export async function getWorkshopConfig(): Promise<WorkshopConfig> {
+export const getWorkshopConfig = cache(async (): Promise<WorkshopConfig> => {
   try {
     const session = await getSession();
     const workshopId = session?.workshop.id;
@@ -127,4 +128,4 @@ export async function getWorkshopConfig(): Promise<WorkshopConfig> {
       commercialConditions: WORKSHOP_CONFIG.commercialConditions,
     };
   }
-}
+});

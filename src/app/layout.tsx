@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
-import { ensureSeed } from "@/db/seed";
 import { getSidebarCounts } from "@/lib/queries";
 import { getSession } from "@/lib/auth";
 import { Sidebar } from "@/components/Sidebar";
@@ -33,14 +32,17 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   let counts = { orders: 0, followups: 0, quotes: 0 };
   let session = null;
 
-  try {
-    await ensureSeed();
-    [counts, session] = await Promise.all([
-      getSidebarCounts().catch(() => ({ orders: 0, followups: 0, quotes: 0 })),
-      getSession().catch(() => null),
-    ]);
-  } catch (err) {
-    console.error("[mecora] falha ao preparar dados iniciais", err);
+  if (!isExplicitCleanRoute) {
+    try {
+      [counts, session] = await Promise.all([
+        getSidebarCounts().catch(() => ({ orders: 0, followups: 0, quotes: 0 })),
+        getSession().catch(() => null),
+      ]);
+    } catch (err) {
+      console.error("[mecora] falha ao preparar dados iniciais", err);
+    }
+  } else {
+    session = await getSession().catch(() => null);
   }
 
   // Se o usuário não possui sessão autenticada, NUNCA exibe a barra lateral interna ou topbar.

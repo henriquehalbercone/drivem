@@ -88,6 +88,7 @@ export function Topbar({ user, workshop }: TopbarProps) {
             {/* Botão Nova OS em Destaque Verde-Lima */}
             <Link
               href="/ordens/nova"
+              prefetch={false}
               className="btn btn-primary !rounded-full !px-3 sm:!px-5 !py-1.5 sm:!py-2.5 shrink-0 text-xs sm:text-sm font-bold shadow-[0_2px_10px_rgba(203,243,72,0.35)] hover:shadow-[0_4px_14px_rgba(203,243,72,0.5)] transition-all"
             >
               <Plus className="size-3.5 sm:size-4 stroke-[3]" />
@@ -97,6 +98,7 @@ export function Topbar({ user, workshop }: TopbarProps) {
             {/* Avatar Redondo no Canto Direito */}
             <Link
               href="/configuracoes"
+              prefetch={false}
               className="relative size-8.5 sm:size-10 rounded-full overflow-hidden ring-2 ring-white shadow-sm bg-gradient-to-tr from-[#14151b] to-stone-700 flex items-center justify-center text-[#cbf348] font-bold text-xs shrink-0 select-none cursor-pointer hover:opacity-95 transition-opacity"
               title={`${user?.name || "Administrador"} — Configurações`}
             >

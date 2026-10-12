@@ -4,6 +4,9 @@
   "main": "vinext/server/fetch-handler",
   "compatibility_date": "2026-10-10",
   "compatibility_flags": ["nodejs_compat"],
+  "placement": {
+    "mode": "smart"
+  },
 
   "d1_databases": [
     {
