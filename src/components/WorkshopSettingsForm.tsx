@@ -4,11 +4,18 @@ import { useState, useTransition } from "react";
 import {
   Building2,
   Check,
+  CheckCircle2,
   CreditCard,
+  Database,
+  Download,
+  FileSpreadsheet,
   FileText,
+  HardDrive,
   Loader2,
+  Lock,
   Plus,
   Save,
+  Shield,
   ShieldCheck,
   Trash2,
   UserCheck,
@@ -34,14 +41,23 @@ type MechanicRow = {
   active: boolean;
 };
 
+export type BackupStats = {
+  customers: number;
+  vehicles: number;
+  workOrders: number;
+  catalogItems: number;
+};
+
 export function WorkshopSettingsForm({
   initialConfig,
   mechanics,
+  backupStats,
 }: {
   initialConfig: WorkshopConfig;
   mechanics: MechanicRow[];
+  backupStats?: BackupStats;
 }) {
-  const [activeTab, setActiveTab] = useState<"dados" | "pix" | "termos" | "mecanicos">("dados");
+  const [activeTab, setActiveTab] = useState<"dados" | "pix" | "termos" | "mecanicos" | "backup">("dados");
   const [isPending, startTransition] = useTransition();
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -176,6 +192,20 @@ export function WorkshopSettingsForm({
         >
           <Users className="size-4 text-violet-400" />
           Equipe de Mecânicos ({mechanics.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("backup")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
+            activeTab === "backup"
+              ? "bg-[#14151b] text-white shadow-sm"
+              : "bg-white text-muted hover:text-ink border border-line",
+          )}
+        >
+          <Database className="size-4 text-emerald-500" />
+          Segurança & Backup
         </button>
       </div>
 
@@ -637,6 +667,230 @@ export function WorkshopSettingsForm({
                   )}
                 </tbody>
               </table>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* ABA 5: SEGURANÇA & BACKUP DOS DADOS */}
+      {activeTab === "backup" && (
+        <div className="space-y-6">
+          {/* Banner de Garantia Anti-Lock-in */}
+          <div className="relative overflow-hidden rounded-3xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/40 via-stone-900 to-[#14151b] p-6 sm:p-8 text-white shadow-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-2xl">
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                  <ShieldCheck className="size-3.5" />
+                  Garantia Anti-Lock-in Drivem
+                </div>
+                <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                  Seus dados pertencem 100% à sua oficina. Sem amarras.
+                </h3>
+                <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
+                  Você nunca fica preso a nós. Baixe a qualquer momento uma cópia integral de todo o histórico do seu negócio em formatos abertos (JSON estruturado e planilhas CSV para abrir no Excel).
+                </p>
+              </div>
+
+              <div className="shrink-0 flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/5 p-4 text-center min-w-[170px]">
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
+                  <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
+                  Nuvem Segura Ativa
+                </div>
+                <span className="text-[10px] text-stone-400 mt-1">Criptografia Edge Global</span>
+                <span className="mt-2 text-xs font-mono font-bold text-white bg-white/10 px-2 py-0.5 rounded-md">
+                  Cloudflare D1 & R2
+                </span>
+              </div>
+            </div>
+
+            {/* Métricas do Banco de Dados da Oficina */}
+            <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 border-t border-white/10">
+              <div className="rounded-2xl border border-white/10 bg-black/20 p-3.5 text-center">
+                <div className="text-xl sm:text-2xl font-black text-white font-mono">
+                  {backupStats?.customers ?? 0}
+                </div>
+                <div className="text-[11px] font-semibold text-stone-400 uppercase mt-0.5">
+                  Clientes Cadastrados
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-black/20 p-3.5 text-center">
+                <div className="text-xl sm:text-2xl font-black text-white font-mono">
+                  {backupStats?.vehicles ?? 0}
+                </div>
+                <div className="text-[11px] font-semibold text-stone-400 uppercase mt-0.5">
+                  Veículos & Placas
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-black/20 p-3.5 text-center">
+                <div className="text-xl sm:text-2xl font-black text-white font-mono">
+                  {backupStats?.workOrders ?? 0}
+                </div>
+                <div className="text-[11px] font-semibold text-stone-400 uppercase mt-0.5">
+                  Ordens de Serviço
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-black/20 p-3.5 text-center">
+                <div className="text-xl sm:text-2xl font-black text-white font-mono">
+                  {backupStats?.catalogItems ?? 0}
+                </div>
+                <div className="text-[11px] font-semibold text-stone-400 uppercase mt-0.5">
+                  Itens no Catálogo
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Cards de Download / Exportação em 1 Clique */}
+          <Card
+            title="Exportação Completa e Download em 1 Clique"
+            description="Escolha o formato desejado para baixar uma cópia imediata dos arquivos no seu computador ou celular."
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              {/* Opção 1: Backup Integral JSON */}
+              <div className="flex flex-col justify-between rounded-2xl border-2 border-emerald-500/30 bg-emerald-50/20 p-5 transition hover:border-emerald-500/60">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/10 text-emerald-700 px-2.5 py-1 text-xs font-bold">
+                      <HardDrive className="size-4" />
+                      Backup Master Integral
+                    </span>
+                    <span className="text-[11px] font-mono font-bold text-stone-400">.JSON</span>
+                  </div>
+                  <h4 className="text-base font-bold text-ink">Banco Completo da Oficina</h4>
+                  <p className="mt-1 text-xs text-muted leading-relaxed">
+                    Contém todas as tabelas: clientes, veículos, OS, itens, orçamentos, apontamentos de mecânicos e recebimentos. Formato padrão para restauração técnica ou segurança fria.
+                  </p>
+                </div>
+                <div className="mt-6 pt-4 border-t border-line">
+                  <a
+                    href="/api/backup?type=json"
+                    download
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700 active:scale-95 transition"
+                  >
+                    <Download className="size-4" />
+                    Baixar Backup Master (.json)
+                  </a>
+                </div>
+              </div>
+
+              {/* Opção 2: Planilha de Clientes e Veículos CSV */}
+              <div className="flex flex-col justify-between rounded-2xl border border-line bg-card p-5 transition hover:border-brand-300">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 text-sky-700 px-2.5 py-1 text-xs font-bold">
+                      <FileSpreadsheet className="size-4 text-sky-600" />
+                      Planilha Excel
+                    </span>
+                    <span className="text-[11px] font-mono font-bold text-stone-400">.CSV</span>
+                  </div>
+                  <h4 className="text-base font-bold text-ink">Clientes & Veículos</h4>
+                  <p className="mt-1 text-xs text-muted leading-relaxed">
+                    Lista completa com nomes, telefones/WhatsApp, e-mails, placas, modelos e datas de cadastro prontos para mala direta, Excel ou Google Sheets.
+                  </p>
+                </div>
+                <div className="mt-6 pt-4 border-t border-line">
+                  <a
+                    href="/api/backup?type=customers_csv"
+                    download
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 py-3 text-xs font-extrabold text-white shadow-sm hover:bg-black active:scale-95 transition"
+                  >
+                    <Download className="size-4 text-[#cbf348]" />
+                    Exportar Clientes (.csv)
+                  </a>
+                </div>
+              </div>
+
+              {/* Opção 3: Planilha de Ordens de Serviço CSV */}
+              <div className="flex flex-col justify-between rounded-2xl border border-line bg-card p-5 transition hover:border-brand-300">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 text-amber-700 px-2.5 py-1 text-xs font-bold">
+                      <FileSpreadsheet className="size-4 text-amber-600" />
+                      Histórico Operacional
+                    </span>
+                    <span className="text-[11px] font-mono font-bold text-stone-400">.CSV</span>
+                  </div>
+                  <h4 className="text-base font-bold text-ink">Ordens de Serviço (OS)</h4>
+                  <p className="mt-1 text-xs text-muted leading-relaxed">
+                    Histórico detalhado de todas as ordens de serviço, status, valores cobrados, descontos, peças, mão de obra e datas de entrega.
+                  </p>
+                </div>
+                <div className="mt-6 pt-4 border-t border-line">
+                  <a
+                    href="/api/backup?type=orders_csv"
+                    download
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 py-3 text-xs font-extrabold text-white shadow-sm hover:bg-black active:scale-95 transition"
+                  >
+                    <Download className="size-4 text-[#cbf348]" />
+                    Exportar Ordens de Serviço (.csv)
+                  </a>
+                </div>
+              </div>
+
+              {/* Opção 4: Planilha de Peças & Catálogo CSV */}
+              <div className="flex flex-col justify-between rounded-2xl border border-line bg-card p-5 transition hover:border-brand-300">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-violet-50 text-violet-700 px-2.5 py-1 text-xs font-bold">
+                      <FileSpreadsheet className="size-4 text-violet-600" />
+                      Estoque & Preços
+                    </span>
+                    <span className="text-[11px] font-mono font-bold text-stone-400">.CSV</span>
+                  </div>
+                  <h4 className="text-base font-bold text-ink">Catálogo de Peças & Serviços</h4>
+                  <p className="mt-1 text-xs text-muted leading-relaxed">
+                    Tabela de precificação com códigos SKU, unidades, preços de venda, custos unitários e níveis de estoque mínimo.
+                  </p>
+                </div>
+                <div className="mt-6 pt-4 border-t border-line">
+                  <a
+                    href="/api/backup?type=catalog_csv"
+                    download
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-stone-900 py-3 text-xs font-extrabold text-white shadow-sm hover:bg-black active:scale-95 transition"
+                  >
+                    <Download className="size-4 text-[#cbf348]" />
+                    Exportar Catálogo (.csv)
+                  </a>
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          {/* Dúvidas Frequentes sobre Segurança */}
+          <Card
+            title="Dúvidas Frequentes sobre Segurança e Seus Dados"
+            description="Entenda como seus registros ficam protegidos 24 horas por dia contra perdas ou falhas de computadores."
+          >
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-2xl border border-line bg-stone-50/50 p-4 space-y-1.5">
+                <h5 className="text-sm font-bold text-ink flex items-center gap-2">
+                  <Lock className="size-4 text-emerald-600" /> E se meu PC quebrar?
+                </h5>
+                <p className="text-xs text-muted leading-relaxed">
+                  Nada é perdido. Se o computador do balcão queimar ou for roubado, basta abrir o navegador em outro computador ou no celular e fazer login. Seus dados continuam intactos na nuvem.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-line bg-stone-50/50 p-4 space-y-1.5">
+                <h5 className="text-sm font-bold text-ink flex items-center gap-2">
+                  <FileSpreadsheet className="size-4 text-sky-600" /> Abre no Excel?
+                </h5>
+                <p className="text-xs text-muted leading-relaxed">
+                  Sim! Nossos arquivos CSV utilizam codificação UTF-8 com BOM e separador de ponto e vírgula, formatados sob medida para o Excel e LibreOffice em português do Brasil.
+                </p>
+              </div>
+
+              <div className="rounded-2xl border border-line bg-stone-50/50 p-4 space-y-1.5">
+                <h5 className="text-sm font-bold text-ink flex items-center gap-2">
+                  <Shield className="size-4 text-violet-600" /> Como restauro os dados?
+                </h5>
+                <p className="text-xs text-muted leading-relaxed">
+                  O arquivo Master JSON preserva as relações originais entre clientes e carros. Caso precise restaurar ou migrar sua conta, nosso suporte realiza o procedimento sem custos adicionais.
+                </p>
+              </div>
             </div>
           </Card>
         </div>

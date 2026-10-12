@@ -1,6 +1,6 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { mechanics } from "@/db/schema";
+import { mechanics, customers, vehicles, workOrders, catalogItems } from "@/db/schema";
 import { getWorkshopConfig } from "@/lib/workshop-server";
 import { getSession } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
@@ -13,23 +13,53 @@ export default async function SettingsPage() {
   const session = await getSession();
   const workshopId = session?.workshop.id ?? 1;
 
-  const [config, mechList] = await Promise.all([
+  const [config, mechList, custCount, vehCount, orderCount, catCount] = await Promise.all([
     getWorkshopConfig(),
     db
       .select()
       .from(mechanics)
       .where(eq(mechanics.workshopId, workshopId))
       .orderBy(asc(mechanics.name)),
+    db
+      .select({ n: sql<number>`count(*)`.mapWith(Number) })
+      .from(customers)
+      .where(eq(customers.workshopId, workshopId))
+      .then((r) => r[0]?.n ?? 0),
+    db
+      .select({ n: sql<number>`count(*)`.mapWith(Number) })
+      .from(vehicles)
+      .innerJoin(customers, eq(vehicles.customerId, customers.id))
+      .where(eq(customers.workshopId, workshopId))
+      .then((r) => r[0]?.n ?? 0),
+    db
+      .select({ n: sql<number>`count(*)`.mapWith(Number) })
+      .from(workOrders)
+      .where(eq(workOrders.workshopId, workshopId))
+      .then((r) => r[0]?.n ?? 0),
+    db
+      .select({ n: sql<number>`count(*)`.mapWith(Number) })
+      .from(catalogItems)
+      .where(eq(catalogItems.workshopId, workshopId))
+      .then((r) => r[0]?.n ?? 0),
   ]);
 
   return (
     <div className="animate-fade-up">
       <PageHeader
         title="Configurações da Oficina"
-        subtitle="Gerencie os dados da sua oficina, chave Pix para cobranças, termos de garantia e a equipe de mecânicos."
+        subtitle="Gerencie os dados da sua oficina, chave Pix para cobranças, termos de garantia, equipe e backup dos dados."
       />
 
-      <WorkshopSettingsForm initialConfig={config} mechanics={mechList} />
+      <WorkshopSettingsForm
+        initialConfig={config}
+        mechanics={mechList}
+        backupStats={{
+          customers: custCount,
+          vehicles: vehCount,
+          workOrders: orderCount,
+          catalogItems: catCount,
+        }}
+      />
     </div>
   );
 }
