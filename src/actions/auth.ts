@@ -7,7 +7,7 @@ import { refreshAll, type ActionResult } from "@/lib/server-utils";
 export async function loginAction(input: {
   email: string;
   password: string;
-}): Promise<ActionResult<{ user: { id: number; name: string; email: string } }>> {
+}): Promise<ActionResult<{ user: { id: string | number; name: string; email: string } }>> {
   const res = await loginUser(input.email, input.password);
   if (!res.ok) {
     return res;
@@ -22,7 +22,7 @@ export async function registerAction(input: {
   email: string;
   password: string;
   phone?: string;
-}): Promise<ActionResult<{ user: { id: number; name: string; email: string } }>> {
+}): Promise<ActionResult<{ user: { id: string | number; name: string; email: string } }>> {
   const res = await registerWorkshop(input);
   if (!res.ok) {
     return res;

@@ -1,63 +1,14 @@
-import crypto from "crypto";
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq, gt } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { sessions, users, workshops } from "@/db/schema";
+import { catalogItems, workshops, workshopSettings } from "@/db/schema";
+import { auth } from "@/lib/auth-server";
 import { fail, type ActionResult } from "@/lib/server-utils";
-import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from "@/lib/auth-constants";
-
-export { SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECONDS };
-const SESSION_TTL_DAYS = 30;
-
-/* ------------------------------- Criptografia ------------------------------ */
-
-export function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
-  return `${salt}:${hash}`;
-}
-
-export function verifyPassword(password: string, combinedHash: string): boolean {
-  try {
-    const [salt, key] = combinedHash.split(":");
-    if (!salt || !key) return false;
-    const keyBuffer = Buffer.from(key, "hex");
-    const derivedKey = crypto.scryptSync(password, salt, 64);
-    return crypto.timingSafeEqual(keyBuffer, derivedKey);
-  } catch {
-    return false;
-  }
-}
-
-/* --------------------------------- Sessões --------------------------------- */
-
-export async function createSession(userId: number, workshopId: number): Promise<string> {
-  const token = crypto.randomUUID();
-  const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000);
-
-  await db.insert(sessions).values({
-    token,
-    userId,
-    workshopId,
-    expiresAt,
-  });
-
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_TTL_DAYS * 24 * 60 * 60,
-  });
-
-  return token;
-}
 
 export type AuthContext = {
   user: {
-    id: number;
+    id: string;
     name: string;
     email: string;
     role: string;
@@ -72,48 +23,87 @@ export type AuthContext = {
 
 export async function getSession(): Promise<AuthContext | null> {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-    if (!token) return null;
+    const h = await headers();
+    const session = await auth.api.getSession({ headers: h });
+    if (!session?.user) return null;
 
-    const [row] = await db
-      .select({
-        userId: users.id,
-        userName: users.name,
-        userEmail: users.email,
-        userRole: users.role,
-        userActive: users.active,
-        workshopId: workshops.id,
-        workshopName: workshops.name,
-        workshopSlug: workshops.slug,
-        expiresAt: sessions.expiresAt,
-      })
-      .from(sessions)
-      .innerJoin(users, eq(sessions.userId, users.id))
-      .innerJoin(workshops, eq(sessions.workshopId, workshops.id))
-      .where(and(eq(sessions.token, token), gt(sessions.expiresAt, new Date())))
-      .limit(1);
+    const activeOrgId = session.session?.activeOrganizationId;
 
-    if (!row || !row.userActive) {
-      return null;
+    let workshop = null;
+    if (activeOrgId) {
+      const [w] = await db
+        .select()
+        .from(workshops)
+        .where(eq(workshops.organizationId, activeOrgId))
+        .limit(1);
+      workshop = w;
+    }
+
+    if (!workshop) {
+      const [w] = await db
+        .select()
+        .from(workshops)
+        .where(eq(workshops.email, session.user.email))
+        .limit(1);
+      workshop = w;
+    }
+
+    // Se o usuário ainda não tiver oficina criada, instancia o tenant dele
+    if (!workshop) {
+      const baseSlug = (session.user.name || "oficina")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "oficina";
+      const slug = `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`;
+
+      const workshopTitle = session.user.name
+        ? `Oficina de ${session.user.name}`
+        : "Minha Oficina";
+
+      const [created] = await db
+        .insert(workshops)
+        .values({
+          organizationId: activeOrgId || null,
+          name: workshopTitle,
+          legalName: workshopTitle,
+          document: "",
+          phone: "(11) 99999-9999",
+          email: session.user.email,
+          slug,
+        })
+        .returning();
+
+      workshop = created;
+
+      await db.insert(workshopSettings).values({
+        workshopId: workshop.id,
+        name: workshop.name,
+        legalName: workshop.legalName,
+        phone: workshop.phone,
+        whatsapp: workshop.phone,
+        email: workshop.email,
+        technician: `${session.user.name || "Responsável"} — Consultor Técnico`,
+      });
     }
 
     return {
       user: {
-        id: row.userId,
-        name: row.userName,
-        email: row.userEmail,
-        role: row.userRole,
-        workshopId: row.workshopId,
+        id: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        role: "admin",
+        workshopId: workshop.id,
       },
       workshop: {
-        id: row.workshopId,
-        name: row.workshopName,
-        slug: row.workshopSlug,
+        id: workshop.id,
+        name: workshop.name,
+        slug: workshop.slug,
       },
     };
   } catch (err) {
-    console.error("[mecora] Erro ao recuperar sessão:", err);
+    console.error("[mecora] Erro ao recuperar sessão Better Auth:", err);
     return null;
   }
 }
@@ -129,7 +119,7 @@ export async function requireAuth(): Promise<AuthContext> {
 export async function loginUser(
   email: string,
   pass: string,
-): Promise<ActionResult<{ user: { id: number; name: string; email: string } }>> {
+): Promise<ActionResult<{ user: { id: string; name: string; email: string } }>> {
   try {
     const cleanEmail = String(email ?? "").trim().toLowerCase();
     const cleanPass = String(pass ?? "");
@@ -138,34 +128,39 @@ export async function loginUser(
       return fail("Informe seu e-mail e sua senha de acesso.");
     }
 
-    const [u] = await db
-      .select()
-      .from(users)
-      .where(eq(users.email, cleanEmail))
-      .limit(1);
+    const h = await headers();
+    const res = await auth.api.signInEmail({
+      body: {
+        email: cleanEmail,
+        password: cleanPass,
+      },
+      headers: h,
+    });
 
-    if (!u || !u.active) {
+    if (!res?.user) {
       return fail("E-mail ou senha incorretos.");
     }
-
-    const valid = verifyPassword(cleanPass, u.passwordHash);
-    if (!valid) {
-      return fail("E-mail ou senha incorretos.");
-    }
-
-    await createSession(u.id, u.workshopId);
 
     return {
       ok: true,
       user: {
-        id: u.id,
-        name: u.name,
-        email: u.email,
+        id: res.user.id,
+        name: res.user.name,
+        email: res.user.email,
       },
     };
-  } catch (err) {
-    console.error("[mecora] Erro ao autenticar:", err);
-    return fail("Ocorreu um erro ao processar o login. Tente novamente.");
+  } catch (err: any) {
+    console.error("[mecora] Erro ao autenticar via Better Auth:", err);
+    const msg = err?.message || err?.statusText || "";
+    if (
+      msg.toLowerCase().includes("invalid") ||
+      msg.toLowerCase().includes("not found") ||
+      msg.toLowerCase().includes("credential") ||
+      msg.toLowerCase().includes("password")
+    ) {
+      return fail("E-mail ou senha incorretos.");
+    }
+    return fail(msg || "Não foi possível realizar o login. Verifique os dados e tente novamente.");
   }
 }
 
@@ -175,7 +170,7 @@ export async function registerWorkshop(input: {
   email: string;
   password: string;
   phone?: string;
-}): Promise<ActionResult<{ user: { id: number; name: string; email: string }; workshop: { id: number; name: string } }>> {
+}): Promise<ActionResult<{ user: { id: string; name: string; email: string }; workshop: { id: number; name: string } }>> {
   try {
     const cleanWorkshop = String(input.workshopName ?? "").trim();
     const cleanUserName = String(input.userName ?? "").trim();
@@ -196,18 +191,23 @@ export async function registerWorkshop(input: {
       return fail("Sua senha deve ter no mínimo 6 caracteres.");
     }
 
-    // Verifica se já existe um usuário cadastrado com este e-mail
-    const [existingUser] = await db
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.email, cleanEmail))
-      .limit(1);
+    const h = await headers();
 
-    if (existingUser) {
-      return fail("Já existe uma conta cadastrada com este e-mail. Faça login ou use outro e-mail.");
+    // 1. Cria o usuário com Better Auth
+    const signUpRes = await auth.api.signUpEmail({
+      body: {
+        name: cleanUserName,
+        email: cleanEmail,
+        password: cleanPassword,
+      },
+      headers: h,
+    });
+
+    if (!signUpRes?.user) {
+      return fail("Não foi possível cadastrar seu usuário. Verifique se o e-mail já está em uso.");
     }
 
-    // Gera slug amigável único para a oficina
+    // 2. Cria a Organização do Better Auth
     const baseSlug = cleanWorkshop
       .toLowerCase()
       .normalize("NFD")
@@ -216,127 +216,130 @@ export async function registerWorkshop(input: {
       .replace(/^-+|-+$/g, "") || "oficina";
     const slug = `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`;
 
-    const passwordHash = hashPassword(cleanPassword);
-
-    // Criação atômica da oficina, usuário admin, settings e catálogo inicial
-    const result = await db.transaction(async (tx) => {
-      // 1. Cria a oficina (tenant)
-      const [newWorkshop] = await tx
-        .insert(workshops)
-        .values({
+    let orgId: string | null = null;
+    try {
+      const org = await auth.api.createOrganization({
+        body: {
           name: cleanWorkshop,
-          legalName: cleanWorkshop,
-          document: "",
-          phone: cleanPhone || "(11) 99999-9999",
-          email: cleanEmail,
           slug,
-        })
-        .returning();
+          userId: signUpRes.user.id,
+        },
+        headers: h,
+      });
+      if (org?.id) {
+        orgId = org.id;
+        await auth.api.setActiveOrganization({
+          body: {
+            organizationId: org.id,
+          },
+          headers: h,
+        });
+      }
+    } catch (orgErr) {
+      console.warn("[mecora] Aviso ao criar organização no Better Auth:", orgErr);
+    }
 
-      // 2. Cria o usuário administrador vinculado à nova oficina
-      const [newUser] = await tx
-        .insert(users)
-        .values({
-          workshopId: newWorkshop.id,
-          name: cleanUserName,
-          email: cleanEmail,
-          passwordHash,
-          role: "admin",
-          active: true,
-        })
-        .returning();
-
-      // 3. Cria as configurações comerciais iniciais da oficina
-      await tx.insert(workshopSettings).values({
-        workshopId: newWorkshop.id,
+    // 3. Cria a Oficina no D1 vinculada à organização
+    const [newWorkshop] = await db
+      .insert(workshops)
+      .values({
+        organizationId: orgId,
         name: cleanWorkshop,
         legalName: cleanWorkshop,
         phone: cleanPhone || "(11) 99999-9999",
-        whatsapp: cleanPhone || "(11) 99999-9999",
         email: cleanEmail,
-        technician: `${cleanUserName} — Responsável Técnico`,
-      });
+        slug,
+      })
+      .returning();
 
-      // 4. Cadastra serviços essenciais no catálogo para facilitar o início sem complicação
-      await tx.insert(catalogItems).values([
-        {
-          workshopId: newWorkshop.id,
-          type: "servico",
-          name: "Troca de Óleo e Filtros",
-          sku: "SRV-OLEO",
-          unit: "srv",
-          price: 9000, // R$ 90,00
-          cost: 0,
-          stock: 0,
-          minStock: 0,
-        },
-        {
-          workshopId: newWorkshop.id,
-          type: "servico",
-          name: "Alinhamento 3D e Balanceamento",
-          sku: "SRV-ALIN",
-          unit: "srv",
-          price: 14000, // R$ 140,00
-          cost: 0,
-          stock: 0,
-          minStock: 0,
-        },
-        {
-          workshopId: newWorkshop.id,
-          type: "servico",
-          name: "Revisão Preventiva Geral (Check-up)",
-          sku: "SRV-REV",
-          unit: "srv",
-          price: 25000, // R$ 250,00
-          cost: 0,
-          stock: 0,
-          minStock: 0,
-        },
-        {
-          workshopId: newWorkshop.id,
-          type: "servico",
-          name: "Diagnóstico Computadorizado (Scanner)",
-          sku: "SRV-SCAN",
-          unit: "srv",
-          price: 12000, // R$ 120,00
-          cost: 0,
-          stock: 0,
-          minStock: 0,
-        },
-      ]);
-
-      return {
-        user: { id: newUser.id, name: newUser.name, email: newUser.email },
-        workshop: { id: newWorkshop.id, name: newWorkshop.name },
-      };
+    // 4. Configurações comerciais padrão
+    await db.insert(workshopSettings).values({
+      workshopId: newWorkshop.id,
+      name: cleanWorkshop,
+      legalName: cleanWorkshop,
+      phone: cleanPhone || "(11) 99999-9999",
+      whatsapp: cleanPhone || "(11) 99999-9999",
+      email: cleanEmail,
+      technician: `${cleanUserName} — Responsável Técnico`,
     });
 
-    // Cria a sessão com cookie de autenticação imediato
-    await createSession(result.user.id, result.workshop.id);
+    // 5. Catálogo inicial de serviços essenciais
+    await db.insert(catalogItems).values([
+      {
+        workshopId: newWorkshop.id,
+        type: "servico",
+        name: "Troca de Óleo e Filtros",
+        sku: "SRV-OLEO",
+        unit: "srv",
+        price: 9000,
+        cost: 0,
+        stock: 0,
+        minStock: 0,
+      },
+      {
+        workshopId: newWorkshop.id,
+        type: "servico",
+        name: "Alinhamento 3D e Balanceamento",
+        sku: "SRV-ALIN",
+        unit: "srv",
+        price: 14000,
+        cost: 0,
+        stock: 0,
+        minStock: 0,
+      },
+      {
+        workshopId: newWorkshop.id,
+        type: "servico",
+        name: "Revisão Preventiva Geral (Check-up)",
+        sku: "SRV-REV",
+        unit: "srv",
+        price: 25000,
+        cost: 0,
+        stock: 0,
+        minStock: 0,
+      },
+      {
+        workshopId: newWorkshop.id,
+        type: "servico",
+        name: "Diagnóstico Computadorizado (Scanner)",
+        sku: "SRV-SCAN",
+        unit: "srv",
+        price: 12000,
+        cost: 0,
+        stock: 0,
+        minStock: 0,
+      },
+    ]);
 
     return {
       ok: true,
-      user: result.user,
-      workshop: result.workshop,
+      user: {
+        id: signUpRes.user.id,
+        name: signUpRes.user.name,
+        email: signUpRes.user.email,
+      },
+      workshop: {
+        id: newWorkshop.id,
+        name: newWorkshop.name,
+      },
     };
-  } catch (err) {
+  } catch (err: any) {
     console.error("[mecora] Erro ao cadastrar oficina e usuário:", err);
+    const msg = err?.message || "";
+    if (msg.includes("already exists") || msg.includes("unique")) {
+      return fail("Já existe uma conta cadastrada com este e-mail. Faça login ou use outro e-mail.");
+    }
     return fail("Não foi possível concluir o cadastro da oficina. Verifique os dados e tente novamente.");
   }
 }
 
 export async function logoutUser(): Promise<ActionResult> {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-    if (token) {
-      await db.delete(sessions).where(eq(sessions.token, token));
-      cookieStore.delete(SESSION_COOKIE_NAME);
-    }
+    const h = await headers();
+    await auth.api.signOut({ headers: h });
     return { ok: true };
   } catch (err) {
-    console.error("[mecora] Erro ao encerrar sessão:", err);
+    console.error("[mecora] Erro ao deslogar:", err);
     return fail("Não foi possível encerrar a sessão.");
   }
 }
-

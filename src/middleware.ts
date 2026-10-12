@@ -13,6 +13,7 @@ export function middleware(request: NextRequest) {
   }
 
   const isPublicRoute =
+    pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/health") ||
     pathname.startsWith("/api/plate-lookup") ||
     pathname.startsWith("/login") ||
@@ -30,8 +31,11 @@ export function middleware(request: NextRequest) {
     });
   }
 
-  // 2. Checagem de token de sessão
-  const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
+  // 2. Checagem de token de sessão (Better Auth com suporte a HTTPS e fallback)
+  const sessionToken =
+    request.cookies.get("better-auth.session_token")?.value ||
+    request.cookies.get("__Secure-better-auth.session_token")?.value ||
+    request.cookies.get(SESSION_COOKIE_NAME)?.value;
 
   if (!sessionToken) {
     const loginUrl = new URL("/login", request.url);
