@@ -267,7 +267,7 @@ export async function registerWorkshop(input: {
           unit: "srv",
           price: 9000, // R$ 90,00
           cost: 0,
-          currentStock: 0,
+          stock: 0,
           minStock: 0,
         },
         {
@@ -278,7 +278,7 @@ export async function registerWorkshop(input: {
           unit: "srv",
           price: 14000, // R$ 140,00
           cost: 0,
-          currentStock: 0,
+          stock: 0,
           minStock: 0,
         },
         {
@@ -289,7 +289,7 @@ export async function registerWorkshop(input: {
           unit: "srv",
           price: 25000, // R$ 250,00
           cost: 0,
-          currentStock: 0,
+          stock: 0,
           minStock: 0,
         },
         {
@@ -300,7 +300,7 @@ export async function registerWorkshop(input: {
           unit: "srv",
           price: 12000, // R$ 120,00
           cost: 0,
-          currentStock: 0,
+          stock: 0,
           minStock: 0,
         },
       ]);

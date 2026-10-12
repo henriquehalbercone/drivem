@@ -21,6 +21,7 @@ import {
   type QuoteStatus,
 } from "@/lib/domain";
 import { brParts, dayDiff, DAY_MS } from "@/lib/format";
+import { getSession } from "@/lib/auth";
 
 /* ----------------------------- fragmentos SQL ----------------------------- */
 // Importante: usar nomes de tabela literais (e não colunas interpoladas) para
@@ -54,7 +55,10 @@ function idFromSearch(q: string): number | null {
 /* -------------------------------- Orçamentos ------------------------------ */
 
 export async function listQuotes(opts: { status?: string; q?: string } = {}) {
-  const conds: SQL[] = [];
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
+  const conds: SQL[] = [eq(quotes.workshopId, workshopId)];
   const now = new Date();
   if (opts.status === "expirado") {
     conds.push(eq(quotes.status, "enviado"));
@@ -94,7 +98,7 @@ export async function listQuotes(opts: { status?: string; q?: string } = {}) {
     .from(quotes)
     .innerJoin(customers, eq(quotes.customerId, customers.id))
     .innerJoin(vehicles, eq(quotes.vehicleId, vehicles.id))
-    .where(conds.length ? and(...conds) : undefined)
+    .where(and(...conds))
     .orderBy(desc(quotes.createdAt))
     .limit(300);
 
@@ -102,15 +106,23 @@ export async function listQuotes(opts: { status?: string; q?: string } = {}) {
 }
 
 export async function getQuoteStatusCounts() {
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
   const rows = await db
     .select({ status: quotes.status, n: sql<number>`count(*)`.mapWith(Number) })
     .from(quotes)
+    .where(eq(quotes.workshopId, workshopId))
     .groupBy(quotes.status);
   const [{ n: expired }] = await db
     .select({ n: sql<number>`count(*)`.mapWith(Number) })
     .from(quotes)
     .where(
-      and(eq(quotes.status, "enviado"), lt(quotes.validUntil, new Date())),
+      and(
+        eq(quotes.workshopId, workshopId),
+        eq(quotes.status, "enviado"),
+        lt(quotes.validUntil, new Date())
+      ),
     );
   const counts: Record<string, number> = { todos: 0, expirado: expired };
   for (const r of rows) {
@@ -196,7 +208,10 @@ const osListSelect = {
 export type OrderRow = Awaited<ReturnType<typeof listWorkOrders>>[number];
 
 export async function listWorkOrders(opts: { q?: string; active?: boolean; limit?: number } = {}) {
-  const conds: SQL[] = [];
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
+  const conds: SQL[] = [eq(workOrders.workshopId, workshopId)];
   if (opts.active) conds.push(inArray(workOrders.status, OS_ACTIVE_STATUSES));
   if (opts.q?.trim()) {
     const q = opts.q.trim();
@@ -217,7 +232,7 @@ export async function listWorkOrders(opts: { q?: string; active?: boolean; limit
     .innerJoin(customers, eq(workOrders.customerId, customers.id))
     .innerJoin(vehicles, eq(workOrders.vehicleId, vehicles.id))
     .leftJoin(mechanics, eq(workOrders.mechanicId, mechanics.id))
-    .where(conds.length ? and(...conds) : undefined)
+    .where(and(...conds))
     .orderBy(desc(workOrders.openedAt))
     .limit(opts.limit ?? 400);
   return rows.map((r) => {
@@ -317,17 +332,22 @@ export async function getWorkOrder(idOrToken: number | string) {
   };
 }
 
-/* --------------------------------- Clientes ------------------------------- */
-
 export async function listCustomers(q?: string) {
-  const search = q?.trim()
-    ? or(
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
+  const conds: SQL[] = [eq(customers.workshopId, workshopId)];
+  if (q?.trim()) {
+    conds.push(
+      or(
         ilike(customers.name, like(q.trim())),
         ilike(customers.phone, like(q.trim())),
         ilike(customers.document, like(q.trim())),
         sql`exists (select 1 from vehicles v where v.customer_id = customers.id and (v.plate ilike ${like(q.trim())} or v.model ilike ${like(q.trim())}))`,
-      )
-    : undefined;
+      )!
+    );
+  }
+
   return db
     .select({
       id: customers.id,
@@ -341,7 +361,7 @@ export async function listCustomers(q?: string) {
       lastVisit: sql<Date | null>`(select max(w.opened_at) from work_orders w where w.customer_id = customers.id)`.mapWith(workOrders.openedAt),
     })
     .from(customers)
-    .where(search)
+    .where(and(...conds))
     .orderBy(asc(customers.name))
     .limit(300);
 }
@@ -404,7 +424,10 @@ export async function getCustomer(id: number) {
 /* --------------------------------- Catálogo ------------------------------- */
 
 export async function listCatalog(opts: { type?: string; q?: string; low?: boolean } = {}) {
-  const conds: SQL[] = [];
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
+  const conds: SQL[] = [eq(catalogItems.workshopId, workshopId)];
   if (opts.type === "servico" || opts.type === "peca") conds.push(eq(catalogItems.type, opts.type));
   if (opts.low) conds.push(sql`${catalogItems.type} = 'peca' and ${catalogItems.stock} <= ${catalogItems.minStock}`);
   if (opts.q?.trim()) {
@@ -415,12 +438,15 @@ export async function listCatalog(opts: { type?: string; q?: string; low?: boole
   return db
     .select()
     .from(catalogItems)
-    .where(conds.length ? and(...conds) : undefined)
+    .where(and(...conds))
     .orderBy(asc(catalogItems.type), asc(catalogItems.name));
 }
 
 export async function getCatalogSummary() {
-  const rows = await db.select().from(catalogItems);
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
+  const rows = await db.select().from(catalogItems).where(eq(catalogItems.workshopId, workshopId));
   const parts = rows.filter((r) => r.type === "peca");
   return {
     total: rows.length,
@@ -435,8 +461,15 @@ export async function getCatalogSummary() {
 /* -------------------------- Opções para formulários ----------------------- */
 
 export async function getFormOptions() {
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
   const [custs, vehs, mechs, cat] = await Promise.all([
-    db.select({ id: customers.id, name: customers.name, phone: customers.phone }).from(customers).orderBy(asc(customers.name)),
+    db
+      .select({ id: customers.id, name: customers.name, phone: customers.phone })
+      .from(customers)
+      .where(eq(customers.workshopId, workshopId))
+      .orderBy(asc(customers.name)),
     db
       .select({
         id: vehicles.id,
@@ -448,8 +481,14 @@ export async function getFormOptions() {
         mileage: vehicles.mileage,
       })
       .from(vehicles)
+      .innerJoin(customers, eq(vehicles.customerId, customers.id))
+      .where(eq(customers.workshopId, workshopId))
       .orderBy(asc(vehicles.id)),
-    db.select({ id: mechanics.id, name: mechanics.name, specialty: mechanics.specialty, commissionRate: mechanics.commissionRate }).from(mechanics).where(eq(mechanics.active, true)).orderBy(asc(mechanics.name)),
+    db
+      .select({ id: mechanics.id, name: mechanics.name, specialty: mechanics.specialty, commissionRate: mechanics.commissionRate })
+      .from(mechanics)
+      .where(and(eq(mechanics.workshopId, workshopId), eq(mechanics.active, true)))
+      .orderBy(asc(mechanics.name)),
     db
       .select({
         id: catalogItems.id,
@@ -461,7 +500,7 @@ export async function getFormOptions() {
         stock: catalogItems.stock,
       })
       .from(catalogItems)
-      .where(eq(catalogItems.active, true))
+      .where(and(eq(catalogItems.workshopId, workshopId), eq(catalogItems.active, true)))
       .orderBy(asc(catalogItems.type), asc(catalogItems.name)),
   ]);
   return {
@@ -677,18 +716,25 @@ export async function getFinance() {
 /* -------------------------------- Dashboard ------------------------------- */
 
 export async function getDashboard() {
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
   const now = new Date();
   const start = monthStartUTC(5);
   const thirtyAgo = new Date(now.getTime() - 30 * DAY_MS);
 
   const [payRows, active, deliveredRows, openQuotes, quoteHistory, lowStock, fups, mechs, ratings, receivableRows] =
     await Promise.all([
-      db.select({ amount: payments.amount, paidAt: payments.paidAt }).from(payments).where(gte(payments.paidAt, start)),
+      db
+        .select({ amount: payments.amount, paidAt: payments.paidAt })
+        .from(payments)
+        .innerJoin(workOrders, eq(payments.workOrderId, workOrders.id))
+        .where(and(eq(workOrders.workshopId, workshopId), gte(payments.paidAt, start))),
       listWorkOrders({ active: true }),
       db
         .select({ id: workOrders.id, deliveredAt: workOrders.deliveredAt, discount: workOrders.discount, subtotal: osSubtotal })
         .from(workOrders)
-        .where(and(eq(workOrders.status, "entregue"), gte(workOrders.deliveredAt, thirtyAgo))),
+        .where(and(eq(workOrders.workshopId, workshopId), eq(workOrders.status, "entregue"), gte(workOrders.deliveredAt, thirtyAgo))),
       db
         .select({
           id: quotes.id,
@@ -702,24 +748,25 @@ export async function getDashboard() {
         .from(quotes)
         .innerJoin(customers, eq(quotes.customerId, customers.id))
         .innerJoin(vehicles, eq(quotes.vehicleId, vehicles.id))
-        .where(inArray(quotes.status, ["rascunho", "enviado", "aprovado"])),
+        .where(and(eq(quotes.workshopId, workshopId), inArray(quotes.status, ["rascunho", "enviado", "aprovado"]))),
       db
         .select({ status: quotes.status })
         .from(quotes)
-        .where(gte(quotes.createdAt, thirtyAgo)),
+        .where(and(eq(quotes.workshopId, workshopId), gte(quotes.createdAt, thirtyAgo))),
       db
         .select({ id: catalogItems.id, name: catalogItems.name, stock: catalogItems.stock, minStock: catalogItems.minStock })
         .from(catalogItems)
-        .where(and(eq(catalogItems.type, "peca"), eq(catalogItems.active, true), sql`${catalogItems.stock} <= ${catalogItems.minStock}`))
+        .where(and(eq(catalogItems.workshopId, workshopId), eq(catalogItems.type, "peca"), eq(catalogItems.active, true), sql`${catalogItems.stock} <= ${catalogItems.minStock}`))
         .orderBy(asc(catalogItems.stock)),
       db
         .select({ id: followups.id, type: followups.type, dueAt: followups.dueAt })
         .from(followups)
-        .where(eq(followups.status, "pendente")),
+        .innerJoin(workOrders, eq(followups.workOrderId, workOrders.id))
+        .where(and(eq(workOrders.workshopId, workshopId), eq(followups.status, "pendente"))),
       db
         .select({ id: mechanics.id, name: mechanics.name, specialty: mechanics.specialty })
         .from(mechanics)
-        .where(eq(mechanics.active, true)),
+        .where(and(eq(mechanics.workshopId, workshopId), eq(mechanics.active, true))),
       db
         .select({
           id: followups.id,
@@ -730,15 +777,16 @@ export async function getDashboard() {
           vehicle: vehicleLabel,
         })
         .from(followups)
+        .innerJoin(workOrders, eq(followups.workOrderId, workOrders.id))
         .innerJoin(customers, eq(followups.customerId, customers.id))
         .innerJoin(vehicles, eq(followups.vehicleId, vehicles.id))
-        .where(and(eq(followups.type, "satisfacao"), eq(followups.status, "concluido")))
+        .where(and(eq(workOrders.workshopId, workshopId), eq(followups.type, "satisfacao"), eq(followups.status, "concluido")))
         .orderBy(desc(followups.completedAt))
         .limit(40),
       db
         .select({ subtotal: osSubtotal, discount: workOrders.discount, paid: osPaid })
         .from(workOrders)
-        .where(sql`work_orders.status <> 'cancelada'`),
+        .where(and(eq(workOrders.workshopId, workshopId), sql`work_orders.status <> 'cancelada'`)),
     ]);
 
   // Faturamento
@@ -815,19 +863,23 @@ export async function getDashboard() {
 /* --------------------------------- Sidebar -------------------------------- */
 
 export async function getSidebarCounts() {
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
   const [[a], [f], [q]] = await Promise.all([
     db
       .select({ n: sql<number>`count(*)`.mapWith(Number) })
       .from(workOrders)
-      .where(inArray(workOrders.status, OS_ACTIVE_STATUSES)),
+      .where(and(eq(workOrders.workshopId, workshopId), inArray(workOrders.status, OS_ACTIVE_STATUSES))),
     db
       .select({ n: sql<number>`count(*)`.mapWith(Number) })
       .from(followups)
-      .where(and(eq(followups.status, "pendente"), lte(followups.dueAt, new Date()))),
+      .innerJoin(workOrders, eq(followups.workOrderId, workOrders.id))
+      .where(and(eq(workOrders.workshopId, workshopId), eq(followups.status, "pendente"), lte(followups.dueAt, new Date()))),
     db
       .select({ n: sql<number>`count(*)`.mapWith(Number) })
       .from(quotes)
-      .where(inArray(quotes.status, ["enviado", "aprovado"])),
+      .where(and(eq(quotes.workshopId, workshopId), inArray(quotes.status, ["enviado", "aprovado"]))),
   ]);
   return { orders: a.n, followups: f.n, quotes: q.n };
 }

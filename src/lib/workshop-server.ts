@@ -1,40 +1,46 @@
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { workshopSettings } from "@/db/schema";
+import { workshopSettings, workshops } from "@/db/schema";
+import { getSession } from "@/lib/auth";
 import { WORKSHOP_CONFIG, type WorkshopConfig } from "@/lib/workshop";
 
 export async function getWorkshopConfig(): Promise<WorkshopConfig> {
-
   try {
-    const rows = await db.select().from(workshopSettings).limit(1);
-    if (!rows || rows.length === 0) {
-      // Cria a linha inicial padrão
-      await db.insert(workshopSettings).values({
-        name: WORKSHOP_CONFIG.name,
-        legalName: WORKSHOP_CONFIG.legalName,
-        document: WORKSHOP_CONFIG.document,
-        stateRegistration: WORKSHOP_CONFIG.stateRegistration || "109.876.543.110",
-        phone: WORKSHOP_CONFIG.phone,
-        whatsapp: WORKSHOP_CONFIG.whatsapp,
-        email: WORKSHOP_CONFIG.email,
-        website: WORKSHOP_CONFIG.website || "www.oficinacentral.com.br",
-        pixKey: WORKSHOP_CONFIG.pixKey,
-        pixKeyType: WORKSHOP_CONFIG.pixKeyType,
-        pixRecipient: WORKSHOP_CONFIG.pixRecipient,
-        street: WORKSHOP_CONFIG.address.street,
-        number: WORKSHOP_CONFIG.address.number,
-        complement: WORKSHOP_CONFIG.address.complement || "Galpão A",
-        neighborhood: WORKSHOP_CONFIG.address.neighborhood,
-        city: WORKSHOP_CONFIG.address.city,
-        state: WORKSHOP_CONFIG.address.state,
-        zipCode: WORKSHOP_CONFIG.address.zipCode,
-        technician: WORKSHOP_CONFIG.technician,
-        defaultWarranty: WORKSHOP_CONFIG.defaultWarranty,
-        commercialConditions: JSON.stringify(WORKSHOP_CONFIG.commercialConditions),
-      });
-      return WORKSHOP_CONFIG;
-    }
+    const session = await getSession();
+    const workshopId = session?.workshop.id ?? 1;
 
-    const row = rows[0];
+    let [row] = await db
+      .select()
+      .from(workshopSettings)
+      .where(eq(workshopSettings.workshopId, workshopId))
+      .limit(1);
+
+    if (!row) {
+      // Se não houver configurações criadas, busca os dados da tabela workshops
+      const [w] = await db
+        .select()
+        .from(workshops)
+        .where(eq(workshops.id, workshopId))
+        .limit(1);
+
+      const name = w?.name || session?.workshop.name || WORKSHOP_CONFIG.name;
+      const email = w?.email || session?.user.email || WORKSHOP_CONFIG.email;
+      const phone = w?.phone || WORKSHOP_CONFIG.phone;
+
+      // Cria a linha inicial padrão específica para esta oficina
+      [row] = await db
+        .insert(workshopSettings)
+        .values({
+          workshopId,
+          name,
+          legalName: name,
+          phone,
+          whatsapp: phone,
+          email,
+          technician: `${session?.user.name || "Responsável Técnico"} — Consultor Técnico`,
+        })
+        .returning();
+    }
     let conditions: string[] = WORKSHOP_CONFIG.commercialConditions;
     try {
       if (row.commercialConditions) {
