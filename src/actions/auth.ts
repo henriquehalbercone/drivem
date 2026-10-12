@@ -1,8 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { loginUser, logoutUser } from "@/lib/auth";
-import { fail, refreshAll, type ActionResult } from "@/lib/server-utils";
+import { loginUser, logoutUser, registerWorkshop } from "@/lib/auth";
+import { refreshAll, type ActionResult } from "@/lib/server-utils";
 
 export async function loginAction(input: {
   email: string;
@@ -16,16 +16,19 @@ export async function loginAction(input: {
   return res;
 }
 
-export async function quickDemoLoginAction(): Promise<ActionResult> {
-  let res = await loginUser("demo@oficinacentral.com.br", "mecora123");
+export async function registerAction(input: {
+  workshopName: string;
+  userName: string;
+  email: string;
+  password: string;
+  phone?: string;
+}): Promise<ActionResult<{ user: { id: number; name: string; email: string } }>> {
+  const res = await registerWorkshop(input);
   if (!res.ok) {
-    res = await loginUser("admin@oficina.com.br", "admin123");
-  }
-  if (!res.ok) {
-    return fail("Conta de demonstração não encontrada no banco. Recarregue o seed.");
+    return res;
   }
   refreshAll();
-  return { ok: true };
+  return { ok: true, user: res.user };
 }
 
 export async function logoutAction(): Promise<void> {
@@ -33,3 +36,4 @@ export async function logoutAction(): Promise<void> {
   refreshAll();
   redirect("/login");
 }
+

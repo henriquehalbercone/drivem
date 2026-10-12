@@ -169,6 +169,162 @@ export async function loginUser(
   }
 }
 
+export async function registerWorkshop(input: {
+  workshopName: string;
+  userName: string;
+  email: string;
+  password: string;
+  phone?: string;
+}): Promise<ActionResult<{ user: { id: number; name: string; email: string }; workshop: { id: number; name: string } }>> {
+  try {
+    const cleanWorkshop = String(input.workshopName ?? "").trim();
+    const cleanUserName = String(input.userName ?? "").trim();
+    const cleanEmail = String(input.email ?? "").trim().toLowerCase();
+    const cleanPassword = String(input.password ?? "");
+    const cleanPhone = String(input.phone ?? "").trim();
+
+    if (!cleanWorkshop || cleanWorkshop.length < 2) {
+      return fail("Informe o nome da sua oficina mecânica.");
+    }
+    if (!cleanUserName || cleanUserName.length < 2) {
+      return fail("Informe seu nome completo como responsável.");
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return fail("Informe um e-mail válido para acessar a plataforma.");
+    }
+    if (cleanPassword.length < 6) {
+      return fail("Sua senha deve ter no mínimo 6 caracteres.");
+    }
+
+    // Verifica se já existe um usuário cadastrado com este e-mail
+    const [existingUser] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.email, cleanEmail))
+      .limit(1);
+
+    if (existingUser) {
+      return fail("Já existe uma conta cadastrada com este e-mail. Faça login ou use outro e-mail.");
+    }
+
+    // Gera slug amigável único para a oficina
+    const baseSlug = cleanWorkshop
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "oficina";
+    const slug = `${baseSlug}-${Math.random().toString(36).substring(2, 6)}`;
+
+    const passwordHash = hashPassword(cleanPassword);
+
+    // Criação atômica da oficina, usuário admin, settings e catálogo inicial
+    const result = await db.transaction(async (tx) => {
+      // 1. Cria a oficina (tenant)
+      const [newWorkshop] = await tx
+        .insert(workshops)
+        .values({
+          name: cleanWorkshop,
+          legalName: cleanWorkshop,
+          document: "",
+          phone: cleanPhone || "(11) 99999-9999",
+          email: cleanEmail,
+          slug,
+        })
+        .returning();
+
+      // 2. Cria o usuário administrador vinculado à nova oficina
+      const [newUser] = await tx
+        .insert(users)
+        .values({
+          workshopId: newWorkshop.id,
+          name: cleanUserName,
+          email: cleanEmail,
+          passwordHash,
+          role: "admin",
+          active: true,
+        })
+        .returning();
+
+      // 3. Cria as configurações comerciais iniciais da oficina
+      await tx.insert(workshopSettings).values({
+        workshopId: newWorkshop.id,
+        name: cleanWorkshop,
+        legalName: cleanWorkshop,
+        phone: cleanPhone || "(11) 99999-9999",
+        whatsapp: cleanPhone || "(11) 99999-9999",
+        email: cleanEmail,
+        technician: `${cleanUserName} — Responsável Técnico`,
+      });
+
+      // 4. Cadastra serviços essenciais no catálogo para facilitar o início sem complicação
+      await tx.insert(catalogItems).values([
+        {
+          workshopId: newWorkshop.id,
+          type: "servico",
+          name: "Troca de Óleo e Filtros",
+          sku: "SRV-OLEO",
+          unit: "srv",
+          price: 9000, // R$ 90,00
+          cost: 0,
+          currentStock: 0,
+          minStock: 0,
+        },
+        {
+          workshopId: newWorkshop.id,
+          type: "servico",
+          name: "Alinhamento 3D e Balanceamento",
+          sku: "SRV-ALIN",
+          unit: "srv",
+          price: 14000, // R$ 140,00
+          cost: 0,
+          currentStock: 0,
+          minStock: 0,
+        },
+        {
+          workshopId: newWorkshop.id,
+          type: "servico",
+          name: "Revisão Preventiva Geral (Check-up)",
+          sku: "SRV-REV",
+          unit: "srv",
+          price: 25000, // R$ 250,00
+          cost: 0,
+          currentStock: 0,
+          minStock: 0,
+        },
+        {
+          workshopId: newWorkshop.id,
+          type: "servico",
+          name: "Diagnóstico Computadorizado (Scanner)",
+          sku: "SRV-SCAN",
+          unit: "srv",
+          price: 12000, // R$ 120,00
+          cost: 0,
+          currentStock: 0,
+          minStock: 0,
+        },
+      ]);
+
+      return {
+        user: { id: newUser.id, name: newUser.name, email: newUser.email },
+        workshop: { id: newWorkshop.id, name: newWorkshop.name },
+      };
+    });
+
+    // Cria a sessão com cookie de autenticação imediato
+    await createSession(result.user.id, result.workshop.id);
+
+    return {
+      ok: true,
+      user: result.user,
+      workshop: result.workshop,
+    };
+  } catch (err) {
+    console.error("[mecora] Erro ao cadastrar oficina e usuário:", err);
+    return fail("Não foi possível concluir o cadastro da oficina. Verifique os dados e tente novamente.");
+  }
+}
+
 export async function logoutUser(): Promise<ActionResult> {
   try {
     const cookieStore = await cookies();
@@ -183,3 +339,4 @@ export async function logoutUser(): Promise<ActionResult> {
     return fail("Não foi possível encerrar a sessão.");
   }
 }
+
