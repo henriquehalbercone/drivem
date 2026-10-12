@@ -63,7 +63,7 @@ export default function TermsPage() {
       <section className="space-y-4">
         <h2 className="text-xl font-bold text-white">4. Disponibilidade do Serviço (SLA) e Manutenção</h2>
         <p>
-          O Drivem opera sobre infraestrutura de ponta na nuvem (Cloudflare Workers, D1 e R2), com arquitetura distribuída globalmente.
+          O Drivem opera sobre infraestrutura de ponta na nuvem (Vercel e Supabase com PostgreSQL e Storage dedicado em São Paulo/Brasil), com arquitetura moderna e redundante.
         </p>
         <ul className="list-disc pl-5 space-y-1.5 text-white/80">
           <li>Nosso objetivo operacional é manter disponibilidade de <strong>99,9% (noventa e nove vírgula nove por cento)</strong> do tempo;</li>

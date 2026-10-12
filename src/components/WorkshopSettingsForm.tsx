@@ -716,9 +716,9 @@ export function WorkshopSettingsForm({
                   <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                   Nuvem Segura Ativa
                 </div>
-                <span className="text-[10px] text-stone-500 mt-1 font-medium">Criptografia Edge Global</span>
+                <span className="text-[10px] text-stone-500 mt-1 font-medium">Postgres & Storage Ativos</span>
                 <span className="mt-2 text-xs font-mono font-bold text-stone-700 bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-lg">
-                  Cloudflare D1 & R2
+                  Supabase & Vercel
                 </span>
               </div>
             </div>

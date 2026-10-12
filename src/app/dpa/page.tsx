@@ -70,7 +70,8 @@ export default function DpaPage() {
           dos seguintes sub-processadores de primeira linha mundial, auditados pelas mais rígidas normas internacionais (ISO 27001, SOC 2 Type II):
         </p>
         <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4 text-xs space-y-2 text-white/80">
-          <p><strong>Cloudflare Inc.</strong> — Hospedagem serverless (Workers), banco de dados distribuído (D1) e armazenamento seguro de fotos de vistoria (R2).</p>
+          <p><strong>Vercel Inc.</strong> — Hospedagem e borda serverless (Next.js Edge e Serverless Functions).</p>
+          <p><strong>Supabase Inc.</strong> — Banco de dados relacional PostgreSQL e armazenamento seguro de fotos de vistoria (Supabase Storage).</p>
           <p><strong>Stripe Payments Inc.</strong> — Gateway seguro e certificado PCI-DSS Level 1 para processamento de cartões de crédito e assinaturas.</p>
         </div>
       </section>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { isCloudflareR2Configured, uploadToR2, deleteFromR2 } from "@/lib/storage";
+import { isStorageConfigured, uploadToStorage, deleteFromStorage } from "@/lib/storage";
 import { db } from "@/db";
 import { workOrderAttachments, workOrders } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
@@ -23,12 +23,12 @@ export async function POST(req: NextRequest) {
     const session = await getSession();
     const workshopId = session?.workshop.id ?? 1;
 
-    if (!isCloudflareR2Configured()) {
+    if (!isStorageConfigured()) {
       return NextResponse.json(
         {
           ok: false,
-          error: "Cloudflare R2 ainda não está configurado. Insira as credenciais no arquivo .env.local para habilitar o upload.",
-          code: "R2_NOT_CONFIGURED",
+          error: "Armazenamento Supabase Storage não configurado.",
+          code: "STORAGE_NOT_CONFIGURED",
         },
         { status: 503 },
       );
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
     const uniqueKey = `workshops/${workshopId}/${category}/${Date.now()}-${sanitizedName}`;
 
-    const uploadRes = await uploadToR2({
+    const uploadRes = await uploadToStorage({
       key: uniqueKey,
       body: fileBuffer,
       contentType: file.type,
@@ -114,11 +114,11 @@ export async function POST(req: NextRequest) {
       attachmentId,
     });
   } catch (error) {
-    console.error("[mecora-upload] Erro ao processar upload:", error);
+    console.error("[drivem-upload] Erro ao processar upload:", error);
     return NextResponse.json(
       {
         ok: false,
-        error: error instanceof Error ? error.message : "Erro interno ao enviar arquivo para o Cloudflare R2.",
+        error: error instanceof Error ? error.message : "Erro interno ao enviar arquivo para o Supabase Storage.",
       },
       { status: 500 },
     );
@@ -153,21 +153,21 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ ok: false, error: "Anexo não encontrado." }, { status: 404 });
     }
 
-    // Tenta remover do Cloudflare R2 se configurado
-    if (att.fileKey && isCloudflareR2Configured()) {
+    // Remove do Supabase Storage se configurado
+    if (att.fileKey && isStorageConfigured()) {
       try {
-        await deleteFromR2(att.fileKey);
-      } catch (r2Err) {
-        console.warn("[mecora-upload] Aviso ao remover objeto do R2:", r2Err);
+        await deleteFromStorage(att.fileKey);
+      } catch (storageErr) {
+        console.warn("[drivem-upload] Aviso ao remover objeto do Supabase Storage:", storageErr);
       }
     }
 
-    // Remove do banco de dados D1
+    // Remove do banco de dados
     await db.delete(workOrderAttachments).where(eq(workOrderAttachments.id, attachmentId));
 
     return NextResponse.json({ ok: true, deletedId: attachmentId });
   } catch (error) {
-    console.error("[mecora-upload] Erro ao excluir anexo:", error);
+    console.error("[drivem-upload] Erro ao excluir anexo:", error);
     return NextResponse.json(
       {
         ok: false,

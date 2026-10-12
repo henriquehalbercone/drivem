@@ -15,7 +15,7 @@ export interface CompressionResult {
 }
 
 /**
- * Comprime uma imagem no navegador antes do upload para economizar banda e armazenamento no Cloudflare R2.
+ * Comprime uma imagem no navegador antes do upload para economizar banda e armazenamento no Supabase Storage.
  * Reduz fotos pesadas de celulares (4MB-12MB) para ~100-200KB em WebP com resolução máxima de 1280px.
  */
 export async function compressImage(

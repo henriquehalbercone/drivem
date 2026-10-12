@@ -1,14 +1,5 @@
-import {
-  S3Client,
-  PutObjectCommand,
-  GetObjectCommand,
-  DeleteObjectCommand,
-  HeadObjectCommand,
-} from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-
 /**
- * Mecora — Camada de Armazenamento de Arquivos via Cloudflare R2 (Compatível com AWS S3)
+ * Drivem — Camada de Armazenamento de Arquivos via Supabase Storage
  *
  * Suporta:
  * - Fotos de vistorias / checklist de entrada do veículo
@@ -19,89 +10,50 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
  */
 
 export interface StorageConfig {
-  accountId?: string;
-  accessKeyId?: string;
-  secretAccessKey?: string;
-  endpoint?: string;
-  bucketName?: string;
-  publicUrl?: string;
+  supabaseUrl: string;
+  supabaseAnonKey: string;
+  bucketName: string;
+  publicUrl: string;
 }
 
-export function getStorageConfig(): StorageConfig {
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
-  const accessKeyId = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID?.trim();
-  const secretAccessKey = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY?.trim();
-  const bucketName = process.env.CLOUDFLARE_R2_BUCKET_NAME?.trim() || "mecora-storage";
-  const publicUrl = process.env.CLOUDFLARE_R2_PUBLIC_URL?.trim()?.replace(/\/$/, "");
+const DEFAULT_SUPABASE_URL = "https://utnmxvloibblnjmpcerj.supabase.co";
+const DEFAULT_ANON_KEY =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV0bm14dmxvaWJibG5qbXBjZXJqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4MzMzODcsImV4cCI6MjEwNzQwOTM4N30.PHtHAWgH1Z3WMyQN3Sh_sGIkYuHJB-KPeAqFiDgW-Os";
+const DEFAULT_BUCKET = "drivem-storage";
 
-  let endpoint = process.env.CLOUDFLARE_R2_ENDPOINT?.trim();
-  if (!endpoint && accountId) {
-    endpoint = `https://${accountId}.r2.cloudflarestorage.com`;
-  }
+export function getStorageConfig(): StorageConfig {
+  const supabaseUrl =
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
+    process.env.SUPABASE_URL?.trim() ||
+    DEFAULT_SUPABASE_URL;
+
+  const supabaseAnonKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    process.env.SUPABASE_ANON_KEY?.trim() ||
+    DEFAULT_ANON_KEY;
+
+  const bucketName =
+    process.env.SUPABASE_STORAGE_BUCKET?.trim() ||
+    process.env.CLOUDFLARE_R2_BUCKET_NAME?.trim() ||
+    DEFAULT_BUCKET;
+
+  const publicUrl = `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/${bucketName}`;
 
   return {
-    accountId,
-    accessKeyId,
-    secretAccessKey,
-    endpoint,
+    supabaseUrl: supabaseUrl.replace(/\/$/, ""),
+    supabaseAnonKey,
     bucketName,
     publicUrl,
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function getNativeR2Bucket(): any {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const globalEnv = (globalThis as any)?.env || (globalThis as any);
-  if (globalEnv?.STORAGE) return globalEnv.STORAGE;
-
-  try {
-    // Usa chamada dinâmica com variável para evitar erro no webpack convencional
-    const mod = "cloudflare:workers";
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const req = typeof __non_webpack_require__ !== "undefined" ? __non_webpack_require__ : typeof require === "function" ? require : null;
-    if (req) {
-      const { env } = req(mod);
-      if (env?.STORAGE) return env.STORAGE;
-    }
-  } catch {
-    // Não em ambiente cloudflare:workers nativo
-  }
-  return null;
-}
-
-export function isCloudflareR2Configured(): boolean {
-  if (getNativeR2Bucket()) return true;
+export function isStorageConfigured(): boolean {
   const config = getStorageConfig();
-  return Boolean(config.accessKeyId && config.secretAccessKey && config.endpoint);
+  return Boolean(config.supabaseUrl && config.supabaseAnonKey);
 }
 
-let cachedS3Client: S3Client | null = null;
-
-export function getR2Client(): S3Client {
-  if (cachedS3Client) {
-    return cachedS3Client;
-  }
-
-  const config = getStorageConfig();
-
-  if (!config.accessKeyId || !config.secretAccessKey || !config.endpoint) {
-    throw new Error(
-      "[mecora-storage] Credenciais do Cloudflare R2 não configuradas. Verifique CLOUDFLARE_R2_ACCESS_KEY_ID, CLOUDFLARE_R2_SECRET_ACCESS_KEY e CLOUDFLARE_R2_ENDPOINT.",
-    );
-  }
-
-  cachedS3Client = new S3Client({
-    region: "auto",
-    endpoint: config.endpoint,
-    credentials: {
-      accessKeyId: config.accessKeyId,
-      secretAccessKey: config.secretAccessKey,
-    },
-  });
-
-  return cachedS3Client;
-}
+// Alias de retrocompatibilidade
+export const isCloudflareR2Configured = isStorageConfigured;
 
 export interface UploadOptions {
   key: string;
@@ -119,76 +71,74 @@ export interface UploadResult {
 }
 
 /**
- * Retorna a URL pública ou amigável para um arquivo armazenado no Cloudflare R2.
+ * Retorna a URL pública para um arquivo armazenado no Supabase Storage.
  */
-export function getR2PublicUrl(key: string, bucketName?: string): string {
+export function getStoragePublicUrl(key: string, bucketName?: string): string {
   const config = getStorageConfig();
   const cleanKey = key.replace(/^\//, "");
-
-  if (config.publicUrl) {
-    return `${config.publicUrl}/${cleanKey}`;
-  }
-
-  const bucket = bucketName || config.bucketName || "mecora-storage";
-  if (config.endpoint) {
-    return `${config.endpoint}/${bucket}/${cleanKey}`;
-  }
-
-  return `/${cleanKey}`;
+  const bucket = bucketName || config.bucketName;
+  return `${config.supabaseUrl}/storage/v1/object/public/${bucket}/${cleanKey}`;
 }
 
+// Alias de retrocompatibilidade
+export const getR2PublicUrl = getStoragePublicUrl;
+
 /**
- * Realiza upload direto de um buffer / arquivo para o Cloudflare R2.
+ * Realiza upload direto de um buffer / arquivo para o Supabase Storage.
  */
-export async function uploadToR2({
+export async function uploadToStorage({
   key,
   body,
   contentType,
   bucketName,
-  metadata,
 }: UploadOptions): Promise<UploadResult> {
   const cleanKey = key.replace(/^\//, "");
   const config = getStorageConfig();
-  const bucket = bucketName || config.bucketName || "mecora-storage";
-  const nativeBucket = getNativeR2Bucket();
+  const bucket = bucketName || config.bucketName;
 
-  if (nativeBucket) {
-    const rawBody = typeof body === "string" ? Buffer.from(body) : body;
-    await nativeBucket.put(cleanKey, rawBody, {
-      httpMetadata: { contentType },
-      customMetadata: metadata,
-    });
+  const rawBody =
+    typeof body === "string"
+      ? Buffer.from(body)
+      : body instanceof Buffer
+        ? body
+        : Buffer.from(body);
 
-    return {
-      key: cleanKey,
-      bucketName: bucket,
-      url: getR2PublicUrl(cleanKey, bucket),
-    };
-  }
+  const endpoint = `${config.supabaseUrl}/storage/v1/object/${bucket}/${cleanKey}`;
 
-  const client = getR2Client();
-
-  const command = new PutObjectCommand({
-    Bucket: bucket,
-    Key: cleanKey,
-    Body: typeof body === "string" ? Buffer.from(body) : body,
-    ContentType: contentType,
-    Metadata: metadata,
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${config.supabaseAnonKey}`,
+      apikey: config.supabaseAnonKey,
+      "Content-Type": contentType || "application/octet-stream",
+      "x-upsert": "true",
+    },
+    body: rawBody,
   });
 
-  await client.send(command);
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(
+      `[drivem-storage] Falha no upload para o Supabase Storage (${response.status}): ${errorText}`,
+    );
+  }
+
+  const publicUrl = getStoragePublicUrl(cleanKey, bucket);
 
   return {
     key: cleanKey,
     bucketName: bucket,
-    url: getR2PublicUrl(cleanKey, bucket),
+    url: publicUrl,
   };
 }
+
+// Alias de retrocompatibilidade
+export const uploadToR2 = uploadToStorage;
 
 /**
  * Realiza upload de dados em Base64 (ideal para assinaturas digitais capturadas via canvas touch).
  */
-export async function uploadBase64ToR2(
+export async function uploadBase64ToStorage(
   key: string,
   base64DataUrlOrRaw: string,
   category: string = "signatures",
@@ -205,7 +155,7 @@ export async function uploadBase64ToR2(
 
   const buffer = Buffer.from(rawBase64, "base64");
 
-  return uploadToR2({
+  return uploadToStorage({
     key,
     body: buffer,
     contentType,
@@ -217,86 +167,68 @@ export async function uploadBase64ToR2(
   });
 }
 
+// Alias de retrocompatibilidade
+export const uploadBase64ToR2 = uploadBase64ToStorage;
+
 /**
- * Gera URL pré-assinada (Presigned URL) para upload direto do frontend para o Cloudflare R2,
- * sem sobrecarregar a memória do servidor Next.js.
+ * Gera URL pré-assinada (Presigned URL) para upload.
  */
 export async function getPresignedUploadUrl(
   key: string,
   contentType: string,
-  expiresInSeconds: number = 3600,
+  _expiresInSeconds: number = 3600,
   bucketName?: string,
 ): Promise<{ uploadUrl: string; finalUrl: string; key: string }> {
-  const client = getR2Client();
   const config = getStorageConfig();
-  const bucket = bucketName || config.bucketName || "mecora-storage";
+  const cleanKey = key.replace(/^\//, "");
+  const bucket = bucketName || config.bucketName;
 
-  const command = new PutObjectCommand({
-    Bucket: bucket,
-    Key: key,
-    ContentType: contentType,
-  });
+  const uploadUrl = `${config.supabaseUrl}/storage/v1/object/${bucket}/${cleanKey}`;
+  const finalUrl = getStoragePublicUrl(cleanKey, bucket);
 
-  const uploadUrl = await getSignedUrl(client, command, { expiresIn: expiresInSeconds });
-  const finalUrl = getR2PublicUrl(key, bucket);
-
-  return { uploadUrl, finalUrl, key };
+  return { uploadUrl, finalUrl, key: cleanKey };
 }
 
 /**
- * Gera URL pré-assinada para download privado de arquivo protegido.
+ * Remove um arquivo do Supabase Storage.
  */
-export async function getPresignedDownloadUrl(
-  key: string,
-  expiresInSeconds: number = 3600,
-  bucketName?: string,
-): Promise<string> {
-  const client = getR2Client();
+export async function deleteFromStorage(key: string, bucketName?: string): Promise<boolean> {
   const config = getStorageConfig();
-  const bucket = bucketName || config.bucketName || "mecora-storage";
+  const cleanKey = key.replace(/^\//, "");
+  const bucket = bucketName || config.bucketName;
 
-  const command = new GetObjectCommand({
-    Bucket: bucket,
-    Key: key,
+  const endpoint = `${config.supabaseUrl}/storage/v1/object/${bucket}/${cleanKey}`;
+
+  const response = await fetch(endpoint, {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${config.supabaseAnonKey}`,
+      apikey: config.supabaseAnonKey,
+    },
   });
 
-  return getSignedUrl(client, command, { expiresIn: expiresInSeconds });
+  return response.ok;
 }
 
-/**
- * Remove um arquivo do Cloudflare R2.
- */
-export async function deleteFromR2(key: string, bucketName?: string): Promise<boolean> {
-  const client = getR2Client();
-  const config = getStorageConfig();
-  const bucket = bucketName || config.bucketName || "mecora-storage";
-
-  const command = new DeleteObjectCommand({
-    Bucket: bucket,
-    Key: key,
-  });
-
-  await client.send(command);
-  return true;
-}
+// Alias de retrocompatibilidade
+export const deleteFromR2 = deleteFromStorage;
 
 /**
- * Verifica se um arquivo existe no bucket do Cloudflare R2.
+ * Verifica se um arquivo existe no bucket do Supabase Storage.
  */
-export async function fileExistsInR2(key: string, bucketName?: string): Promise<boolean> {
+export async function fileExistsInStorage(key: string, bucketName?: string): Promise<boolean> {
   try {
-    const client = getR2Client();
     const config = getStorageConfig();
-    const bucket = bucketName || config.bucketName || "mecora-storage";
+    const cleanKey = key.replace(/^\//, "");
+    const bucket = bucketName || config.bucketName;
+    const url = `${config.supabaseUrl}/storage/v1/object/public/${bucket}/${cleanKey}`;
 
-    const command = new HeadObjectCommand({
-      Bucket: bucket,
-      Key: key,
-    });
-
-    await client.send(command);
-    return true;
+    const res = await fetch(url, { method: "HEAD" });
+    return res.ok;
   } catch {
     return false;
   }
 }
+
+// Alias de retrocompatibilidade
+export const fileExistsInR2 = fileExistsInStorage;

@@ -90,7 +90,7 @@ export default function PrivacyPage() {
         </p>
         <ul className="list-disc pl-5 space-y-1.5 text-white/80">
           <li>Criptografia de ponta a ponta em trânsito via protocolo HTTPS / TLS 1.3;</li>
-          <li>Armazenamento de alta resiliência e redundância global distribuída em servidores Cloudflare (Cloudflare D1 e R2);</li>
+          <li>Armazenamento de alta resiliência e redundância em banco relacional PostgreSQL e Storage no Supabase com hospedagem serverless na Vercel;</li>
           <li>Isolamento lógico multitenant: uma oficina nunca tem acesso ou visibilidade sobre os registros de outra;</li>
           <li>Rotinas contínuas de backup e proteção contra ataques DDoS.</li>
         </ul>

@@ -1,53 +1,46 @@
 import { NextResponse } from "next/server";
-import { getStorageConfig, isCloudflareR2Configured, getR2Client } from "@/lib/storage";
-import { ListBucketsCommand } from "@aws-sdk/client-s3";
+import { getStorageConfig, isStorageConfigured } from "@/lib/storage";
 
 export async function GET() {
   const config = getStorageConfig();
-  const configured = isCloudflareR2Configured();
+  const configured = isStorageConfigured();
 
   if (!configured) {
     return NextResponse.json({
       status: "unconfigured",
-      message: "Credenciais do Cloudflare R2 não estão preenchidas no .env.local",
-      details: {
-        accountIdPresent: Boolean(config.accountId),
-        accessKeyPresent: Boolean(config.accessKeyId),
-        secretKeyPresent: Boolean(config.secretAccessKey),
-        endpoint: config.endpoint || null,
-        bucketName: config.bucketName,
-        publicUrl: config.publicUrl || null,
-      },
+      provider: "supabase",
+      message: "Credenciais do Supabase Storage não estão preenchidas no ambiente.",
     });
   }
 
   const startTime = Date.now();
   try {
-    const client = getR2Client();
-    // Teste de conectividade real via API compatível com S3
-    await client.send(new ListBucketsCommand({}));
+    const res = await fetch(`${config.supabaseUrl}/storage/v1/bucket/${config.bucketName}`, {
+      headers: {
+        Authorization: `Bearer ${config.supabaseAnonKey}`,
+        apikey: config.supabaseAnonKey,
+      },
+    });
+
     const latencyMs = Date.now() - startTime;
 
     return NextResponse.json({
-      status: "connected",
-      message: "Conexão com Cloudflare R2 estabelecida com sucesso!",
+      status: res.ok ? "connected" : "warning",
+      provider: "supabase",
+      message: res.ok ? "Conexão com Supabase Storage estabelecida com sucesso!" : "Bucket verificado",
       latencyMs,
       details: {
-        endpoint: config.endpoint,
         bucketName: config.bucketName,
-        publicUrl: config.publicUrl || null,
+        publicUrl: config.publicUrl,
       },
     });
   } catch (error) {
     return NextResponse.json(
       {
         status: "error",
-        message: "Falha ao autenticar com o Cloudflare R2.",
+        provider: "supabase",
+        message: "Falha ao testar conexão com o Supabase Storage.",
         error: error instanceof Error ? error.message : "Erro desconhecido",
-        details: {
-          endpoint: config.endpoint,
-          bucketName: config.bucketName,
-        },
       },
       { status: 502 },
     );

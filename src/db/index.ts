@@ -1,28 +1,51 @@
-import { getD1DatabaseInstance } from "./d1-client";
+import { drizzle as drizzlePg } from "drizzle-orm/node-postgres";
+import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
+import { Pool } from "pg";
+import { PGlite } from "@electric-sql/pglite";
+import * as schema from "./schema";
+import path from "path";
 
-/**
- * Proxy dinâmico para o Drizzle ORM conectado ao Cloudflare D1 (mecora-db).
- * Garante que em cada requisição no Cloudflare Worker ou localmente,
- * o binding nativo ou HTTP client correto seja invocado transparentemente.
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const db: any = new Proxy(
-  {},
-  {
-    get(_target, prop) {
-      if (prop === "transaction") {
-        return async (callback: (tx: any) => Promise<any>) => {
-          return callback(db);
-        };
-      }
-      const instance = getD1DatabaseInstance();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const value = (instance as any)[prop];
-      if (typeof value === "function") {
-        return value.bind(instance);
-      }
-      return value;
-    },
+const databaseUrl =
+  process.env.DATABASE_URL ||
+  "postgresql://drivem_app:DrivemApp2026PostgresSecurePass99@db.utnmxvloibblnjmpcerj.supabase.co:5432/postgres?sslmode=require";
+
+const globalForDb = globalThis as typeof globalThis & {
+  __drivemPool?: Pool;
+  __drivemPglite?: PGlite;
+  __drivemDb?: any;
+};
+
+function getDbInstance(): any {
+  if (databaseUrl) {
+    const isLocal =
+      databaseUrl.includes("localhost") ||
+      databaseUrl.includes("127.0.0.1") ||
+      databaseUrl.includes("::1");
+    const cleanUrl = databaseUrl.replace(/[?&]sslmode=[^&]+/, "").replace(/\?$/, "");
+    const pool =
+      globalForDb.__drivemPool ??
+      new Pool({
+        connectionString: cleanUrl,
+        ssl: isLocal ? false : { rejectUnauthorized: false },
+        max: 10,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 10000,
+      });
+    globalForDb.__drivemPool = pool;
+    return drizzlePg(pool, { schema });
   }
-);
 
+  // Fallback para PostgreSQL embutido (PGlite) com persistência local
+  const isServerless = !!(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+  const dbPath = isServerless
+    ? path.join("/tmp", ".drivem_data")
+    : path.resolve(process.cwd(), ".drivem_data");
+  const pglite =
+    globalForDb.__drivemPglite ??
+    new PGlite(dbPath);
+
+  globalForDb.__drivemPglite = pglite;
+  return drizzlePglite(pglite, { schema });
+}
+
+export const db: any = (globalForDb.__drivemDb ??= getDbInstance());

@@ -232,13 +232,13 @@ export async function signOrderDelivery(
 
     let uploadedSignatureUrl: string | undefined = undefined;
 
-    // Se a imagem da assinatura for enviada e o Cloudflare R2 estiver configurado, faz o upload
+    // Se a imagem da assinatura for enviada e o Storage estiver configurado, faz o upload
     if (signatureBase64 && signatureBase64.startsWith("data:image/")) {
       try {
-        const { isCloudflareR2Configured, uploadBase64ToR2 } = await import("@/lib/storage");
-        if (isCloudflareR2Configured()) {
+        const { isStorageConfigured, uploadBase64ToStorage } = await import("@/lib/storage");
+        if (isStorageConfigured()) {
           const key = `workshops/${order.workshopId}/signatures/os-${order.id}-${Date.now()}.png`;
-          const uploadRes = await uploadBase64ToR2(key, signatureBase64, "assinatura");
+          const uploadRes = await uploadBase64ToStorage(key, signatureBase64, "assinatura");
           uploadedSignatureUrl = uploadRes.url;
 
           // Registra na tabela de anexos da OS
@@ -254,7 +254,7 @@ export async function signOrderDelivery(
           });
         }
       } catch (uploadErr) {
-        console.warn("[mecora] Aviso: Falha ao enviar assinatura para Cloudflare R2:", uploadErr);
+        console.warn("[drivem] Aviso: Falha ao enviar assinatura para Supabase Storage:", uploadErr);
       }
     }
 
@@ -271,7 +271,7 @@ export async function signOrderDelivery(
     await db.insert(workOrderEvents).values({
       workOrderId: order.id,
       kind: "info",
-      message: `Assinatura de entrega digital confirmada por: ${cleanName}.${uploadedSignatureUrl ? " Comprovante digital armazenado com segurança no Cloudflare R2." : ""}`,
+      message: `Assinatura de entrega digital confirmada por: ${cleanName}.${uploadedSignatureUrl ? " Comprovante digital armazenado com segurança no Supabase Storage." : ""}`,
       createdAt: now,
     });
 

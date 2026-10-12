@@ -460,10 +460,10 @@ export async function signOrderIntake(
 
     if (signatureBase64 && signatureBase64.startsWith("data:image/")) {
       try {
-        const { isCloudflareR2Configured, uploadBase64ToR2 } = await import("@/lib/storage");
-        if (isCloudflareR2Configured()) {
+        const { isStorageConfigured, uploadBase64ToStorage } = await import("@/lib/storage");
+        if (isStorageConfigured()) {
           const key = `workshops/${order.workshopId}/signatures/intake-os-${order.id}-${Date.now()}.png`;
-          const uploadRes = await uploadBase64ToR2(key, signatureBase64, "assinatura");
+          const uploadRes = await uploadBase64ToStorage(key, signatureBase64, "assinatura");
           uploadedSignatureUrl = uploadRes.url;
 
           await db.insert(workOrderAttachments).values({
@@ -478,7 +478,7 @@ export async function signOrderIntake(
           });
         }
       } catch (uploadErr) {
-        console.warn("[mecora] Falha ao enviar assinatura de entrada para Cloudflare R2:", uploadErr);
+        console.warn("[drivem] Falha ao enviar assinatura de entrada para Supabase Storage:", uploadErr);
       }
     }
 
@@ -504,7 +504,7 @@ export async function signOrderIntake(
     await db.insert(workOrderEvents).values({
       workOrderId: order.id,
       kind: "info",
-      message: `Assinatura de entrada e autorização de vistoria confirmada por: ${cleanName}.${uploadedSignatureUrl ? " Comprovante digital arquivado no Cloudflare R2." : ""}`,
+      message: `Assinatura de entrada e autorização de vistoria confirmada por: ${cleanName}.${uploadedSignatureUrl ? " Comprovante digital arquivado no Supabase Storage." : ""}`,
       createdAt: now,
     });
 
