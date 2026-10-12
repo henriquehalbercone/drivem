@@ -34,7 +34,6 @@ export function getStorageConfig(): StorageConfig {
 
   const bucketName =
     process.env.SUPABASE_STORAGE_BUCKET?.trim() ||
-    process.env.CLOUDFLARE_R2_BUCKET_NAME?.trim() ||
     DEFAULT_BUCKET;
 
   const publicUrl = `${supabaseUrl.replace(/\/$/, "")}/storage/v1/object/public/${bucketName}`;

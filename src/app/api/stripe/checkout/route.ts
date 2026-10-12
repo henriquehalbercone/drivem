@@ -16,11 +16,11 @@ export async function GET(request: Request) {
   }
 
   const workshopId = session.workshop.id;
-  const currentWorkshop = await db
+  const [currentWorkshop] = await db
     .select()
     .from(workshops)
     .where(eq(workshops.id, workshopId))
-    .get();
+    .limit(1);
 
   if (!currentWorkshop) {
     return new Response(JSON.stringify({ error: "Oficina não encontrada" }), {

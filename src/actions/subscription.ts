@@ -18,7 +18,7 @@ export async function getWorkshopSubscriptionAction(): Promise<SubscriptionDetai
   const session = await getSession();
   const workshopId = session?.workshop.id ?? 1;
 
-  const currentWorkshop = await db
+  const [currentWorkshop] = await db
     .select({
       subscriptionStatus: workshops.subscriptionStatus,
       stripeSubscriptionId: workshops.stripeSubscriptionId,
@@ -28,7 +28,7 @@ export async function getWorkshopSubscriptionAction(): Promise<SubscriptionDetai
     })
     .from(workshops)
     .where(eq(workshops.id, workshopId))
-    .get();
+    .limit(1);
 
   const status = currentWorkshop?.subscriptionStatus || "trialing";
   const hasSubscription = Boolean(currentWorkshop?.stripeSubscriptionId);

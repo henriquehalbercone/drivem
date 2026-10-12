@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 
-// Instância singleton do Stripe adaptada com FetchHttpClient para Cloudflare Workers / Edge
+// Instância singleton do Stripe com FetchHttpClient nativo para Next.js / Vercel
 export function getStripe(): Stripe {
   const secretKey =
     process.env.STRIPE_SECRET_KEY ||

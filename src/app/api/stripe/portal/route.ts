@@ -16,11 +16,11 @@ export async function GET(request: Request) {
   }
 
   const workshopId = session.workshop.id;
-  const currentWorkshop = await db
+  const [currentWorkshop] = await db
     .select()
     .from(workshops)
     .where(eq(workshops.id, workshopId))
-    .get();
+    .limit(1);
 
   if (!currentWorkshop?.stripeCustomerId) {
     // Se ainda não tem cliente na Stripe, redireciona para o checkout

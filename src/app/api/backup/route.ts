@@ -39,13 +39,16 @@ export async function GET(request: Request) {
   const dateStr = new Date().toISOString().split("T")[0];
 
   // 1. Coleta dos dados base da oficina
-  const [wConfig, wInfo, custList, catList, mechList] = await Promise.all([
-    db.select().from(workshopSettings).where(eq(workshopSettings.workshopId, workshopId)).get(),
-    db.select().from(workshops).where(eq(workshops.id, workshopId)).get(),
+  const [wConfigRows, wInfoRows, custList, catList, mechList] = await Promise.all([
+    db.select().from(workshopSettings).where(eq(workshopSettings.workshopId, workshopId)).limit(1),
+    db.select().from(workshops).where(eq(workshops.id, workshopId)).limit(1),
     db.select().from(customers).where(eq(customers.workshopId, workshopId)),
     db.select().from(catalogItems).where(eq(catalogItems.workshopId, workshopId)),
     db.select().from(mechanics).where(eq(mechanics.workshopId, workshopId)),
   ]);
+
+  const wConfig = wConfigRows[0] || null;
+  const wInfo = wInfoRows[0] || null;
 
   const customerIds = custList.map((c) => c.id);
   const vehList =
@@ -53,20 +56,22 @@ export async function GET(request: Request) {
       ? await db.select().from(vehicles).where(inArray(vehicles.customerId, customerIds))
       : [];
 
-  const [ordersList, quotesList, timeList] = await Promise.all([
+  const [ordersList, quotesList] = await Promise.all([
     db.select().from(workOrders).where(eq(workOrders.workshopId, workshopId)),
     db.select().from(quotes).where(eq(quotes.workshopId, workshopId)),
-    db.select().from(workOrderTimeEntries).where(eq(workOrderTimeEntries.workshopId, workshopId)),
   ]);
 
   const orderIds = ordersList.map((o) => o.id);
-  const [orderItemsList, paymentList] = await Promise.all([
+  const [orderItemsList, paymentList, timeList] = await Promise.all([
     orderIds.length > 0
       ? db.select().from(workOrderItems).where(inArray(workOrderItems.workOrderId, orderIds))
-      : Promise.resolve([]),
+      : [],
     orderIds.length > 0
       ? db.select().from(payments).where(inArray(payments.workOrderId, orderIds))
-      : Promise.resolve([]),
+      : [],
+    orderIds.length > 0
+      ? db.select().from(workOrderTimeEntries).where(inArray(workOrderTimeEntries.workOrderId, orderIds))
+      : [],
   ]);
 
   const quoteIds = quotesList.map((q) => q.id);
