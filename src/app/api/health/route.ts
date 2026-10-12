@@ -11,7 +11,6 @@ export async function GET() {
       status: "healthy",
       database: "connected",
       rows: res.rows || res,
-      envHasDbUrl: Boolean(process.env.DATABASE_URL),
     });
   } catch (error: any) {
     console.error("[health] Erro ao verificar banco de dados:", error);
@@ -19,11 +18,6 @@ export async function GET() {
       {
         ok: false,
         error: error?.message || String(error),
-        code: error?.code,
-        cause: error?.cause ? String(error.cause) : undefined,
-        stack: error?.stack,
-        envHasDbUrl: Boolean(process.env.DATABASE_URL),
-        dbUrlPrefix: process.env.DATABASE_URL ? process.env.DATABASE_URL.slice(0, 25) : "none",
       },
       { status: 500 },
     );

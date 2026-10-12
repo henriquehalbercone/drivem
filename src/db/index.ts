@@ -7,7 +7,7 @@ import path from "path";
 
 const databaseUrl =
   process.env.DATABASE_URL ||
-  "postgresql://drivem_app:DrivemApp2026PostgresSecurePass99@db.utnmxvloibblnjmpcerj.supabase.co:5432/postgres?sslmode=require";
+  "postgresql://drivem_app.utnmxvloibblnjmpcerj:DrivemApp2026PostgresSecurePass99@aws-1-sa-east-1.pooler.supabase.com:5432/postgres";
 
 const globalForDb = globalThis as typeof globalThis & {
   __drivemPool?: Pool;
