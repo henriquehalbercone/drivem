@@ -24,7 +24,9 @@
     "CLOUDFLARE_D1_DATABASE_ID": "37f22e23-a951-4a8c-b528-c4bce6380159",
     "CLOUDFLARE_R2_BUCKET_NAME": "mecora-storage",
     "CLOUDFLARE_R2_PUBLIC_URL": "https://pub-10edab99ff7747db9efafec627152287.r2.dev",
-    "NEXT_PUBLIC_APP_URL": "https://mecora.henriquehalbercone.workers.dev"
+    "NEXT_PUBLIC_APP_URL": "https://mecora.henriquehalbercone.workers.dev",
+    "BETTER_AUTH_URL": "https://mecora.henriquehalbercone.workers.dev",
+    "BETTER_AUTH_SECRET": "7145caf81c9a4dd7c89f11766e88a81ccbe6e8a5d5a379ee7fbee5d9b84b0b16"
   },
   "observability": {
     "enabled": true,
