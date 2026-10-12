@@ -23,12 +23,10 @@ export default async function PublicTrackingPage({ params }: { params: Promise<{
     notFound();
   }
 
-  const [order, workshop] = await Promise.all([
-    getWorkOrder(raw.trim()),
-    getWorkshopConfig(),
-  ]);
-
+  const order = await getWorkOrder(raw.trim());
   if (!order) notFound();
+
+  const workshop = await getWorkshopConfig(order.workshopId);
 
   return <PublicOrderTrackingView order={order} workshop={workshop} />;
 }

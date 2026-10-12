@@ -23,12 +23,10 @@ export default async function PublicQuotePage({ params }: { params: Promise<{ id
     notFound();
   }
 
-  const [quote, workshop] = await Promise.all([
-    getQuote(raw.trim()),
-    getWorkshopConfig(),
-  ]);
-
+  const quote = await getQuote(raw.trim());
   if (!quote) notFound();
+
+  const workshop = await getWorkshopConfig(quote.workshopId);
 
   return <PublicQuoteView quote={quote} workshop={workshop} />;
 }

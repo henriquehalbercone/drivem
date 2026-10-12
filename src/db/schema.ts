@@ -359,6 +359,8 @@ export const workOrderEvents = pgTable(
     fromStatus: text("from_status").$type<OsStatus>(),
     toStatus: text("to_status").$type<OsStatus>(),
     note: text("note").notNull().default(""),
+    kind: text("kind").notNull().default("status"),
+    message: text("message").notNull().default(""),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("work_order_events_order_idx").on(t.workOrderId)],

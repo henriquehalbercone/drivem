@@ -5,14 +5,55 @@ import { workshopSettings, workshops } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { WORKSHOP_CONFIG, type WorkshopConfig } from "@/lib/workshop";
 
-export const getWorkshopConfig = cache(async (): Promise<WorkshopConfig> => {
+export const getWorkshopConfig = cache(async (explicitWorkshopId?: number): Promise<WorkshopConfig> => {
   try {
-    const session = await getSession();
-    const workshopId = session?.workshop.id;
+    const session = await getSession().catch(() => null);
+    let workshopId = explicitWorkshopId || session?.workshop?.id;
+
     if (!workshopId) {
+      const [first] = await db.select({ id: workshops.id }).from(workshops).limit(1);
+      workshopId = first?.id || 2;
+    }
+
+    let [row] = await db
+      .select()
+      .from(workshopSettings)
+      .where(eq(workshopSettings.workshopId, workshopId))
+      .limit(1);
+
+    if (!row) {
+      // Se não houver configurações criadas, busca os dados da tabela workshops
+      const [w] = await db
+        .select()
+        .from(workshops)
+        .where(eq(workshops.id, workshopId))
+        .limit(1);
+
+      if (w) {
+        const name = w.name || session?.workshop?.name || WORKSHOP_CONFIG.name;
+        const email = w.email || session?.user?.email || WORKSHOP_CONFIG.email;
+        const phone = w.phone || WORKSHOP_CONFIG.phone;
+
+        // Cria a linha inicial padrão específica para esta oficina
+        [row] = await db
+          .insert(workshopSettings)
+          .values({
+            workshopId: w.id,
+            name,
+            legalName: name,
+            phone,
+            whatsapp: phone,
+            email,
+            technician: `${session?.user?.name || "Responsável Técnico"} — Consultor Técnico`,
+          })
+          .returning();
+      }
+    }
+
+    if (!row) {
       return {
-        name: "Minha Oficina",
-        legalName: "Minha Oficina",
+        name: session?.workshop?.name || "Auto Mecânica Halbercone",
+        legalName: "Auto Mecânica Halbercone",
         document: "",
         phone: "",
         whatsapp: "",
@@ -34,38 +75,6 @@ export const getWorkshopConfig = cache(async (): Promise<WorkshopConfig> => {
       };
     }
 
-    let [row] = await db
-      .select()
-      .from(workshopSettings)
-      .where(eq(workshopSettings.workshopId, workshopId))
-      .limit(1);
-
-    if (!row) {
-      // Se não houver configurações criadas, busca os dados da tabela workshops
-      const [w] = await db
-        .select()
-        .from(workshops)
-        .where(eq(workshops.id, workshopId))
-        .limit(1);
-
-      const name = w?.name || session?.workshop.name || WORKSHOP_CONFIG.name;
-      const email = w?.email || session?.user.email || WORKSHOP_CONFIG.email;
-      const phone = w?.phone || WORKSHOP_CONFIG.phone;
-
-      // Cria a linha inicial padrão específica para esta oficina
-      [row] = await db
-        .insert(workshopSettings)
-        .values({
-          workshopId,
-          name,
-          legalName: name,
-          phone,
-          whatsapp: phone,
-          email,
-          technician: `${session?.user.name || "Responsável Técnico"} — Consultor Técnico`,
-        })
-        .returning();
-    }
     let conditions: string[] = WORKSHOP_CONFIG.commercialConditions;
     try {
       if (row.commercialConditions) {
@@ -78,13 +87,13 @@ export const getWorkshopConfig = cache(async (): Promise<WorkshopConfig> => {
 
     return {
       id: row.id,
-      name: row.name || session?.workshop.name || "Minha Oficina",
-      legalName: row.legalName || row.name || session?.workshop.name || "Minha Oficina",
+      name: row.name || session?.workshop?.name || "Auto Mecânica Halbercone",
+      legalName: row.legalName || row.name || session?.workshop?.name || "Auto Mecânica Halbercone",
       document: row.document || "",
       stateRegistration: row.stateRegistration || "",
       phone: row.phone || "",
       whatsapp: row.whatsapp || row.phone || "",
-      email: row.email || session?.user.email || "",
+      email: row.email || session?.user?.email || "",
       website: row.website || "",
       pixKey: row.pixKey || "",
       pixKeyType: row.pixKeyType || "Pix",
@@ -98,16 +107,16 @@ export const getWorkshopConfig = cache(async (): Promise<WorkshopConfig> => {
         state: row.state || "",
         zipCode: row.zipCode || "",
       },
-      technician: row.technician || `${session?.user.name || "Responsável Técnico"} — Consultor Técnico`,
+      technician: row.technician || `${session?.user?.name || "Responsável Técnico"} — Consultor Técnico`,
       defaultWarranty: row.defaultWarranty || WORKSHOP_CONFIG.defaultWarranty,
       commercialConditions: conditions,
       logoUrl: row.logoUrl || undefined,
     };
   } catch (error) {
-    console.error("[mecora] Erro ao carregar configurações da oficina:", error);
+    console.error("[drivem] Erro ao carregar configurações da oficina:", error);
     return {
-      name: "Minha Oficina",
-      legalName: "Minha Oficina",
+      name: "Auto Mecânica Halbercone",
+      legalName: "Auto Mecânica Halbercone",
       document: "",
       phone: "",
       whatsapp: "",

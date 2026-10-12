@@ -317,7 +317,11 @@ export async function getWorkOrder(idOrToken: number | string) {
     mechanicId: o.mechanicId,
     mechanicName: mech?.name ?? null,
     items,
-    events,
+    events: events.map((e: any) => ({
+      ...e,
+      kind: e.kind || "status",
+      message: e.message || e.note || (e.toStatus ? `Status atualizado para: ${e.toStatus}` : ""),
+    })),
     payments: pays,
     followups: fups,
     attachments: atts,

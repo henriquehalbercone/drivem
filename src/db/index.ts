@@ -27,7 +27,7 @@ function getDbInstance(): any {
       new Pool({
         connectionString: cleanUrl,
         ssl: isLocal ? false : { rejectUnauthorized: false },
-        max: 10,
+        max: 5,
         idleTimeoutMillis: 30000,
         connectionTimeoutMillis: 10000,
       });
