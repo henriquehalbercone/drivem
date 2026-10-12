@@ -29,7 +29,11 @@
     "CLOUDFLARE_R2_PUBLIC_URL": "https://pub-10edab99ff7747db9efafec627152287.r2.dev",
     "NEXT_PUBLIC_APP_URL": "https://drivem.henriquehalbercone.workers.dev",
     "BETTER_AUTH_URL": "https://drivem.henriquehalbercone.workers.dev",
-    "BETTER_AUTH_SECRET": "7145caf81c9a4dd7c89f11766e88a81ccbe6e8a5d5a379ee7fbee5d9b84b0b16"
+    "BETTER_AUTH_SECRET": "7145caf81c9a4dd7c89f11766e88a81ccbe6e8a5d5a379ee7fbee5d9b84b0b16",
+    "STRIPE_SECRET_KEY": "rk_test_51UPnRTJLv3Xrwo2RmvrIizNzJeGiwBSMHPRcBvsD1izmP0v7z7HGMPWFoYVer13QoGiANs5Gy8EkTzXnKzSFY5FE00wdfnIH3I",
+    "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY": "pk_test_51UPnRTJLv3Xrwo2Rxhp3YONhbbrfhSXZBxFUjNYNwIUVSGrL6wsRy1uATh35HmMl91Al6PuQPNLYk7ZHpAFrJ9Xy00m1Wp6ibK",
+    "STRIPE_PRICE_ID": "price_1UPnuQJLv3Xrwo2RFP4tXOEt",
+    "STRIPE_WEBHOOK_SECRET": "whsec_UvMBQszMItWu0EDMJLUTqvzJThfdZxeh"
   },
   "observability": {
     "enabled": true,

@@ -154,6 +154,13 @@ export const workshops = sqliteTable("workshops", {
   phone: text("phone").notNull().default("(11) 3456-7890"),
   email: text("email").notNull().default("contato@oficinacentral.com.br"),
   slug: text("slug").notNull().default("oficina-central"),
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  subscriptionStatus: text("subscription_status")
+    .$type<"trialing" | "active" | "past_due" | "canceled" | "unpaid">()
+    .default("trialing"),
+  trialEndsAt: integer("trial_ends_at", { mode: "timestamp_ms" }),
+  currentPeriodEnd: integer("current_period_end", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date()),

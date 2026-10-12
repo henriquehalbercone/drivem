@@ -33,6 +33,8 @@ import { Modal } from "@/components/Modal";
 import { Card, Field, cn } from "@/components/ui";
 import type { WorkshopConfig } from "@/lib/workshop";
 
+import type { SubscriptionDetails } from "@/actions/subscription";
+
 type MechanicRow = {
   id: number;
   name: string;
@@ -52,12 +54,16 @@ export function WorkshopSettingsForm({
   initialConfig,
   mechanics,
   backupStats,
+  subscription,
 }: {
   initialConfig: WorkshopConfig;
   mechanics: MechanicRow[];
   backupStats?: BackupStats;
+  subscription?: SubscriptionDetails;
 }) {
-  const [activeTab, setActiveTab] = useState<"dados" | "pix" | "termos" | "mecanicos" | "backup">("dados");
+  const [activeTab, setActiveTab] = useState<
+    "dados" | "pix" | "termos" | "mecanicos" | "backup" | "assinatura"
+  >("dados");
   const [isPending, startTransition] = useTransition();
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -206,6 +212,20 @@ export function WorkshopSettingsForm({
         >
           <Database className="size-4 text-emerald-500" />
           Segurança & Backup
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("assinatura")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
+            activeTab === "assinatura"
+              ? "bg-[#14151b] text-white shadow-sm"
+              : "bg-white text-muted hover:text-ink border border-line",
+          )}
+        >
+          <CreditCard className="size-4 text-emerald-400" />
+          Assinatura & Plano
         </button>
       </div>
 
@@ -893,6 +913,165 @@ export function WorkshopSettingsForm({
               </div>
             </div>
           </Card>
+        </div>
+      )}
+
+      {/* ABA 6: ASSINATURA & PLANO (STRIPE) */}
+      {activeTab === "assinatura" && (
+        <div className="space-y-6">
+          {/* Card do Status da Assinatura */}
+          <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#14151b] p-6 sm:p-8 text-white shadow-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+              <div className="space-y-2">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#cbf348]/30 bg-[#cbf348]/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#cbf348]">
+                  <CreditCard className="size-3.5" />
+                  Plano Operacional da Oficina
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                  Drivem Pro — Gestão Completa
+                </h3>
+                <p className="text-xs sm:text-sm text-stone-300">
+                  R$ 79,90 / mês · Todas as ferramentas 100% liberadas sem limites de OS ou mecânicos.
+                </p>
+              </div>
+
+              {/* Status Badge */}
+              <div className="flex flex-col items-start sm:items-end gap-2 shrink-0">
+                {subscription?.status === "active" ? (
+                  <span className="inline-flex items-center gap-2 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 px-4 py-2 text-xs font-bold text-emerald-400">
+                    <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
+                    Assinatura Ativa
+                  </span>
+                ) : subscription?.status === "past_due" ? (
+                  <span className="inline-flex items-center gap-2 rounded-2xl bg-amber-500/20 border border-amber-500/30 px-4 py-2 text-xs font-bold text-amber-400">
+                    <span className="size-2 rounded-full bg-amber-400" />
+                    Pagamento Pendente
+                  </span>
+                ) : subscription?.status === "canceled" ? (
+                  <span className="inline-flex items-center gap-2 rounded-2xl bg-rose-500/20 border border-rose-500/30 px-4 py-2 text-xs font-bold text-rose-400">
+                    <span className="size-2 rounded-full bg-rose-400" />
+                    Assinatura Cancelada
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-2 rounded-2xl bg-[#cbf348]/20 border border-[#cbf348]/30 px-4 py-2 text-xs font-bold text-[#cbf348]">
+                    <span className="size-2 rounded-full bg-[#cbf348] animate-pulse" />
+                    Período de Teste Gratuito
+                  </span>
+                )}
+
+                {subscription?.status === "trialing" && subscription?.trialEndsAt && (
+                  <p className="text-[11px] text-stone-400">
+                    Degustação gratuita até: <strong className="text-white">{subscription.trialEndsAt}</strong>
+                  </p>
+                )}
+
+                {subscription?.status === "active" && subscription?.currentPeriodEnd && (
+                  <p className="text-[11px] text-stone-400">
+                    Próxima renovação: <strong className="text-white">{subscription.currentPeriodEnd}</strong>
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Ações da Assinatura (Checkout ou Portal) */}
+            <div className="mt-8 flex flex-wrap items-center gap-3 pt-6 border-t border-white/10">
+              {subscription?.status === "active" ? (
+                <a
+                  href="/api/stripe/portal"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-white px-6 py-3.5 text-xs font-black text-black hover:bg-stone-200 transition shadow-sm active:scale-95"
+                >
+                  <CreditCard className="size-4" />
+                  Gerenciar Cartão e Faturas (Portal Stripe)
+                </a>
+              ) : (
+                <a
+                  href="/api/stripe/checkout"
+                  className="inline-flex items-center gap-2 rounded-2xl bg-[#cbf348] px-6 py-3.5 text-xs font-black text-black hover:brightness-105 transition shadow-lg shadow-[#cbf348]/20 active:scale-95"
+                >
+                  <CreditCard className="size-4" />
+                  {subscription?.status === "canceled"
+                    ? "Reativar Assinatura (R$ 79,90/mês)"
+                    : "Ativar Assinatura Drivem Pro"}
+                </a>
+              )}
+
+              {subscription?.hasSubscription && (
+                <a
+                  href="/api/stripe/portal"
+                  className="inline-flex items-center gap-2 rounded-2xl border border-white/15 px-5 py-3.5 text-xs font-bold text-white/80 hover:bg-white/10 transition"
+                >
+                  Ver Histórico de Faturas & Recibos
+                </a>
+              )}
+            </div>
+          </div>
+
+          {/* O que está incluído */}
+          <Card
+            title="O Que Está Incluso no Seu Plano"
+            description="Sem taxas ocultas, sem módulos adicionais pagos à parte e sem surpresas no fim do mês."
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex items-start gap-3 rounded-2xl border border-line bg-card p-4">
+                <CheckCircle2 className="size-5 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-sm font-bold text-ink">Ordens de Serviço e Orçamentos Ilimitados</h4>
+                  <p className="text-xs text-muted mt-0.5">
+                    Abra quantas OS precisar no mês sem nenhum custo extra por volume.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-2xl border border-line bg-card p-4">
+                <CheckCircle2 className="size-5 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-sm font-bold text-ink">Aprovação no WhatsApp com Assinatura Touch</h4>
+                  <p className="text-xs text-muted mt-0.5">
+                    Seu cliente recebe o link seguro e assina na tela do celular com o dedo.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-2xl border border-line bg-card p-4">
+                <CheckCircle2 className="size-5 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-sm font-bold text-ink">Painel TV de Pátio em Tempo Real</h4>
+                  <p className="text-xs text-muted mt-0.5">
+                    Projete o status dos veículos em qualquer Smart TV ou monitor da oficina.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 rounded-2xl border border-line bg-card p-4">
+                <CheckCircle2 className="size-5 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <h4 className="text-sm font-bold text-ink">Segurança e Backup Completo em 1 Clique</h4>
+                  <p className="text-xs text-muted mt-0.5">
+                    Baixe planilhas e o banco master da oficina sempre que desejar. Seus dados são seus.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          {/* Garantia e Segurança do Pagamento */}
+          <div className="rounded-2xl border border-line bg-stone-50 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-3 text-xs text-muted">
+              <ShieldCheck className="size-5 text-emerald-600 shrink-0" />
+              <span>
+                Processamento oficial e seguro via <strong>Stripe Payments</strong> com criptografia nível bancário (PCI-DSS Level 1). Cancele quando quiser com 1 clique.
+              </span>
+            </div>
+            <div className="flex gap-3 text-xs font-semibold shrink-0">
+              <a href="/reembolso" target="_blank" className="text-brand-600 hover:underline">
+                Política de Cancelamento
+              </a>
+              <span>·</span>
+              <a href="/termos" target="_blank" className="text-brand-600 hover:underline">
+                Termos de Uso
+              </a>
+            </div>
+          </div>
         </div>
       )}
 
