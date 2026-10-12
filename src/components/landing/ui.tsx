@@ -50,14 +50,15 @@ export function Counter({ to, suffix = "", prefix = "", decimals = 0, duration =
 export function Logo({ dark = false, compact = false }: { dark?: boolean; compact?: boolean }) {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="relative grid h-9 w-9 place-items-center rounded-[12px] bg-[#c8f135] shadow-[0_0_24px_rgba(200,241,53,0.35)]">
-        <div className="h-[15px] w-[15px] rounded-full border-[3.5px] border-[#060709]" />
-        <div className="absolute h-[4px] w-[4px] rounded-full bg-[#060709]" />
+      <div className="relative grid h-9 w-9 shrink-0 place-items-center rounded-[12px] bg-[#ccff00] shadow-[0_0_24px_rgba(204,255,0,0.35)]">
+        <div className="relative grid h-[22px] w-[22px] place-items-center rounded-full bg-[#151722]">
+          <div className="h-[12px] w-[14px] rounded-t-full border-t-[3.5px] border-x-[3.5px] border-[#ccff00]" />
+        </div>
       </div>
       {!compact && (
         <div className="leading-none">
           <div className={cn("font-display text-[19px] font-extrabold tracking-tight", dark ? "text-[#0e1218]" : "text-white")}>Mecora</div>
-          <div className={cn("text-[10.5px] font-medium tracking-wide", dark ? "text-slate-500" : "text-white/50")}>Oficina & Gestão</div>
+          <div className={cn("text-[10px] font-semibold tracking-wider uppercase", dark ? "text-slate-500" : "text-white/60")}>Gestão Inteligente</div>
         </div>
       )}
     </div>

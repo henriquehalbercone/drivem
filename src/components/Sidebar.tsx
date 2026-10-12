@@ -60,7 +60,7 @@ export function Sidebar({ counts }: { counts: Counts }) {
       <LogoMark size={36} />
       <div className="leading-tight">
         <p className="text-[19px] font-bold tracking-tight text-white">Mecora</p>
-        <p className="text-[11px] font-medium text-stone-400">Oficina & Gestão</p>
+        <p className="text-[11px] font-medium text-stone-400">Gestão Inteligente</p>
       </div>
     </div>
   );

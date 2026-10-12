@@ -16,16 +16,16 @@ export function cn(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
 }
 
-/* Novo LogoMark Mecora inspirado no visual moderno com toque arredondado */
 export function LogoMark({ size = 32 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden className="shrink-0">
-      <rect width="32" height="32" rx="10" fill="#cbf348" />
-      <circle cx="16" cy="16" r="7" fill="#14151b" />
+    <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden className="shrink-0">
+      <rect width="100" height="100" rx="30" fill="#ccff00" />
+      <circle cx="50" cy="50" r="30" fill="#151722" />
       <path
-        d="M12 16a4 4 0 0 1 8 0"
-        stroke="#cbf348"
-        strokeWidth="2.5"
+        d="M32 52 C32 40, 40 32, 50 32 C60 32, 68 40, 68 52"
+        fill="none"
+        stroke="#ccff00"
+        strokeWidth="9"
         strokeLinecap="round"
       />
     </svg>
