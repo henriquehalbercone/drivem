@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { Suspense, useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -742,6 +743,18 @@ function LoginFormInner() {
                             )}
                           </button>
                         </div>
+
+                        <p className="mt-4 text-center text-[11.5px] text-slate-500 leading-relaxed">
+                          Ao criar sua oficina, você concorda com os{" "}
+                          <Link href="/termos" target="_blank" className="font-semibold text-slate-800 underline hover:text-black">
+                            Termos de Uso
+                          </Link>{" "}
+                          e com a{" "}
+                          <Link href="/privacidade" target="_blank" className="font-semibold text-slate-800 underline hover:text-black">
+                            Política de Privacidade
+                          </Link>{" "}
+                          (LGPD).
+                        </p>
                       </motion.div>
                     )}
                   </motion.div>

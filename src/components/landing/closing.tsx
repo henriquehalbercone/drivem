@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Plus, Star, Quote, ChevronLeft, ChevronRight, Fingerprint, Calculator, Boxes, BellRing, Users, FileCheck, Smartphone, ShieldCheck, MessageCircle, Clock, Camera, Printer, Sparkles, Layers, Tv } from "lucide-react";
@@ -333,18 +334,35 @@ export function Footer({ onLogin }: { onLogin: () => void }) {
             <p className="mt-4 max-w-[300px] text-[13.5px] leading-relaxed text-white/45">O SaaS de gestão completa para oficinas mecânicas e centros automotivos. Do portão ao pós-venda, 10x mais rápido.</p>
             <div className="mt-5 flex items-center gap-2 text-[12px] text-white/40"><span className="h-2 w-2 animate-pulse-dot rounded-full bg-emerald-400" /> Todos os sistemas operacionais · 99,9% uptime</div>
           </div>
-          {[
-            { h: "Produto", links: ["Demonstração", "Painel TV de pátio", "Aprovação via WhatsApp", "Portal do cliente", "Planos e preços"] },
-            { h: "Recursos", links: ["Ordens de serviço", "Orçamentos", "Clientes & frotas", "Estoque & peças", "Financeiro & NPS"] },
-            { h: "Empresa", links: ["Sobre nós", "Blog da oficina", "Central de ajuda", "Termos & privacidade", "Falar com vendas"] },
-          ].map((c) => (
-            <div key={c.h}>
-              <div className="text-[12px] font-bold tracking-[0.16em] text-white/35 uppercase">{c.h}</div>
-              <ul className="mt-4 space-y-2.5">
-                {c.links.map((l) => (<li key={l}><a href="#topo" className="text-[13.5px] text-white/60 transition hover:text-[#c8f135]">{l}</a></li>))}
-              </ul>
-            </div>
-          ))}
+          <div>
+            <div className="text-[12px] font-bold tracking-[0.16em] text-white/35 uppercase">Produto</div>
+            <ul className="mt-4 space-y-2.5">
+              <li><a href="#demo" className="text-[13.5px] text-white/60 transition hover:text-[#c8f135]">Demonstração interativa</a></li>
+              <li><Link href="/tv" className="text-[13.5px] text-white/60 transition hover:text-[#c8f135]">Painel TV de pátio</Link></li>
+              <li><a href="#workflow" className="text-[13.5px] text-white/60 transition hover:text-[#c8f135]">Aprovação no WhatsApp</a></li>
+              <li><a href="#precos" className="text-[13.5px] text-white/60 transition hover:text-[#c8f135]">Planos & R$ 79,90/mês</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <div className="text-[12px] font-bold tracking-[0.16em] text-white/35 uppercase">Jurídico & LGPD</div>
+            <ul className="mt-4 space-y-2.5">
+              <li><Link href="/termos" className="text-[13.5px] text-white/60 transition hover:text-[#c8f135]">Termos de Uso</Link></li>
+              <li><Link href="/privacidade" className="text-[13.5px] text-white/60 transition hover:text-[#c8f135]">Política de Privacidade</Link></li>
+              <li><Link href="/reembolso" className="text-[13.5px] text-white/60 transition hover:text-[#c8f135]">Cancelamento & Reembolso</Link></li>
+              <li><Link href="/dpa" className="text-[13.5px] text-white/60 transition hover:text-[#c8f135]">Acordo DPA (LGPD B2B)</Link></li>
+            </ul>
+          </div>
+
+          <div>
+            <div className="text-[12px] font-bold tracking-[0.16em] text-white/35 uppercase">Institucional</div>
+            <ul className="mt-4 space-y-2.5">
+              <li><Link href="/empresa" className="text-[13.5px] text-white/60 transition hover:text-[#c8f135]">Quem Somos (Sobre a Drivem)</Link></li>
+              <li><Link href="/contato" className="text-[13.5px] text-white/60 transition hover:text-[#c8f135]">Central de Contato & Suporte</Link></li>
+              <li><Link href="/login" className="text-[13.5px] text-white/60 transition hover:text-[#c8f135]">Acesso da Oficina</Link></li>
+              <li><a href="https://wa.me/5511999999999" target="_blank" rel="noreferrer" className="text-[13.5px] text-[#c8f135] transition hover:underline">WhatsApp Oficial</a></li>
+            </ul>
+          </div>
         </div>
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/[0.07] pt-7 sm:flex-row">
           <div className="text-[12.5px] text-white/35">© 2026 Drivem Tecnologia Ltda · CNPJ 00.000.000/0001-00 · Feito para quem vive de box cheio.</div>
