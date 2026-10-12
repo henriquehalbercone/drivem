@@ -7,7 +7,7 @@ import { getStripe, STRIPE_PRICE_ID_MONTHLY } from "@/lib/stripe";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const session = await getSession();
+  const session = await getSession(request.headers);
   if (!session?.workshop) {
     return new Response(JSON.stringify({ error: "Não autorizado" }), {
       status: 401,

@@ -22,9 +22,9 @@ export type AuthContext = {
   };
 };
 
-export const getSession = cache(async (): Promise<AuthContext | null> => {
+export const getSession = cache(async (customHeaders?: Headers): Promise<AuthContext | null> => {
   try {
-    const h = await headers();
+    const h = customHeaders ?? (await headers());
     const session = await auth.api.getSession({ headers: h });
     if (!session?.user) return null;
 
