@@ -695,68 +695,68 @@ export function WorkshopSettingsForm({
       {/* ABA 5: SEGURANÇA & BACKUP DOS DADOS */}
       {activeTab === "backup" && (
         <div className="space-y-6">
-          {/* Banner de Garantia Anti-Lock-in */}
-          <div className="relative overflow-hidden rounded-3xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/40 via-stone-900 to-[#14151b] p-6 sm:p-8 text-white shadow-xl">
+          {/* Banner de Garantia Anti-Lock-in (Design Claro & Elegante) */}
+          <div className="relative overflow-hidden rounded-3xl border border-emerald-200/90 bg-gradient-to-br from-emerald-50/70 via-white to-white p-6 sm:p-8 text-stone-900 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div className="space-y-2 max-w-2xl">
-                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                  <ShieldCheck className="size-3.5" />
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-emerald-100/70 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                  <ShieldCheck className="size-3.5 text-emerald-700" />
                   Garantia Anti-Lock-in Drivem
                 </div>
-                <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                <h3 className="text-xl sm:text-2xl font-black text-stone-900 tracking-tight">
                   Seus dados pertencem 100% à sua oficina. Sem amarras.
                 </h3>
-                <p className="text-xs sm:text-sm text-stone-300 leading-relaxed">
+                <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
                   Você nunca fica preso a nós. Baixe a qualquer momento uma cópia integral de todo o histórico do seu negócio em formatos abertos (JSON estruturado e planilhas CSV para abrir no Excel).
                 </p>
               </div>
 
-              <div className="shrink-0 flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/5 p-4 text-center min-w-[170px]">
-                <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
-                  <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
+              <div className="shrink-0 flex flex-col items-center justify-center rounded-2xl border border-emerald-200/80 bg-white p-4 text-center min-w-[170px] shadow-sm">
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-700">
+                  <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                   Nuvem Segura Ativa
                 </div>
-                <span className="text-[10px] text-stone-400 mt-1">Criptografia Edge Global</span>
-                <span className="mt-2 text-xs font-mono font-bold text-white bg-white/10 px-2 py-0.5 rounded-md">
+                <span className="text-[10px] text-stone-500 mt-1 font-medium">Criptografia Edge Global</span>
+                <span className="mt-2 text-xs font-mono font-bold text-stone-700 bg-stone-100 border border-stone-200 px-2.5 py-0.5 rounded-lg">
                   Cloudflare D1 & R2
                 </span>
               </div>
             </div>
 
             {/* Métricas do Banco de Dados da Oficina */}
-            <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 border-t border-white/10">
-              <div className="rounded-2xl border border-white/10 bg-black/20 p-3.5 text-center">
-                <div className="text-xl sm:text-2xl font-black text-white font-mono">
+            <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 border-t border-emerald-100">
+              <div className="rounded-2xl border border-stone-200/80 bg-white p-4 text-center shadow-xs">
+                <div className="text-2xl sm:text-3xl font-black text-stone-900 font-mono">
                   {backupStats?.customers ?? 0}
                 </div>
-                <div className="text-[11px] font-semibold text-stone-400 uppercase mt-0.5">
+                <div className="text-[11px] font-bold text-stone-500 uppercase mt-0.5 tracking-wide">
                   Clientes Cadastrados
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-black/20 p-3.5 text-center">
-                <div className="text-xl sm:text-2xl font-black text-white font-mono">
+              <div className="rounded-2xl border border-stone-200/80 bg-white p-4 text-center shadow-xs">
+                <div className="text-2xl sm:text-3xl font-black text-stone-900 font-mono">
                   {backupStats?.vehicles ?? 0}
                 </div>
-                <div className="text-[11px] font-semibold text-stone-400 uppercase mt-0.5">
+                <div className="text-[11px] font-bold text-stone-500 uppercase mt-0.5 tracking-wide">
                   Veículos & Placas
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-black/20 p-3.5 text-center">
-                <div className="text-xl sm:text-2xl font-black text-white font-mono">
+              <div className="rounded-2xl border border-stone-200/80 bg-white p-4 text-center shadow-xs">
+                <div className="text-2xl sm:text-3xl font-black text-stone-900 font-mono">
                   {backupStats?.workOrders ?? 0}
                 </div>
-                <div className="text-[11px] font-semibold text-stone-400 uppercase mt-0.5">
+                <div className="text-[11px] font-bold text-stone-500 uppercase mt-0.5 tracking-wide">
                   Ordens de Serviço
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-white/10 bg-black/20 p-3.5 text-center">
-                <div className="text-xl sm:text-2xl font-black text-white font-mono">
+              <div className="rounded-2xl border border-stone-200/80 bg-white p-4 text-center shadow-xs">
+                <div className="text-2xl sm:text-3xl font-black text-stone-900 font-mono">
                   {backupStats?.catalogItems ?? 0}
                 </div>
-                <div className="text-[11px] font-semibold text-stone-400 uppercase mt-0.5">
+                <div className="text-[11px] font-bold text-stone-500 uppercase mt-0.5 tracking-wide">
                   Itens no Catálogo
                 </div>
               </div>
