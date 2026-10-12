@@ -1,8 +1,9 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { mechanics, workshopSettings } from "@/db/schema";
+import { getSession } from "@/lib/auth";
 import { fail, refreshAll, toInt, type ActionResult } from "@/lib/server-utils";
 import type { WorkshopConfig } from "@/lib/workshop";
 
@@ -12,7 +13,14 @@ export async function saveWorkshopSettings(
   },
 ): Promise<ActionResult> {
   try {
-    const existing = await db.select().from(workshopSettings).limit(1);
+    const session = await getSession();
+    const workshopId = session?.workshop.id ?? 1;
+
+    const [existing] = await db
+      .select()
+      .from(workshopSettings)
+      .where(eq(workshopSettings.workshopId, workshopId))
+      .limit(1);
 
     const conditions = input.commercialConditionsText
       ? input.commercialConditionsText
@@ -22,7 +30,8 @@ export async function saveWorkshopSettings(
       : input.commercialConditions || [];
 
     const data = {
-      name: String(input.name ?? "").trim() || "Oficina Central",
+      workshopId,
+      name: String(input.name ?? "").trim() || session?.workshop.name || "Minha Oficina",
       legalName: String(input.legalName ?? "").trim(),
       document: String(input.document ?? "").trim(),
       stateRegistration: String(input.stateRegistration ?? "").trim(),
@@ -31,7 +40,7 @@ export async function saveWorkshopSettings(
       email: String(input.email ?? "").trim(),
       website: String(input.website ?? "").trim(),
       pixKey: String(input.pixKey ?? "").trim(),
-      pixKeyType: String(input.pixKeyType ?? "CNPJ").trim(),
+      pixKeyType: String(input.pixKeyType ?? "Pix").trim(),
       pixRecipient: String(input.pixRecipient ?? "").trim(),
       street: String(input.address?.street ?? "").trim(),
       number: String(input.address?.number ?? "").trim(),
@@ -46,8 +55,11 @@ export async function saveWorkshopSettings(
       updatedAt: new Date(),
     };
 
-    if (existing.length > 0) {
-      await db.update(workshopSettings).set(data).where(eq(workshopSettings.id, existing[0].id));
+    if (existing) {
+      await db
+        .update(workshopSettings)
+        .set(data)
+        .where(eq(workshopSettings.id, existing.id));
     } else {
       await db.insert(workshopSettings).values(data);
     }
@@ -79,11 +91,14 @@ export async function saveMechanic(
   }
 
   try {
+    const session = await getSession();
+    const workshopId = session?.workshop.id ?? 1;
+
     if (id) {
       await db
         .update(mechanics)
         .set({ name, specialty, commissionRate })
-        .where(eq(mechanics.id, id));
+        .where(and(eq(mechanics.id, id), eq(mechanics.workshopId, workshopId)));
       refreshAll();
       return { ok: true, id };
     }
@@ -91,6 +106,7 @@ export async function saveMechanic(
     const [created] = await db
       .insert(mechanics)
       .values({
+        workshopId,
         name,
         specialty,
         commissionRate,
@@ -108,7 +124,13 @@ export async function saveMechanic(
 
 export async function toggleMechanicActive(id: number, currentActive: boolean): Promise<ActionResult> {
   try {
-    await db.update(mechanics).set({ active: !currentActive }).where(eq(mechanics.id, id));
+    const session = await getSession();
+    const workshopId = session?.workshop.id ?? 1;
+
+    await db
+      .update(mechanics)
+      .set({ active: !currentActive })
+      .where(and(eq(mechanics.id, id), eq(mechanics.workshopId, workshopId)));
     refreshAll();
     return { ok: true };
   } catch (error) {
@@ -119,7 +141,12 @@ export async function toggleMechanicActive(id: number, currentActive: boolean): 
 
 export async function deleteMechanic(id: number): Promise<ActionResult> {
   try {
-    await db.delete(mechanics).where(eq(mechanics.id, id));
+    const session = await getSession();
+    const workshopId = session?.workshop.id ?? 1;
+
+    await db
+      .delete(mechanics)
+      .where(and(eq(mechanics.id, id), eq(mechanics.workshopId, workshopId)));
     refreshAll();
     return { ok: true };
   } catch (error) {
