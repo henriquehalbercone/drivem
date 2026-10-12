@@ -171,6 +171,9 @@ export const workshopSettings = pgTable("workshop_settings", {
     .default(
       "Orçamento preliminar válido pelo prazo indicado a contar da data de emissão.\nFormas de pagamento: Pix, Cartão de Débito ou Cartão de Crédito em até 12x.\nHavendo necessidade de substituição de componentes adicionais ou serviços complementares identificados após a desmontagem técnica, será solicitada nova autorização prévia ao cliente antes da continuidade da execução.\nAs peças substituídas ficarão à disposição do proprietário até a entrega do veículo.",
     ),
+  followupDaysSatisfaction: integer("followup_days_satisfaction").notNull().default(2),
+  followupDaysWarranty: integer("followup_days_warranty").notNull().default(30),
+  followupDaysReview: integer("followup_days_review").notNull().default(180),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
@@ -315,7 +318,7 @@ export const workOrders = pgTable(
     diagnosis: text("diagnosis").notNull().default(""),
     notes: text("notes").notNull().default(""),
     mileageIn: integer("mileage_in").notNull().default(0),
-    fuelLevel: integer("fuel_level").notNull().default(50),
+    fuelLevel: text("fuel_level").notNull().default("1/2"),
     checklist: text("checklist").notNull().default("{}"),
     discount: integer("discount").notNull().default(0),
     signatureUrl: text("signature_url"),

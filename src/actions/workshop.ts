@@ -53,6 +53,9 @@ export async function saveWorkshopSettings(
       technician: String(input.technician ?? "").trim(),
       defaultWarranty: String(input.defaultWarranty ?? "").trim(),
       commercialConditions: JSON.stringify(conditions),
+      followupDaysSatisfaction: Math.max(1, Math.min(365, toInt(input.followupDaysSatisfaction, 2))),
+      followupDaysWarranty: Math.max(1, Math.min(365, toInt(input.followupDaysWarranty, 30))),
+      followupDaysReview: Math.max(1, Math.min(730, toInt(input.followupDaysReview, 180))),
       updatedAt: new Date(),
     };
 
@@ -60,7 +63,7 @@ export async function saveWorkshopSettings(
       await db
         .update(workshopSettings)
         .set(data)
-        .where(eq(workshopSettings.id, existing.id));
+        .where(eq(workshopSettings.workshopId, workshopId));
     } else {
       await db.insert(workshopSettings).values(data);
     }

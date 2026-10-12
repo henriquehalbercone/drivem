@@ -13,6 +13,7 @@ import {
   workOrderItems,
   workOrders,
   workOrderAttachments,
+  workshopSettings,
 } from "@/db/schema";
 import {
   OS_STATUSES,
@@ -215,11 +216,25 @@ export async function setOrderStatus(id: number, status: OsStatus): Promise<Acti
           .where(eq(followups.workOrderId, id))
           .limit(1);
         if (existing.length === 0) {
+          const [wSettings] = await tx
+            .select({
+              sat: workshopSettings.followupDaysSatisfaction,
+              war: workshopSettings.followupDaysWarranty,
+              rev: workshopSettings.followupDaysReview,
+            })
+            .from(workshopSettings)
+            .where(eq(workshopSettings.workshopId, os.workshopId))
+            .limit(1);
+
+          const daysSat = wSettings?.sat ?? 2;
+          const daysWar = wSettings?.war ?? 30;
+          const daysRev = wSettings?.rev ?? 180;
+
           const base = { workOrderId: id, customerId: os.customerId, vehicleId: os.vehicleId };
           await tx.insert(followups).values([
-            { ...base, type: "satisfacao", dueAt: addDays(now, 2) },
-            { ...base, type: "retorno", dueAt: addDays(now, 30) },
-            { ...base, type: "revisao", dueAt: addDays(now, 180) },
+            { ...base, type: "satisfacao", dueAt: addDays(now, daysSat) },
+            { ...base, type: "retorno", dueAt: addDays(now, daysWar) },
+            { ...base, type: "revisao", dueAt: addDays(now, daysRev) },
           ]);
         }
       }

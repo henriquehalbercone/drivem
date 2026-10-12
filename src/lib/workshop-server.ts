@@ -111,6 +111,9 @@ export const getWorkshopConfig = cache(async (explicitWorkshopId?: number): Prom
       defaultWarranty: row.defaultWarranty || WORKSHOP_CONFIG.defaultWarranty,
       commercialConditions: conditions,
       logoUrl: row.logoUrl || undefined,
+      followupDaysSatisfaction: row.followupDaysSatisfaction ?? 2,
+      followupDaysWarranty: row.followupDaysWarranty ?? 30,
+      followupDaysReview: row.followupDaysReview ?? 180,
     };
   } catch (error) {
     console.error("[drivem] Erro ao carregar configurações da oficina:", error);

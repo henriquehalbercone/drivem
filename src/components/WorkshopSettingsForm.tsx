@@ -3,20 +3,25 @@
 import { useState, useTransition } from "react";
 import {
   Building2,
+  Calendar,
   Check,
   CheckCircle2,
+  Clock,
   CreditCard,
   Database,
   Download,
   FileSpreadsheet,
   FileText,
   HardDrive,
+  HeartHandshake,
   Loader2,
   Lock,
+  MessageSquare,
   Plus,
   Save,
   Shield,
   ShieldCheck,
+  Sparkles,
   Trash2,
   UserCheck,
   Users,
@@ -52,18 +57,20 @@ export type BackupStats = {
 
 export function WorkshopSettingsForm({
   initialConfig,
+  initialTab,
   mechanics,
   backupStats,
   subscription,
 }: {
   initialConfig: WorkshopConfig;
+  initialTab?: "dados" | "pix" | "termos" | "mecanicos" | "pos_atendimento" | "backup" | "assinatura";
   mechanics: MechanicRow[];
   backupStats?: BackupStats;
   subscription?: SubscriptionDetails;
 }) {
   const [activeTab, setActiveTab] = useState<
-    "dados" | "pix" | "termos" | "mecanicos" | "backup" | "assinatura"
-  >("dados");
+    "dados" | "pix" | "termos" | "mecanicos" | "pos_atendimento" | "backup" | "assinatura"
+  >(initialTab || "dados");
   const [isPending, startTransition] = useTransition();
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -198,6 +205,20 @@ export function WorkshopSettingsForm({
         >
           <Users className="size-4 text-violet-400" />
           Equipe de Mecânicos ({mechanics.length})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("pos_atendimento")}
+          className={cn(
+            "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
+            activeTab === "pos_atendimento"
+              ? "bg-[#14151b] text-white shadow-sm"
+              : "bg-white text-muted hover:text-ink border border-line",
+          )}
+        >
+          <HeartHandshake className="size-4 text-pink-500" />
+          Pós-Atendimento & Retenção
         </button>
 
         <button
@@ -690,6 +711,181 @@ export function WorkshopSettingsForm({
             </div>
           </Card>
         </div>
+      )}
+
+      {/* ABA DE PÓS-ATENDIMENTO & RETENÇÃO */}
+      {activeTab === "pos_atendimento" && (
+        <form onSubmit={handleSaveSettings} className="space-y-6 animate-fade-in">
+          {/* Banner de Boas-vindas / Visão Geral da Régua de Relacionamento */}
+          <div className="relative overflow-hidden rounded-3xl border border-pink-200/90 bg-gradient-to-br from-pink-50/70 via-white to-white p-6 sm:p-8 text-stone-900 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-2xl">
+                <div className="inline-flex items-center gap-2 rounded-full border border-pink-300 bg-pink-100/70 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-pink-800">
+                  <HeartHandshake className="size-3.5 text-pink-700" />
+                  Régua Automática de Fidelização Drivem
+                </div>
+                <h3 className="text-xl sm:text-2xl font-black text-stone-900 tracking-tight">
+                  Prazos dos Próximos Acompanhamentos
+                </h3>
+                <p className="text-sm text-stone-600 leading-relaxed">
+                  Ao registrar a <strong>entrega do veículo</strong> em qualquer Ordem de Serviço, o Drivem agenda automaticamente as datas exatas de contato com o cliente na tela de <strong>Pós-atendimento</strong>. Configure abaixo quantos dias após a entrega cada lembrete deve vencer.
+                </p>
+              </div>
+              <div className="hidden sm:flex size-20 rounded-2xl bg-pink-100/80 items-center justify-center shrink-0 shadow-inner">
+                <HeartHandshake className="size-10 text-pink-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-3">
+            {/* 1. PESQUISA DE SATISFAÇÃO / FEEDBACK */}
+            <Card
+              title="1. Pesquisa de Satisfação"
+              description="Avaliação pós-serviço e NPS"
+            >
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-xs font-bold text-amber-700">
+                    <Sparkles className="size-3 text-amber-500" />
+                    Recomendado: 2 a 3 dias
+                  </span>
+                </div>
+
+                <Field label="Dias após a entrega">
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min={1}
+                      max={90}
+                      required
+                      value={config.followupDaysSatisfaction ?? 2}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          followupDaysSatisfaction: Number(e.target.value),
+                        })
+                      }
+                      className="input font-bold tabular-nums pr-12 text-lg"
+                    />
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted">
+                      dias
+                    </span>
+                  </div>
+                </Field>
+
+                <p className="text-xs text-muted leading-relaxed">
+                  Momento ideal para perguntar se o veículo ficou perfeito, demonstrar atenção profissional e enviar o link de avaliação 5 estrelas.
+                </p>
+              </div>
+            </Card>
+
+            {/* 2. CHECAGEM DE GARANTIA / RETORNO */}
+            <Card
+              title="2. Checagem de Garantia"
+              description="Retorno preventivo da OS"
+            >
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-sky-50 border border-sky-200 px-2.5 py-1 text-xs font-bold text-sky-700">
+                    <ShieldCheck className="size-3 text-sky-500" />
+                    Padrão: 30 dias
+                  </span>
+                </div>
+
+                <Field label="Dias após a entrega">
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min={7}
+                      max={180}
+                      required
+                      value={config.followupDaysWarranty ?? 30}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          followupDaysWarranty: Number(e.target.value),
+                        })
+                      }
+                      className="input font-bold tabular-nums pr-12 text-lg"
+                    />
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted">
+                      dias
+                    </span>
+                  </div>
+                </Field>
+
+                <p className="text-xs text-muted leading-relaxed">
+                  Certifica se o conserto permanece impecável após 1 mês de uso rodoviário ou urbano, prevenindo problemas antes do fim da garantia de 90 dias.
+                </p>
+              </div>
+            </Card>
+
+            {/* 3. REVISÃO PERIÓDICA / RETENÇÃO */}
+            <Card
+              title="3. Lembrete de Revisão"
+              description="Troca de óleo e manutenção"
+            >
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-xs font-bold text-emerald-700">
+                    <Calendar className="size-3 text-emerald-500" />
+                    Recomendado: 180 dias (~6 meses)
+                  </span>
+                </div>
+
+                <Field label="Dias após a entrega">
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min={30}
+                      max={730}
+                      required
+                      value={config.followupDaysReview ?? 180}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          followupDaysReview: Number(e.target.value),
+                        })
+                      }
+                      className="input font-bold tabular-nums pr-12 text-lg"
+                    />
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted">
+                      dias
+                    </span>
+                  </div>
+                </Field>
+
+                <p className="text-xs text-muted leading-relaxed">
+                  O lembrete mais rentável da oficina. Convida o motorista a retornar para troca de óleo, filtros, freios e alinhamento periódico.
+                </p>
+              </div>
+            </Card>
+          </div>
+
+          {/* Barra de Salvamento */}
+          <div className="flex items-center justify-between rounded-2xl border border-line bg-card p-5 shadow-xs">
+            <div className="text-xs text-muted">
+              Novas ordens de serviço entregues seguirão automaticamente estes intervalos.
+            </div>
+            <button
+              type="submit"
+              disabled={isPending}
+              className="btn btn-primary px-6"
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Salvando Prazos...
+                </>
+              ) : (
+                <>
+                  <Save className="size-4" />
+                  Salvar Prazos de Pós-Atendimento
+                </>
+              )}
+            </button>
+          </div>
+        </form>
       )}
 
       {/* ABA 5: SEGURANÇA & BACKUP DOS DADOS */}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck, CheckCircle2, HeartHandshake, MessageCircle, ShieldCheck, Smile, Star } from "lucide-react";
+import { CalendarCheck, CheckCircle2, HeartHandshake, MessageCircle, Settings, ShieldCheck, Smile, Star } from "lucide-react";
 import { getFollowups } from "@/lib/queries";
 import { FOLLOWUP_META, ratingTone, type FollowupType } from "@/lib/domain";
 import {
@@ -44,7 +44,7 @@ export default async function FollowupsPage() {
     getWorkshopConfig(),
   ]);
   const { stats } = data;
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://drivem.henriquehalbercone.workers.dev";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://drivem-kappa.vercel.app";
   const workshopName = workshop.name || "Drivem";
 
   const toItem = (r: (typeof data.due)[number]): FollowupItem => ({
@@ -74,6 +74,15 @@ export default async function FollowupsPage() {
       <PageHeader
         title="Pós-atendimento"
         subtitle="Pesquisas de satisfação, checagem de garantia e lembretes de revisão — gerados automaticamente na entrega do veículo."
+        actions={
+          <Link
+            href="/configuracoes?tab=pos_atendimento"
+            className="btn btn-secondary inline-flex items-center gap-2 text-xs font-bold"
+          >
+            <Settings className="size-3.5 text-pink-500" />
+            Configurar Prazos ({workshop.followupDaysSatisfaction ?? 2}d / {workshop.followupDaysWarranty ?? 30}d / {workshop.followupDaysReview ?? 180}d)
+          </Link>
+        }
       />
 
       <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

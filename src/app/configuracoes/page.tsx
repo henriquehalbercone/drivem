@@ -10,7 +10,12 @@ import { WorkshopSettingsForm } from "@/components/WorkshopSettingsForm";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Configurações da Oficina" };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
+  const sp = searchParams ? await searchParams : {};
   const session = await getSession();
   const workshopId = session?.workshop.id ?? 1;
 
@@ -54,6 +59,7 @@ export default async function SettingsPage() {
 
       <WorkshopSettingsForm
         initialConfig={config}
+        initialTab={sp.tab as any}
         mechanics={mechList}
         backupStats={{
           customers: custCount,

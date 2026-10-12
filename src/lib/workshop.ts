@@ -29,6 +29,9 @@ export type WorkshopConfig = {
   defaultWarranty: string;
   commercialConditions: string[];
   logoUrl?: string;
+  followupDaysSatisfaction?: number;
+  followupDaysWarranty?: number;
+  followupDaysReview?: number;
 };
 
 export const WORKSHOP_CONFIG: WorkshopConfig = {
@@ -61,4 +64,7 @@ export const WORKSHOP_CONFIG: WorkshopConfig = {
     "Havendo necessidade de substituição de componentes adicionais ou serviços complementares identificados após a desmontagem técnica, será solicitada nova autorização prévia ao cliente antes da continuidade da execução.",
     "As peças substituídas ficarão à disposição do proprietário até a entrega do veículo.",
   ],
+  followupDaysSatisfaction: 2,
+  followupDaysWarranty: 30,
+  followupDaysReview: 180,
 };
