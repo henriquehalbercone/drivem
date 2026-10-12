@@ -6,6 +6,7 @@ import { catalogItems, customers, followups, mechanics, vehicles } from "@/db/sc
 import { ITEM_TYPES, type ItemType } from "@/lib/domain";
 import { addDays, normalizePlate } from "@/lib/format";
 import { fail, refreshAll, toInt, type ActionResult } from "@/lib/server-utils";
+import { getSession } from "@/lib/auth";
 
 /* -------------------------------- Clientes -------------------------------- */
 
@@ -31,16 +32,19 @@ export async function saveCustomer(
   id: number | null,
   input: CustomerInput,
 ): Promise<ActionResult<{ id: number }>> {
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
   const data = cleanCustomer(input);
   if (data.name.length < 2) return fail("Informe o nome do cliente.");
   if (id) {
-    await db.update(customers).set(data).where(eq(customers.id, id));
+    await db.update(customers).set(data).where(and(eq(customers.id, id), eq(customers.workshopId, workshopId)));
     refreshAll();
     return { ok: true, id };
   }
   const [c] = await db
     .insert(customers)
-    .values({ ...data, createdAt: new Date() })
+    .values({ ...data, workshopId, createdAt: new Date() })
     .returning({ id: customers.id });
   refreshAll();
   return { ok: true, id: c.id };
@@ -112,10 +116,13 @@ export async function quickCreateCustomer(input: {
   if (v.plate.length < 7) return fail("Informe uma placa válida (7 caracteres).");
   if (!v.brand || !v.model) return fail("Informe marca e modelo do veículo.");
 
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
   const result = await db.transaction(async (tx) => {
     const [cust] = await tx
       .insert(customers)
-      .values({ ...c, createdAt: new Date() })
+      .values({ ...c, workshopId, createdAt: new Date() })
       .returning({ id: customers.id });
     const [veh] = await tx
       .insert(vehicles)
@@ -175,8 +182,11 @@ export async function saveCatalogItem(
     minStock: type === "peca" ? Math.max(0, toInt(input.minStock)) : 0,
     active: !!input.active,
   };
-  if (id) await db.update(catalogItems).set(data).where(eq(catalogItems.id, id));
-  else await db.insert(catalogItems).values({ ...data, createdAt: new Date() });
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
+  if (id) await db.update(catalogItems).set(data).where(and(eq(catalogItems.id, id), eq(catalogItems.workshopId, workshopId)));
+  else await db.insert(catalogItems).values({ ...data, workshopId, createdAt: new Date() });
   refreshAll();
   return { ok: true };
 }
@@ -198,6 +208,9 @@ export async function saveMechanic(
   id: number | null,
   input: { name: string; specialty: string; commissionRate: number; active?: boolean },
 ): Promise<ActionResult<{ id: number }>> {
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
   const name = String(input.name ?? "").trim().slice(0, 100);
   if (name.length < 2) return fail("Informe o nome do mecânico.");
   const specialty = String(input.specialty ?? "").trim().slice(0, 100);
@@ -205,13 +218,13 @@ export async function saveMechanic(
   const active = input.active ?? true;
 
   if (id) {
-    await db.update(mechanics).set({ name, specialty, commissionRate, active }).where(eq(mechanics.id, id));
+    await db.update(mechanics).set({ name, specialty, commissionRate, active }).where(and(eq(mechanics.id, id), eq(mechanics.workshopId, workshopId)));
     refreshAll();
     return { ok: true, id };
   }
   const [m] = await db
     .insert(mechanics)
-    .values({ name, specialty, commissionRate, active })
+    .values({ workshopId, name, specialty, commissionRate, active })
     .returning({ id: mechanics.id });
   refreshAll();
   return { ok: true, id: m.id };
@@ -314,12 +327,16 @@ export async function importCustomersAndVehicles(
       existingCust = found;
     }
 
+    const session = await getSession();
+    const workshopId = session?.workshop.id ?? 1;
+
     if (existingCust) {
       custId = existingCust.id;
     } else {
       const [cust] = await db
         .insert(customers)
         .values({
+          workshopId,
           name,
           phone,
           email: "",

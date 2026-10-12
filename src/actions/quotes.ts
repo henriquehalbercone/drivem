@@ -20,6 +20,7 @@ import {
   type ActionResult,
   type ItemInput,
 } from "@/lib/server-utils";
+import { getSession } from "@/lib/auth";
 
 export async function createQuote(input: {
   customerId: number;
@@ -30,6 +31,9 @@ export async function createQuote(input: {
   validUntil: string;
   items: ItemInput[];
 }): Promise<ActionResult<{ id: number }>> {
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
   const customerId = toInt(input.customerId);
   const vehicleId = toInt(input.vehicleId);
   if (!customerId) return fail("Selecione o cliente.");
@@ -51,6 +55,7 @@ export async function createQuote(input: {
     const [q] = await tx
       .insert(quotes)
       .values({
+        workshopId,
         customerId,
         vehicleId,
         publicToken: crypto.randomUUID(),
@@ -190,6 +195,7 @@ export async function convertQuoteToOrder(
     const [os] = await tx
       .insert(workOrders)
       .values({
+        workshopId: q.workshopId,
         quoteId: q.id,
         customerId: q.customerId,
         vehicleId: q.vehicleId,

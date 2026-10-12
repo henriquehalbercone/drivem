@@ -33,6 +33,7 @@ import {
   type ActionResult,
   type ItemInput,
 } from "@/lib/server-utils";
+import { getSession } from "@/lib/auth";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -51,6 +52,9 @@ export async function createWorkOrder(input: {
   checklist?: string;
   items: ItemInput[];
 }): Promise<ActionResult<{ id: number }>> {
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 1;
+
   const customerId = toInt(input.customerId);
   const vehicleId = toInt(input.vehicleId);
   if (!customerId) return fail("Selecione o cliente.");
@@ -72,6 +76,7 @@ export async function createWorkOrder(input: {
     const [os] = await tx
       .insert(workOrders)
       .values({
+        workshopId,
         customerId,
         vehicleId,
         mechanicId: input.mechanicId ? toInt(input.mechanicId) : null,
