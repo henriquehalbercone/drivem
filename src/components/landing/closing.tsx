@@ -322,9 +322,13 @@ export function Footer({ onLogin }: { onLogin: () => void }) {
       <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
           <div>
-            <div className="flex items-center gap-2.5">
-              <div className="grid h-10 w-10 place-items-center rounded-[13px] bg-[#c8f135]"><div className="h-[16px] w-[16px] rounded-full border-[3.5px] border-[#060709]" /><div className="absolute h-[4px] w-[4px] rounded-full bg-[#060709]" /></div>
-              <div className="leading-none"><div className="font-display text-[20px] font-extrabold text-white">Mecora</div><div className="text-[11px] text-white/50">Gestão Inteligente Para Oficinas Mecânicas</div></div>
+            <div className="flex items-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-dark.png"
+                alt="Mecora — Gestão Inteligente Para Oficinas Mecânicas"
+                className="h-11 w-auto object-contain"
+              />
             </div>
             <p className="mt-4 max-w-[300px] text-[13.5px] leading-relaxed text-white/45">O SaaS de gestão completa para oficinas mecânicas e centros automotivos. Do portão ao pós-venda, 10x mais rápido.</p>
             <div className="mt-5 flex items-center gap-2 text-[12px] text-white/40"><span className="h-2 w-2 animate-pulse-dot rounded-full bg-emerald-400" /> Todos os sistemas operacionais · 99,9% uptime</div>

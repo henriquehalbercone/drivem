@@ -56,12 +56,13 @@ export function Sidebar({ counts }: { counts: Counts }) {
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 
   const brand = (
-    <div className="flex items-center gap-3.5 px-6 pt-6 pb-2">
-      <LogoMark size={36} />
-      <div className="leading-tight">
-        <p className="text-[19px] font-bold tracking-tight text-white">Mecora</p>
-        <p className="text-[11px] font-medium text-stone-400">Gestão Inteligente</p>
-      </div>
+    <div className="px-5 pt-6 pb-2">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/logo-dark.png"
+        alt="Mecora — Gestão Inteligente Para Oficinas Mecânicas"
+        className="h-10 w-auto max-w-[190px] object-contain"
+      />
     </div>
   );
 
