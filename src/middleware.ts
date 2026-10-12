@@ -50,6 +50,13 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
+    "/login",
+    "/landing",
+    "/proposta/:path*",
+    "/rastreio/:path*",
+    "/avaliar/:path*",
+    "/tv/:path*",
     "/ordens/:path*",
     "/orcamentos/:path*",
     "/clientes/:path*",
@@ -57,6 +64,6 @@ export const config = {
     "/financeiro/:path*",
     "/configuracoes/:path*",
     "/pos-atendimento/:path*",
-    "/tv/:path*",
   ],
 };
+

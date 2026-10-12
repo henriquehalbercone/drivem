@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const headerList = await headers();
-  const pathname = headerList.get("x-pathname") || "";
+  const pathname = headerList.get("x-pathname") || headerList.get("x-invoke-path") || "";
   const isExplicitCleanRoute =
     pathname.startsWith("/login") ||
     pathname.startsWith("/landing") ||
@@ -43,7 +43,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     console.error("[mecora] falha ao preparar dados iniciais", err);
   }
 
-  const isCleanLayout = isExplicitCleanRoute || (pathname === "/" && !session);
+  // Se o usuário não possui sessão autenticada, NUNCA exibe a barra lateral interna ou topbar.
+  // Se possuir sessão, só limpa o layout se estiver em uma rota de tela cheia (/tv, /landing, etc.).
+  const isCleanLayout = !session || isExplicitCleanRoute;
 
   return (
     <html lang="pt-BR">
