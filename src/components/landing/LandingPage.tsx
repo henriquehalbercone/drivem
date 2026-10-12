@@ -46,7 +46,7 @@ export function LandingPage() {
   };
 
   const handleCta = () => {
-    toast("Cadastro iniciado — 14 dias grátis");
+    toast("Cadastro iniciado — 30 dias grátis");
     setTimeout(() => {
       router.push("/login");
     }, 600);

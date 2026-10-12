@@ -104,32 +104,27 @@ export const testimonials = [
   },
 ];
 
-export const pricing = [
-  {
-    name: "Essencial",
-    desc: "Para oficinas que estão saindo do papel e do Excel.",
-    price: "R$ 149",
-    period: "/mês",
-    features: ["Até 120 OS por mês", "Recepção por placa + checklist", "Kanban de pátio", "Orçamentos ilimitados", "1 usuário + 2 mecânicos", "Suporte via WhatsApp"],
-    cta: "Começar agora",
-    highlight: false,
-  },
-  {
-    name: "Pro Pátio",
-    desc: "Operação completa com painel TV e automações.",
-    price: "R$ 289",
-    period: "/mês",
-    features: ["OS ilimitadas", "Tudo do Essencial +", "Painel TV de pátio (/tv)", "Aprovação via WhatsApp 1-clique", "Rastreio + assinatura digital", "NPS automático + pós-venda", "Financeiro + estoque + comissões", "Usuários ilimitados"],
-    cta: "Testar 14 dias grátis",
-    highlight: true,
-  },
-  {
-    name: "Redes & Frotas",
-    desc: "Multi-unidades, multi-tenancy e API.",
-    price: "Custom",
-    period: "",
-    features: ["Multi-lojas isoladas", "Gestão de frotas B2B", "Permissões avançadas", "API + webhooks", "Onboarding dedicado", "SLA prioritário"],
-    cta: "Falar com especialista",
-    highlight: false,
-  },
-];
+export const singlePlan = {
+  name: "Oficina Completa",
+  badge: "Plano Único · Tudo Liberado",
+  desc: "Todas as funcionalidades liberadas, sem limites de ordens ou de mecânicos. Do balcão ao pós-venda.",
+  price: "R$ 79,90",
+  period: "/mês",
+  trial: "30 dias grátis",
+  features: [
+    "Ordens de Serviço e Orçamentos ilimitados",
+    "Kanban de pátio em tempo real + Painel TV de galpão (/tv)",
+    "Cronômetro de box digital com medição de produtividade e comissões",
+    "Checklist de entrada com fotos no celular (R2) + diagrama de avarias",
+    "Proposta comercial timbrada com aprovação via WhatsApp em 1 clique",
+    "Rastreio público ao vivo para o cliente (sem app, sem login)",
+    "Recibo comercial A4 formal + comprovante térmico 80mm com quitação WhatsApp",
+    "Controle de estoque de peças com baixa atômica e alerta de reposição",
+    "Pós-atendimento com pesquisa NPS 0–10, termos de garantia e lembretes de revisão",
+    "Usuários, mecânicos e frotas ilimitados na mesma oficina",
+    "Migração gratuita de planilhas Excel e suporte humanizado",
+  ],
+  cta: "Começar 30 dias grátis",
+};
+
+export const pricing = [singlePlan];

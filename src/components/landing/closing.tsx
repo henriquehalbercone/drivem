@@ -2,36 +2,36 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
-import { ArrowRight, Check, Plus, Star, Quote, ChevronLeft, ChevronRight, Fingerprint, Calculator, Boxes, BellRing, Users, FileCheck, Smartphone, ShieldCheck, MessageCircle } from "lucide-react";
+import { ArrowRight, Check, Plus, Star, Quote, ChevronLeft, ChevronRight, Fingerprint, Calculator, Boxes, BellRing, Users, FileCheck, Smartphone, ShieldCheck, MessageCircle, Clock, Camera, Printer, Sparkles, Layers, Tv } from "lucide-react";
 import { cn } from "./cn";
 import { Reveal, LimeButton } from "./ui";
-import { testimonials, pricing } from "./data";
+import { testimonials, singlePlan } from "./data";
 
 /* ================= BENTO FEATURES ================= */
 export function FeaturesBento() {
   const cards = [
     {
-      icon: Fingerprint, title: "Multi-tenancy nativo", desc: "Cada oficina isolada com sessões seguras e senhas scrypt. Redes com multi-lojas sem misturar dados.",
+      icon: Fingerprint, title: "Multi-tenancy nativo", desc: "Cada oficina 100% isolada com sessões seguras e criptografia scrypt. Dados protegidos com isolamento total.",
       span: "", accent: false,
     },
     {
-      icon: Calculator, title: "Rigor financeiro em centavos", desc: "Subtotal, descontos R$/ % e margens em inteiros. Adeus R$ 0,01 fantasma do ponto flutuante.",
+      icon: Calculator, title: "Rigor financeiro em centavos", desc: "Subtotal, descontos em R$ ou %, margens e comissões calculados em centavos inteiros. Zero erro de arredondamento.",
       span: "", accent: false,
     },
     {
-      icon: Boxes, title: "Estoque à prova de erro", desc: "Baixa atômica por OS. Impossível entregar peça sem saldo — o sistema trava antes do prejuízo.",
+      icon: Clock, title: "Cronômetro de Box & Produtividade", desc: "Apontamento do tempo real de execução de cada serviço por mecânico, com cálculo de eficiência do box e comissões.",
       span: "", accent: true,
     },
     {
-      icon: FileCheck, title: "State machine de propostas", desc: "Enviou, congelou. Qualquer mudança vira revisão formal R2, R3… — trilha de auditoria completa.",
+      icon: Camera, title: "Checklist com Fotos R2 & Diagrama", desc: "Vistoria no celular com fotos no Cloudflare R2 e marcação visual de avarias no diagrama interativo do veículo.",
       span: "", accent: false,
     },
     {
-      icon: BellRing, title: "Pós-venda no piloto automático", desc: "NPS, checagem de garantia 90 dias e lembrete de revisão disparados sozinhos na entrega.",
+      icon: Printer, title: "Recibos A4 & Térmico 80mm", desc: "Emissão de recibo comercial timbrado e cupom térmico para impressora de balcão com quitação no WhatsApp em 1 clique.",
       span: "", accent: false,
     },
     {
-      icon: Smartphone, title: "Mobile-first + impressão A4", desc: "Do celular do mecânico à prancheta: CSS print impecável para fichas, termos e propostas.",
+      icon: BellRing, title: "Pós-venda no piloto automático", desc: "Pesquisa NPS 0–10, termos de garantia e lembretes automáticos de revisão preventiva (30, 90, 180 dias) disparados na entrega.",
       span: "", accent: false,
     },
   ];
@@ -40,7 +40,7 @@ export function FeaturesBento() {
       <Reveal className="mx-auto max-w-[720px] text-center">
         <div className="inline-flex items-center gap-2 rounded-full border border-[#c8f135]/25 bg-[#c8f135]/[0.07] px-4 py-1.5 text-[12px] font-semibold tracking-[0.14em] text-[#c8f135] uppercase">Engenharia de verdade</div>
         <h2 className="font-display mt-5 text-[24px] sm:text-[46px] leading-tight font-extrabold tracking-tight text-white">Feito para aguentar o ritmo do box.</h2>
-        <p className="mt-4 text-white/55">Next.js 15 + React 19, Drizzle sobre PGlite embarcado de alta performance e cobertura Vitest no domínio.</p>
+        <p className="mt-4 text-white/55">Next.js 15 App Router + React 19, Cloudflare D1 (SQL Edge), Cloudflare R2 e cobertura de testes Vitest no domínio.</p>
       </Reveal>
       <div className="mt-10 grid gap-4 sm:grid-cols-2 sm:mt-14 lg:grid-cols-3">
         {cards.map((c, i) => (
@@ -59,7 +59,7 @@ export function FeaturesBento() {
       {/* tech strip */}
       <Reveal className="mt-6">
         <div className="flex flex-wrap items-center justify-center gap-2.5">
-          {["Next.js 15 App Router", "React 19", "Drizzle ORM", "PGlite", "Tailwind CSS", "scrypt auth", "Vitest", "PWA mobile"].map((t) => (
+          {["Next.js 15 App Router", "React 19", "Cloudflare D1 (SQL)", "Cloudflare R2", "Drizzle ORM", "Tailwind CSS", "scrypt auth", "Vitest", "PWA mobile"].map((t) => (
             <span key={t} className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 font-mono text-[12px] text-white/60">{t}</span>
           ))}
         </div>
@@ -93,52 +93,93 @@ export function CompareStrip() {
 
 /* ================= PRICING ================= */
 export function Pricing({ onCta }: { onCta: () => void }) {
-  const [annual, setAnnual] = useState(true);
+  const p = singlePlan;
+
   return (
     <section id="planos" className="relative scroll-mt-16 overflow-hidden py-20 sm:py-28">
-      <div className="absolute top-0 left-1/2 h-[400px] w-[800px] -translate-x-1/2 rounded-full bg-[#c8f135]/[0.07] blur-[120px]" />
-      <div className="relative mx-auto max-w-[1100px] px-4 sm:px-6">
+      <div className="absolute top-0 left-1/2 h-[400px] w-[800px] -translate-x-1/2 rounded-full bg-[#c8f135]/[0.08] blur-[120px]" />
+      <div className="relative mx-auto max-w-[960px] px-4 sm:px-6">
         <Reveal className="mx-auto max-w-[680px] text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.05] px-4 py-1.5 text-[12px] font-semibold tracking-[0.14em] text-white/60 uppercase">Planos simples</div>
-          <h2 className="font-display mt-5 text-[22px] xs:text-[26px] sm:text-[46px] leading-tight font-extrabold tracking-tight text-white">
-            Menos que <span className="text-[#c8f135] whitespace-nowrap">1 revisão por mês.</span>
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#c8f135]/30 bg-[#c8f135]/[0.08] px-4 py-1.5 text-[12px] font-bold tracking-[0.14em] text-[#c8f135] uppercase">
+            Transparência total
+          </div>
+          <h2 className="font-display mt-5 text-[24px] xs:text-[28px] sm:text-[46px] leading-tight font-extrabold tracking-tight text-white">
+            Um único plano. <span className="text-[#c8f135] whitespace-nowrap">Todas as ferramentas liberadas.</span>
           </h2>
-          <p className="mt-4 text-white/55">Comece grátis por 14 dias. Cancele quando quiser. Migração do Excel feita pelo nosso time.</p>
-          <div className="mt-6 inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.05] p-1.5 pr-5 pl-1.5">
-            <button onClick={() => setAnnual(false)} className={cn("cursor-pointer rounded-full px-5 py-2 text-[13.5px] font-bold transition", !annual ? "bg-white text-black" : "text-white/60")}>Mensal</button>
-            <button onClick={() => setAnnual(true)} className={cn("cursor-pointer rounded-full px-5 py-2 text-[13.5px] font-bold transition", annual ? "bg-[#c8f135] text-black" : "text-white/60")}>Anual −20%</button>
+          <p className="mt-4 text-white/60 text-[15px] sm:text-[17px] leading-relaxed">
+            Sem pegadinhas, sem contratos de fidelidade e sem limite de ordens. 30 dias gratuitos para testar na prática e comprovar o resultado no seu pátio.
+          </p>
+        </Reveal>
+
+        <Reveal delay={0.1} className="mt-10 sm:mt-12">
+          <div className="relative overflow-hidden rounded-[32px] border border-[#c8f135]/40 bg-gradient-to-b from-[#141b09] via-[#0d1116] to-[#0b0e13] p-7 sm:p-11 shadow-[0_0_80px_-15px_rgba(200,241,53,0.3)]">
+            <div className="absolute top-0 right-0 h-64 w-64 rounded-full bg-[#c8f135]/15 blur-3xl pointer-events-none" />
+
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-8 border-b border-white/10">
+              <div>
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#c8f135] px-3.5 py-1 text-[11px] font-extrabold text-black uppercase tracking-wide">
+                  {p.badge}
+                </div>
+                <h3 className="font-display mt-3 text-[26px] sm:text-[32px] font-extrabold text-white">
+                  {p.name}
+                </h3>
+                <p className="mt-1 text-[14px] text-white/60 max-w-[500px]">
+                  {p.desc}
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:items-start lg:items-end bg-white/[0.04] p-5 sm:p-6 rounded-2xl border border-white/10 shrink-0">
+                <span className="text-[12px] font-semibold text-[#c8f135] uppercase tracking-wider">Assinatura mensal</span>
+                <div className="flex items-baseline gap-1.5 mt-1">
+                  <span className="font-display text-[44px] sm:text-[52px] font-extrabold tracking-tight text-white">
+                    {p.price}
+                  </span>
+                  <span className="text-[16px] text-white/50 font-medium">{p.period}</span>
+                </div>
+                <span className="text-[12.5px] font-semibold text-emerald-400 mt-1">
+                  ✓ 30 dias gratuitos para começar
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-8">
+              <h4 className="text-[13px] font-bold tracking-wider text-white/50 uppercase">
+                O que está incluso na sua oficina:
+              </h4>
+
+              <div className="mt-5 grid sm:grid-cols-2 gap-3.5 sm:gap-4">
+                {p.features.map((f) => (
+                  <div key={f} className="flex items-start gap-3 text-[14px] text-white/85">
+                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#c8f135] text-[11px] font-extrabold text-black">
+                      ✓
+                    </span>
+                    <span className="leading-snug">{f}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-10 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-5">
+              <div className="text-center sm:text-left">
+                <div className="text-[14px] font-bold text-white">Cancele quando quiser, sem burocracia.</div>
+                <div className="text-[12.5px] text-white/50">Sem multa, sem taxa de adesão, sem surpresas no fim do mês.</div>
+              </div>
+
+              <button
+                onClick={onCta}
+                className="w-full sm:w-auto cursor-pointer rounded-2xl bg-[#c8f135] px-8 py-4 font-display text-[15px] font-extrabold text-black transition-all hover:scale-[1.02] hover:shadow-[0_0_35px_rgba(200,241,53,0.5)] active:scale-95"
+              >
+                {p.cta} <ArrowRight className="inline ml-1.5 h-4.5 w-4.5" />
+              </button>
+            </div>
           </div>
         </Reveal>
-        <div className="mt-10 grid gap-4 lg:grid-cols-3">
-          {pricing.map((p, i) => (
-            <Reveal key={p.name} delay={i * 0.1}>
-              <div className={cn("relative flex h-full flex-col rounded-[26px] border p-8 transition-transform hover:-translate-y-1.5", p.highlight ? "border-[#c8f135]/50 bg-gradient-to-b from-[#c8f135]/[0.14] via-[#0d1005] to-[#0b0e13] shadow-[0_0_60px_-12px_rgba(200,241,53,0.35)]" : "border-white/[0.08] bg-[#0b0e13]")}>
-                {p.highlight && <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-[#c8f135] px-4 py-1 text-[11.5px] font-extrabold whitespace-nowrap text-black uppercase tracking-wide">Mais escolhido</div>}
-                <div className="font-display text-[19px] font-extrabold text-white">{p.name}</div>
-                <p className="mt-1 min-h-[40px] text-[13px] text-white/50">{p.desc}</p>
-                <div className="mt-4 flex items-baseline gap-1">
-                  <span className="font-display text-[42px] font-extrabold tracking-tight text-white">
-                    {p.price === "Custom" ? "Custom" : annual && p.price !== "Custom" ? `R$ ${Math.round(parseInt(p.price.replace(/\D/g, "")) * 0.8)}` : p.price}
-                  </span>
-                  <span className="text-[14px] text-white/45">{p.period}{annual && p.price !== "Custom" ? " · anual" : ""}</span>
-                </div>
-                <ul className="mt-6 flex-1 space-y-2.5">
-                  {p.features.map((f) => (
-                    <li key={f} className="flex items-start gap-2.5 text-[13.5px] text-white/75">
-                      <span className={cn("mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-[10px] font-bold", p.highlight ? "bg-[#c8f135] text-black" : "bg-white/10 text-[#c8f135]")}>✓</span>{f}
-                    </li>
-                  ))}
-                </ul>
-                <button onClick={onCta} className={cn("mt-7 w-full cursor-pointer rounded-2xl py-3.5 font-display text-[14.5px] font-bold transition", p.highlight ? "bg-[#c8f135] text-black hover:shadow-[0_0_30px_rgba(200,241,53,0.5)]" : "border border-white/15 text-white hover:bg-white/[0.07]")}>{p.cta}</button>
-              </div>
-            </Reveal>
-          ))}
-        </div>
+
         <Reveal className="mt-8">
-          <div className="mx-auto flex max-w-[720px] flex-wrap items-center justify-center gap-x-7 gap-y-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-6 py-4 text-[12.5px] text-white/50">
-            <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-[#c8f135]" /> 14 dias grátis, sem cartão</span>
-            <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-[#c8f135]" /> Onboarding assistido</span>
-            <span className="flex items-center gap-1.5"><MessageCircle className="h-4 w-4 text-[#c8f135]" /> Suporte WhatsApp dedicado</span>
+          <div className="mx-auto flex max-w-[760px] flex-wrap items-center justify-center gap-x-8 gap-y-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-6 py-4 text-[12.5px] text-white/60">
+            <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4 text-[#c8f135]" /> 30 dias grátis, sem cartão</span>
+            <span className="flex items-center gap-1.5"><Users className="h-4 w-4 text-[#c8f135]" /> Usuários e mecânicos ilimitados</span>
+            <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> Cancele quando quiser sem burocracia</span>
           </div>
         </Reveal>
       </div>
@@ -204,12 +245,12 @@ export function Testimonials() {
 export function FAQ() {
   const [open, setOpen] = useState(0);
   const faqs = [
-    { q: "Preciso trocar de computador ou comprar equipamento novo?", a: "Não. O Mecora roda no navegador — computador, tablet ou celular. O Painel TV funciona em qualquer smart TV ou monitor com um mini-PC/Chromecast. Se sua oficina tem internet, já está pronta." },
+    { q: "Qual é o valor do Mecora e como funciona a cobrança?", a: "Temos um plano único e transparente de R$ 79,90 por mês com todas as ferramentas 100% liberadas. Não cobramos taxa de adesão, não há limite de ordens de serviço e você tem 30 dias totalmente gratuitos para testar." },
+    { q: "Posso cancelar quando quiser? Existe fidelidade?", a: "Sem fidelidade, sem contrato de permanência e sem burocracia. Você pode cancelar a qualquer momento direto pelo painel com 1 clique. Além disso, todos os dados da sua oficina podem ser exportados em CSV ou Excel quando você quiser." },
+    { q: "Preciso cadastrar cartão de crédito para testar?", a: "Não. Você começa seu período de teste de 30 dias gratuitos sem colocar nenhum dado de cartão de crédito. É só cadastrar sua oficina e começar a usar no pátio e no balcão." },
     { q: "Como funciona a migração do Excel e dos meus clientes?", a: "Nosso time importa sua planilha gratuitamente no onboarding: clientes, veículos, placas e histórico. Em média, oficinas com 500+ clientes migram em menos de 48h, sem digitar nada." },
-    { q: "Meu cliente precisa baixar aplicativo?", a: "Não — e esse é o diferencial. Proposta, rastreio e avaliação chegam por link no WhatsApp e abrem direto no navegador do celular. Aprovação com 1 clique, assinatura com o dedo. Zero fricção." },
-    { q: "E se a internet cair no meio do expediente?", a: "O Mecora foi desenhado para operação real de galpão: fluxos críticos têm tolerância a quedas e sincronizam automaticamente ao reconectar. Além disso, fichas A4 impressas mantêm o box rodando offline." },
-    { q: "Posso cancelar quando quiser? Existe fidelidade?", a: "Sem fidelidade e sem multa. Planos mensais canceláveis a qualquer momento e seus dados podem ser exportados em CSV/Excel. No anual com 20% off, devolvemos proporcionalmente em até 30 dias." },
-    { q: "Como funcionam usuários e permissões para mecânicos?", a: "Usuários ilimitados no plano Pro. Recepcionistas, mecânicos e financeiro veem só o que precisam — e cada baixa de peça, avanço de OS e recebimento fica registrado com autor e horário." },
+    { q: "Meu cliente precisa baixar aplicativo?", a: "Não — e esse é o grande diferencial do Mecora. Proposta comercial, rastreio ao vivo do veículo e pesquisa de satisfação abrem diretamente no navegador do smartphone do cliente através de links enviados no WhatsApp. Aprovação em 1 clique e assinatura touch com o dedo." },
+    { q: "Quantos usuários ou mecânicos posso cadastrar?", a: "Usuários e mecânicos são ilimitados no mesmo plano de R$ 79,90/mês. Toda a sua equipe (recepção, mecânicos do pátio, financeiro) acessa o sistema sem nenhuma cobrança adicional por funcionário." },
   ];
   return (
     <section className="mx-auto max-w-[800px] px-4 py-20 sm:px-6 sm:py-28">
@@ -227,7 +268,7 @@ export function FAQ() {
               </button>
               <AnimatePresence initial={false}>
                 {open === i && (
-                  <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
+                  <motion.div initial={{ height: 0, opacity: 1 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
                     <p className="px-5 pb-6 text-[14px] leading-relaxed text-white/60 sm:px-6 sm:text-[15px]">{f.a}</p>
                   </motion.div>
                 )}
@@ -251,17 +292,17 @@ export function FinalCTA({ onCta, onDemo }: { onCta: () => void; onDemo: () => v
           <motion.div animate={{ rotate: 360 }} transition={{ duration: 40, repeat: Infinity, ease: "linear" }} className="absolute -top-24 -right-24 h-64 w-64 rounded-full border border-dashed border-[#c8f135]/25" />
           <motion.div animate={{ rotate: -360 }} transition={{ duration: 55, repeat: Infinity, ease: "linear" }} className="absolute -bottom-28 -left-28 h-72 w-72 rounded-full border border-dashed border-[#c8f135]/20" />
           <div className="relative">
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#c8f135] px-4 py-1.5 text-[12px] font-extrabold tracking-wide text-black uppercase"><span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-black" /> Vagas de onboarding desta semana</div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#c8f135] px-4 py-1.5 text-[12px] font-extrabold tracking-wide text-black uppercase"><span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-black" /> 30 dias gratuitos para sua oficina</div>
             <h2 className="font-display mx-auto mt-6 max-w-[720px] text-[26px] xs:text-[30px] leading-[1.08] font-extrabold tracking-tight text-white sm:text-[56px]">
               Pronto para aposentar <span className="text-[#c8f135]">a planilha?</span>
             </h2>
-            <p className="mx-auto mt-4 max-w-[540px] text-[14.5px] text-white/60 sm:text-[17px]">Junte-se a centenas de oficinas que recebem mais, entregam mais rápido e fidelizam no automático.</p>
+            <p className="mx-auto mt-4 max-w-[540px] text-[14.5px] text-white/60 sm:text-[17px]">Junte-se a oficinas que recebem mais, organizam o pátio e fidelizam clientes no automático por apenas R$ 79,90/mês.</p>
             <div className="mt-8 flex flex-col items-stretch sm:items-center justify-center gap-3 sm:flex-row w-full max-w-[420px] sm:max-w-none mx-auto">
-              <LimeButton onClick={onCta} className="w-full sm:w-auto text-[14.5px] py-3.5">Começar 14 dias grátis <ArrowRight className="h-4.5 w-4.5" /></LimeButton>
+              <LimeButton onClick={onCta} className="w-full sm:w-auto text-[14.5px] py-3.5">Começar 30 dias grátis <ArrowRight className="h-4.5 w-4.5" /></LimeButton>
               <button onClick={onDemo} className="w-full sm:w-auto cursor-pointer rounded-full border border-white/20 px-7 py-3.5 font-display text-[14.5px] font-semibold text-white transition hover:bg-white/[0.08]">Rever demonstração</button>
             </div>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12.5px] text-white/45">
-              <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> Sem cartão</span>
+              <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> Sem cartão de crédito</span>
               <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> Migração gratuita</span>
               <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> Cancele quando quiser</span>
             </div>
@@ -271,6 +312,7 @@ export function FinalCTA({ onCta, onDemo }: { onCta: () => void; onDemo: () => v
     </section>
   );
 }
+
 
 /* ================= FOOTER ================= */
 export function Footer({ onLogin }: { onLogin: () => void }) {

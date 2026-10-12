@@ -20,7 +20,7 @@ export function Navbar({ onLogin, onCta }: { onLogin: () => void; onCta: () => v
     { label: "Demonstração", href: "#demo" },
     { label: "Como funciona", href: "#fluxo" },
     { label: "Recursos", href: "#recursos" },
-    { label: "Planos", href: "#planos" },
+    { label: "Preço", href: "#planos" },
     { label: "Depoimentos", href: "#depoimentos" },
   ];
   return (
@@ -47,7 +47,7 @@ export function Navbar({ onLogin, onCta }: { onLogin: () => void; onCta: () => v
               Entrar
             </button>
             <button onClick={onCta} className="group cursor-pointer rounded-full bg-[#c8f135] px-5 py-2.5 text-[13.5px] font-bold text-[#060709] transition hover:shadow-[0_0_28px_rgba(200,241,53,0.5)]">
-              Testar grátis <ArrowRight className="ml-1 inline h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              Testar 30 dias grátis <ArrowRight className="ml-1 inline h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
           <button onClick={() => setOpen(!open)} aria-label="Abrir menu" className="grid h-10 w-10 cursor-pointer place-items-center rounded-xl border border-white/10 bg-white/[0.06] text-white lg:hidden">
@@ -68,7 +68,7 @@ export function Navbar({ onLogin, onCta }: { onLogin: () => void; onCta: () => v
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <button onClick={() => { setOpen(false); onLogin(); }} className="cursor-pointer rounded-2xl border border-white/15 py-3.5 font-semibold text-white">Entrar</button>
-                <button onClick={() => { setOpen(false); onCta(); }} className="cursor-pointer rounded-2xl bg-[#c8f135] py-3.5 font-bold text-black">Testar grátis</button>
+                <button onClick={() => { setOpen(false); onCta(); }} className="cursor-pointer rounded-2xl bg-[#c8f135] py-3.5 font-bold text-black">Testar 30 dias grátis</button>
               </div>
             </motion.div>
           </motion.div>
@@ -304,7 +304,7 @@ export function Hero({ onCta, onDemo }: { onCta: () => void; onDemo: () => void 
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
             <a href="#demo" className="group inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-[#c8f135]/25 bg-[#c8f135]/[0.07] py-1.5 pr-3.5 pl-1.5 text-[11.5px] sm:text-[12.5px] font-medium text-white/80 backdrop-blur transition hover:border-[#c8f135]/50">
               <span className="rounded-full bg-[#c8f135] px-2 sm:px-2.5 py-0.5 text-[10.5px] sm:text-[11px] font-extrabold text-black">NOVO</span>
-              <span className="truncate">Painel TV de pátio + WhatsApp</span>
+              <span className="truncate">Painel TV de pátio + Cronômetro de box</span>
               <ChevronRight className="h-3.5 w-3.5 text-[#c8f135] transition-transform group-hover:translate-x-0.5 shrink-0" />
             </a>
           </motion.div>
@@ -315,18 +315,18 @@ export function Hero({ onCta, onDemo }: { onCta: () => void; onDemo: () => void 
           </motion.h1>
 
           <motion.p initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.25 }} className="mx-auto mt-5 max-w-[640px] text-[14.5px] sm:text-[17px] leading-relaxed text-white/60">
-            Substitua planilhas e sistemas travados por uma operação visual e ágil: busca por placa em segundos, Kanban de pátio, orçamento aprovado no WhatsApp e cliente acompanhando tudo — <span className="font-semibold text-white">sem app, sem login.</span>
+            Substitua planilhas e sistemas travados por uma operação visual e ágil: busca por placa em segundos, Kanban de pátio com cronômetro de box, orçamento aprovado no WhatsApp e cliente acompanhando tudo — <span className="font-semibold text-white">sem app, sem login.</span>
           </motion.p>
 
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.38 }} className="mt-8 flex flex-col items-stretch sm:items-center justify-center gap-3 sm:flex-row w-full max-w-[440px] sm:max-w-none mx-auto">
-            <LimeButton onClick={onCta} className="w-full sm:w-auto text-[14.5px] py-3.5">Começar 14 dias grátis <ArrowRight className="h-4.5 w-4.5" /></LimeButton>
+            <LimeButton onClick={onCta} className="w-full sm:w-auto text-[14.5px] py-3.5">Começar 30 dias grátis <ArrowRight className="h-4.5 w-4.5" /></LimeButton>
             <GhostButton onClick={onDemo} className="w-full sm:w-auto text-[14px] py-3.5"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#c8f135] shrink-0"><Play className="h-3 w-3 fill-black text-black" /></span> Ver demonstração real</GhostButton>
           </motion.div>
 
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12px] sm:text-[12.5px] text-white/45">
-            <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> Sem cartão de crédito</span>
-            <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> Migração do Excel gratuita</span>
-            <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> Suporte em português</span>
+            <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> 30 dias grátis sem cartão</span>
+            <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> R$ 79,90/mês tudo incluso</span>
+            <span className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#c8f135]" /> Cancele quando quiser sem burocracia</span>
           </motion.div>
         </div>
 
@@ -415,8 +415,8 @@ export function PainSolution() {
                 "Placa digitada → cliente + veículo preenchidos em 3 segundos",
                 "Proposta timbrada aprovada no WhatsApp com 1 clique",
                 "Cliente rastreia o carro sozinho — box trabalha em paz",
-                "Baixa atômica de estoque: impossível vender sem saldo",
-                "NPS + garantia + revisão automáticos gerando recompra",
+                "Cronômetro no box com apontamento real de horas e eficiência",
+                "NPS + garantia + lembrete de revisão preventiva gerando recompra",
               ].map((t) => (
                 <li key={t} className="flex gap-3 text-[14.5px] leading-relaxed font-medium text-white/90">
                   <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#c8f135] text-[11px] font-bold text-black">✓</span>{t}
@@ -433,11 +433,11 @@ export function PainSolution() {
 /* ================= WORKFLOW ================= */
 export function Workflow() {
   const steps = [
-    { icon: ScanLine, title: "Recepção em segundos", desc: "Placa → dados automáticos + checklist de pátio digital.", time: "0:40" },
-    { icon: FileText, title: "Orçamento comercial", desc: "Peças + serviços com horas e litros fracionados.", time: "2:00" },
+    { icon: ScanLine, title: "Recepção & Vistoria", desc: "Placa → dados automáticos + checklist com fotos e avarias.", time: "0:40" },
+    { icon: FileText, title: "Orçamento comercial", desc: "Peças + serviços com rigor em centavos inteiros.", time: "2:00" },
     { icon: MessageCircle, title: "Aprovação WhatsApp", desc: "Link timbrado, cliente aprova com 1 clique.", time: "1 clique" },
-    { icon: Wrench, title: "Execução no Kanban", desc: "Pátio visual + TV no galpão sincronizada.", time: "tempo real" },
-    { icon: Fuel, title: "Entrega + assinatura", desc: "Cliente assina na tela e avalia o NPS 0–10.", time: "0:30" },
+    { icon: Wrench, title: "Execução & Box", desc: "Cronômetro no box + Painel TV sincronizado.", time: "tempo real" },
+    { icon: Fuel, title: "Recibo & Pós-Venda", desc: "Recibo A4 ou térmico, assinatura touch e NPS.", time: "0:30" },
   ];
   return (
     <section id="fluxo" className="relative scroll-mt-16 overflow-hidden border-y border-white/[0.07] bg-[#08090d] py-20 sm:py-28">
