@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, LogOut, Plus, Search } from "lucide-react";
+import { LogOut, Plus, Search } from "lucide-react";
 import { fmtLongDate } from "@/lib/format";
 import { logoutAction } from "@/actions/auth";
+import { NotificationsDropdown } from "@/components/NotificationsDropdown";
 
 type TopbarProps = {
   user?: {
@@ -81,15 +82,8 @@ export function Topbar({ user, workshop }: TopbarProps) {
               />
             </form>
 
-            {/* Notificações e Alertas */}
-            <Link
-              href="/pos-atendimento"
-              className="relative grid size-8.5 sm:size-10 place-items-center rounded-full bg-white border border-stone-200/80 text-stone-600 hover:text-ink hover:border-stone-300 shadow-[0_2px_8px_rgba(20,21,27,0.03)] transition-colors shrink-0"
-              title="Notificações e Alertas"
-            >
-              <Bell className="size-4 sm:size-4.5" />
-              <span className="absolute top-2 right-2 size-1.5 sm:size-2 rounded-full bg-rose-500" />
-            </Link>
+            {/* Notificações e Alertas em Tempo Real */}
+            <NotificationsDropdown />
 
             {/* Botão Nova OS em Destaque Verde-Lima */}
             <Link

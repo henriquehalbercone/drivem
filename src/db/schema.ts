@@ -548,3 +548,25 @@ export const workOrderTimeEntries = sqliteTable(
   ],
 );
 
+export const notifications = sqliteTable(
+  "notifications",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    workshopId: integer("workshop_id")
+      .notNull()
+      .references(() => workshops.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    link: text("link").notNull(),
+    type: text("type").notNull().default("quote_approved"),
+    read: integer("read", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    index("notifications_workshop_idx").on(t.workshopId),
+    index("notifications_read_idx").on(t.read),
+  ],
+);
+

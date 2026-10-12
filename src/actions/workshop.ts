@@ -14,7 +14,8 @@ export async function saveWorkshopSettings(
 ): Promise<ActionResult> {
   try {
     const session = await getSession();
-    const workshopId = session?.workshop.id ?? 1;
+    const workshopId = session?.workshop.id;
+    if (!workshopId) return fail("Sessão expirada. Faça login novamente.");
 
     const [existing] = await db
       .select()
@@ -92,7 +93,8 @@ export async function saveMechanic(
 
   try {
     const session = await getSession();
-    const workshopId = session?.workshop.id ?? 1;
+    const workshopId = session?.workshop.id;
+    if (!workshopId) return fail("Sessão expirada. Faça login novamente.");
 
     if (id) {
       await db
@@ -125,7 +127,8 @@ export async function saveMechanic(
 export async function toggleMechanicActive(id: number, currentActive: boolean): Promise<ActionResult> {
   try {
     const session = await getSession();
-    const workshopId = session?.workshop.id ?? 1;
+    const workshopId = session?.workshop.id;
+    if (!workshopId) return fail("Sessão expirada. Faça login novamente.");
 
     await db
       .update(mechanics)
@@ -142,7 +145,8 @@ export async function toggleMechanicActive(id: number, currentActive: boolean): 
 export async function deleteMechanic(id: number): Promise<ActionResult> {
   try {
     const session = await getSession();
-    const workshopId = session?.workshop.id ?? 1;
+    const workshopId = session?.workshop.id;
+    if (!workshopId) return fail("Sessão expirada. Faça login novamente.");
 
     await db
       .delete(mechanics)

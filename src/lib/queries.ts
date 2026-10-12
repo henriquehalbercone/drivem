@@ -56,7 +56,7 @@ function idFromSearch(q: string): number | null {
 
 export async function listQuotes(opts: { status?: string; q?: string } = {}) {
   const session = await getSession();
-  const workshopId = session?.workshop.id ?? 1;
+  const workshopId = session?.workshop.id ?? 0;
 
   const conds: SQL[] = [eq(quotes.workshopId, workshopId)];
   const now = new Date();
@@ -107,7 +107,7 @@ export async function listQuotes(opts: { status?: string; q?: string } = {}) {
 
 export async function getQuoteStatusCounts() {
   const session = await getSession();
-  const workshopId = session?.workshop.id ?? 1;
+  const workshopId = session?.workshop.id ?? 0;
 
   const rows = await db
     .select({ status: quotes.status, n: sql<number>`count(*)`.mapWith(Number) })
@@ -209,7 +209,7 @@ export type OrderRow = Awaited<ReturnType<typeof listWorkOrders>>[number];
 
 export async function listWorkOrders(opts: { q?: string; active?: boolean; limit?: number } = {}) {
   const session = await getSession();
-  const workshopId = session?.workshop.id ?? 1;
+  const workshopId = session?.workshop.id ?? 0;
 
   const conds: SQL[] = [eq(workOrders.workshopId, workshopId)];
   if (opts.active) conds.push(inArray(workOrders.status, OS_ACTIVE_STATUSES));
@@ -334,7 +334,7 @@ export async function getWorkOrder(idOrToken: number | string) {
 
 export async function listCustomers(q?: string) {
   const session = await getSession();
-  const workshopId = session?.workshop.id ?? 1;
+  const workshopId = session?.workshop.id ?? 0;
 
   const conds: SQL[] = [eq(customers.workshopId, workshopId)];
   if (q?.trim()) {
@@ -367,7 +367,14 @@ export async function listCustomers(q?: string) {
 }
 
 export async function getCustomer(id: number) {
-  const [c] = await db.select().from(customers).where(eq(customers.id, id)).limit(1);
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 0;
+
+  const [c] = await db
+    .select()
+    .from(customers)
+    .where(and(eq(customers.id, id), eq(customers.workshopId, workshopId)))
+    .limit(1);
   if (!c) return null;
   const [vehs, orders, qs] = await Promise.all([
     db.select().from(vehicles).where(eq(vehicles.customerId, id)).orderBy(asc(vehicles.id)),
@@ -385,7 +392,7 @@ export async function getCustomer(id: number) {
       })
       .from(workOrders)
       .innerJoin(vehicles, eq(workOrders.vehicleId, vehicles.id))
-      .where(eq(workOrders.customerId, id))
+      .where(and(eq(workOrders.customerId, id), eq(workOrders.workshopId, workshopId)))
       .orderBy(desc(workOrders.openedAt)),
     db
       .select({
@@ -400,7 +407,7 @@ export async function getCustomer(id: number) {
       })
       .from(quotes)
       .innerJoin(vehicles, eq(quotes.vehicleId, vehicles.id))
-      .where(eq(quotes.customerId, id))
+      .where(and(eq(quotes.customerId, id), eq(quotes.workshopId, workshopId)))
       .orderBy(desc(quotes.createdAt)),
   ]);
   const orderRows = orders.map((o) => ({ ...o, total: o.subtotal - o.discount }));
@@ -425,7 +432,7 @@ export async function getCustomer(id: number) {
 
 export async function listCatalog(opts: { type?: string; q?: string; low?: boolean } = {}) {
   const session = await getSession();
-  const workshopId = session?.workshop.id ?? 1;
+  const workshopId = session?.workshop.id ?? 0;
 
   const conds: SQL[] = [eq(catalogItems.workshopId, workshopId)];
   if (opts.type === "servico" || opts.type === "peca") conds.push(eq(catalogItems.type, opts.type));
@@ -444,7 +451,7 @@ export async function listCatalog(opts: { type?: string; q?: string; low?: boole
 
 export async function getCatalogSummary() {
   const session = await getSession();
-  const workshopId = session?.workshop.id ?? 1;
+  const workshopId = session?.workshop.id ?? 0;
 
   const rows = await db.select().from(catalogItems).where(eq(catalogItems.workshopId, workshopId));
   const parts = rows.filter((r) => r.type === "peca");
@@ -462,7 +469,7 @@ export async function getCatalogSummary() {
 
 export async function getFormOptions() {
   const session = await getSession();
-  const workshopId = session?.workshop.id ?? 1;
+  const workshopId = session?.workshop.id ?? 0;
 
   const [custs, vehs, mechs, cat] = await Promise.all([
     db
@@ -528,6 +535,9 @@ export function npsStats(ratings: number[]) {
 }
 
 export async function getFollowups() {
+  const session = await getSession();
+  const workshopId = session?.workshop.id ?? 0;
+
   const rows = await db
     .select({
       id: followups.id,
@@ -551,6 +561,7 @@ export async function getFollowups() {
     .innerJoin(customers, eq(followups.customerId, customers.id))
     .innerJoin(vehicles, eq(followups.vehicleId, vehicles.id))
     .innerJoin(workOrders, eq(followups.workOrderId, workOrders.id))
+    .where(eq(workOrders.workshopId, workshopId))
     .orderBy(asc(followups.dueAt));
 
   const pending = rows.filter((r) => r.status === "pendente");
@@ -603,7 +614,7 @@ function monthBuckets(rows: { amount: number; paidAt: Date }[]) {
 
 export async function getFinance() {
   const session = await getSession();
-  const workshopId = session?.workshop.id ?? 1;
+  const workshopId = session?.workshop.id ?? 0;
 
   const start = monthStartUTC(5);
   const [payRows, receivables, recent, deliveredRows, activeMechanics, timeRows] = await Promise.all([
@@ -732,7 +743,7 @@ export async function getFinance() {
 
 export async function getDashboard() {
   const session = await getSession();
-  const workshopId = session?.workshop.id ?? 1;
+  const workshopId = session?.workshop.id ?? 0;
 
   const now = new Date();
   const start = monthStartUTC(5);
@@ -879,7 +890,7 @@ export async function getDashboard() {
 
 export async function getSidebarCounts() {
   const session = await getSession();
-  const workshopId = session?.workshop.id ?? 1;
+  const workshopId = session?.workshop.id ?? 0;
 
   const [[a], [f], [q]] = await Promise.all([
     db

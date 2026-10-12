@@ -2,7 +2,7 @@
 
 import { and, eq, or } from "drizzle-orm";
 import { db } from "@/db";
-import { quoteItems, quotes } from "@/db/schema";
+import { customers, notifications, quoteItems, quotes } from "@/db/schema";
 import { fail, refreshAll, type ActionResult } from "@/lib/server-utils";
 
 export async function approveQuoteByClient(
@@ -13,6 +13,8 @@ export async function approveQuoteByClient(
     const [q] = await db
       .select({
         id: quotes.id,
+        workshopId: quotes.workshopId,
+        customerId: quotes.customerId,
         status: quotes.status,
         validUntil: quotes.validUntil,
         approvedAt: quotes.approvedAt,
@@ -63,6 +65,29 @@ export async function approveQuoteByClient(
         approvedAt: now,
       })
       .where(eq(quotes.id, q.id));
+
+    // Gera notificação automática para o dono da oficina
+    try {
+      const [c] = await db
+        .select({ name: customers.name })
+        .from(customers)
+        .where(eq(customers.id, q.customerId))
+        .limit(1);
+      const clientName = c?.name || "Cliente";
+      const orcCode = `ORC-${String(q.id).padStart(4, "0")}`;
+
+      await db.insert(notifications).values({
+        workshopId: q.workshopId,
+        title: "Orçamento Aprovado! 🚀",
+        description: `${clientName} acabou de aprovar a proposta ${orcCode} online.`,
+        link: `/orcamentos/${q.id}`,
+        type: "quote_approved",
+        read: false,
+        createdAt: now,
+      });
+    } catch (notifErr) {
+      console.warn("[mecora] Aviso: falha ao gerar notificação de orçamento aprovado:", notifErr);
+    }
 
     refreshAll();
     return { ok: true, approvedAt: now.toISOString() };
@@ -143,6 +168,29 @@ export async function submitPublicRating(
       message: `Avaliação do cliente registrada via portal público: nota ${cleanRating}/10. ${cleanFeedback ? `Comentário: "${cleanFeedback}"` : ""}`,
       createdAt: now,
     });
+
+    // Notificação em tempo real para a oficina
+    try {
+      const [c] = await db
+        .select({ name: customers.name })
+        .from(customers)
+        .where(eq(customers.id, order.customerId))
+        .limit(1);
+      const clientName = c?.name || "Cliente";
+      const osCode = `OS-${String(order.id).padStart(4, "0")}`;
+
+      await db.insert(notifications).values({
+        workshopId: order.workshopId,
+        title: `Nova Avaliação de Cliente (${cleanRating}/10) ⭐`,
+        description: `${clientName} avaliou a ${osCode}${cleanFeedback ? `: "${cleanFeedback.slice(0, 60)}..."` : "."}`,
+        link: `/pos-atendimento`,
+        type: "feedback_received",
+        read: false,
+        createdAt: now,
+      });
+    } catch (notifErr) {
+      console.warn("[mecora] Aviso: falha ao gerar notificação de avaliação:", notifErr);
+    }
 
     refreshAll();
     return { ok: true, recordedAt: now.toISOString() };

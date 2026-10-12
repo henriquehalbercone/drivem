@@ -7,7 +7,31 @@ import { WORKSHOP_CONFIG, type WorkshopConfig } from "@/lib/workshop";
 export async function getWorkshopConfig(): Promise<WorkshopConfig> {
   try {
     const session = await getSession();
-    const workshopId = session?.workshop.id ?? 1;
+    const workshopId = session?.workshop.id;
+    if (!workshopId) {
+      return {
+        name: "Minha Oficina",
+        legalName: "Minha Oficina",
+        document: "",
+        phone: "",
+        whatsapp: "",
+        email: "",
+        pixKey: "",
+        pixKeyType: "Pix",
+        pixRecipient: "",
+        address: {
+          street: "",
+          number: "",
+          neighborhood: "",
+          city: "",
+          state: "",
+          zipCode: "",
+        },
+        technician: "Responsável Técnico",
+        defaultWarranty: WORKSHOP_CONFIG.defaultWarranty,
+        commercialConditions: WORKSHOP_CONFIG.commercialConditions,
+      };
+    }
 
     let [row] = await db
       .select()
