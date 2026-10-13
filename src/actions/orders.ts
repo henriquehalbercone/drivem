@@ -36,7 +36,7 @@ import {
 } from "@/lib/server-utils";
 import { getSession } from "@/lib/auth";
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Tx = any;
 
 /* ------------------------------- Criação de OS ---------------------------- */
 

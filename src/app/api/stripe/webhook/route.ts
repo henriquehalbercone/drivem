@@ -74,8 +74,9 @@ export async function POST(request: Request) {
         const customerId = sub.customer as string;
         const status = sub.status; // trialing, active, past_due, canceled, unpaid
         const trialEnd = sub.trial_end ? new Date(sub.trial_end * 1000) : null;
-        const periodEnd = sub.current_period_end
-          ? new Date(sub.current_period_end * 1000)
+        const rawPeriodEnd = (sub as any).current_period_end ?? (sub as any).items?.data?.[0]?.current_period_end;
+        const periodEnd = rawPeriodEnd
+          ? new Date(Number(rawPeriodEnd) * 1000)
           : null;
 
         await db

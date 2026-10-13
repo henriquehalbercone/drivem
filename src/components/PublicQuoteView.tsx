@@ -33,6 +33,7 @@ import type { QuoteStatus } from "@/lib/domain";
 type PublicQuoteProps = {
   quote: {
     id: number;
+    publicToken?: string;
     status: QuoteStatus;
     complaint?: string;
     discount: number;
@@ -87,7 +88,7 @@ export function PublicQuoteView({ quote, workshop }: PublicQuoteProps) {
   function handleApprove() {
     if (!confirm("Confirmar a aprovação deste orçamento para o seu veículo?")) return;
     startTransition(async () => {
-      const res = await approveQuoteByClient(quote.id);
+      const res = await approveQuoteByClient(quote.publicToken || quote.id);
       if (res.ok) {
         setStatus("aprovado");
         setApprovedAt(res.approvedAt);

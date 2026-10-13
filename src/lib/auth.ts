@@ -30,7 +30,7 @@ export const getSession = cache(async (customHeaders?: Headers): Promise<AuthCon
 
     const activeOrgId = session.session?.activeOrganizationId;
 
-    let workshop = null;
+    let workshop: any = null;
     if (activeOrgId) {
       const [w] = await db
         .select()
@@ -78,6 +78,10 @@ export const getSession = cache(async (customHeaders?: Headers): Promise<AuthCon
 
       workshop = created;
 
+      if (!workshop) {
+        return null;
+      }
+
       await db.insert(workshopSettings).values({
         workshopId: workshop.id,
         name: workshop.name,
@@ -100,6 +104,10 @@ export const getSession = cache(async (customHeaders?: Headers): Promise<AuthCon
         zipCode: "",
         technician: `${session.user.name || "Responsável"} — Consultor Técnico`,
       });
+    }
+
+    if (!workshop) {
+      return null;
     }
 
     return {

@@ -38,6 +38,13 @@ function message(
   return `Olá, ${n}! Aqui é da ${workshopName}.\nEstá chegando a hora da revisão preventiva periódica do seu ${vehicle} (óleo, filtros e checagem preventiva).\nQuer que a gente prepare um orçamento sem compromisso e agende o melhor dia para você?`;
 }
 
+function getMeta(type: string | null | undefined) {
+  if (type && type in FOLLOWUP_META) {
+    return FOLLOWUP_META[type as FollowupType];
+  }
+  return { label: "Acompanhamento", tone: "slate" as const };
+}
+
 export default async function FollowupsPage() {
   const [data, workshop] = await Promise.all([
     getFollowups(),
@@ -159,7 +166,7 @@ export default async function FollowupsPage() {
               <EmptyState icon={<CalendarCheck className="size-6" />} title="Nada agendado" />
             ) : (
               <ul className="divide-y divide-line/70">
-                {data.upcoming.slice(0, 12).map((r) => (
+                {data.upcoming.slice(0, 12).map((r: any) => (
                   <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
                     <Avatar name={r.customerName} size="sm" />
                     <div className="min-w-0 flex-1">
@@ -168,7 +175,7 @@ export default async function FollowupsPage() {
                         {r.vehicle} · <Link href={`/ordens/${r.workOrderId}`} className="hover:text-brand-600">{orderNumber(r.workOrderId)}</Link>
                       </p>
                     </div>
-                    <Badge tone={FOLLOWUP_META[r.type].tone}>{FOLLOWUP_META[r.type].label}</Badge>
+                    <Badge tone={getMeta(r.type).tone}>{getMeta(r.type).label}</Badge>
                     <span className="w-16 text-right text-xs font-medium tabular-nums text-muted">{fmtDate(r.dueAt).slice(0, 5)}</span>
                   </li>
                 ))}
@@ -186,7 +193,7 @@ export default async function FollowupsPage() {
               <EmptyState title="Nenhum acompanhamento concluído" />
             ) : (
               <ul className="divide-y divide-line/70">
-                {data.done.slice(0, 8).map((r) => (
+                {data.done.slice(0, 8).map((r: any) => (
                   <li key={r.id} className="flex items-start gap-3 px-5 py-3.5">
                     {r.rating !== null ? (
                       <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg text-sm font-bold tabular-nums", ratingTone(r.rating))}>
@@ -202,11 +209,11 @@ export default async function FollowupsPage() {
                         <span className="font-medium">{r.customerName}</span>
                         <span className="text-muted"> · {r.vehicle}</span>
                       </p>
-                      <p className="line-clamp-2 text-xs text-muted">{r.feedback || FOLLOWUP_META[r.type].label}</p>
+                      <p className="line-clamp-2 text-xs text-muted">{r.feedback || getMeta(r.type).label}</p>
                     </div>
                     <div className="shrink-0 text-right text-xs text-muted">
                       <p>{fmtDate(r.completedAt)}</p>
-                      <p>{FOLLOWUP_META[r.type].label}</p>
+                      <p>{getMeta(r.type).label}</p>
                     </div>
                   </li>
                 ))}
@@ -256,7 +263,7 @@ export default async function FollowupsPage() {
               <p className="text-sm text-muted">Nenhum detrator recente. Ótimo trabalho!</p>
             ) : (
               <ul className="space-y-4">
-                {data.detractors.map((r) => (
+                {data.detractors.map((r: any) => (
                   <li key={r.id} className="flex gap-3">
                     <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg text-sm font-bold tabular-nums", ratingTone(r.rating ?? 0))}>
                       {r.rating}

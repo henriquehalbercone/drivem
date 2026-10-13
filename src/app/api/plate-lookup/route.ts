@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,11 @@ const SAMPLE_VEHICLES: Record<string, { brand: string; model: string; year: numb
 };
 
 export async function GET(req: Request) {
+  const session = await getSession(req.headers);
+  if (!session?.workshop) {
+    return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
+  }
+
   const { searchParams } = new URL(req.url);
   const plate = (searchParams.get("plate") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
 

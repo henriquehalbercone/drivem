@@ -7,7 +7,7 @@ export function getStripe(): Stripe {
     "rk_test_51UPnRTJLv3Xrwo2RmvrIizNzJeGiwBSMHPRcBvsD1izmP0v7z7HGMPWFoYVer13QoGiANs5Gy8EkTzXnKzSFY5FE00wdfnIH3I";
 
   return new Stripe(secretKey, {
-    apiVersion: "2024-12-18.acacia",
+    apiVersion: "2026-09-30.endive",
     httpClient: Stripe.createFetchHttpClient(),
   });
 }

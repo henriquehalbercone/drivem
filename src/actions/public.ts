@@ -4,12 +4,28 @@ import { and, eq, or } from "drizzle-orm";
 import { db } from "@/db";
 import { customers, notifications, quoteItems, quotes } from "@/db/schema";
 import { fail, refreshAll, type ActionResult } from "@/lib/server-utils";
+import { getSession } from "@/lib/auth";
 
 export async function approveQuoteByClient(
   quoteIdOrToken: number | string,
 ): Promise<ActionResult<{ approvedAt: string }>> {
   try {
-    const isNumeric = typeof quoteIdOrToken === "number" || /^\d+$/.test(String(quoteIdOrToken).trim());
+    const raw = String(quoteIdOrToken || "").trim();
+    if (!raw) return fail("Identificador de orçamento inválido.");
+
+    const isNumeric = /^\d+$/.test(raw);
+    let whereClause;
+
+    if (isNumeric) {
+      const session = await getSession();
+      if (!session?.workshop) {
+        return fail("Acesso não autorizado. Para aprovação pública, utilize o link seguro recebido.");
+      }
+      whereClause = and(eq(quotes.id, Number(raw)), eq(quotes.workshopId, session.workshop.id));
+    } else {
+      whereClause = eq(quotes.publicToken, raw);
+    }
+
     const [q] = await db
       .select({
         id: quotes.id,
@@ -21,11 +37,7 @@ export async function approveQuoteByClient(
         publicToken: quotes.publicToken,
       })
       .from(quotes)
-      .where(
-        isNumeric
-          ? or(eq(quotes.id, Number(quoteIdOrToken)), eq(quotes.publicToken, String(quoteIdOrToken).trim()))
-          : eq(quotes.publicToken, String(quoteIdOrToken).trim()),
-      )
+      .where(whereClause)
       .limit(1);
 
     if (!q) {
@@ -79,7 +91,7 @@ export async function approveQuoteByClient(
       await db.insert(notifications).values({
         workshopId: q.workshopId,
         title: "Orçamento Aprovado! 🚀",
-        description: `${clientName} acabou de aprovar a proposta ${orcCode} online.`,
+        message: `${clientName} acabou de aprovar a proposta ${orcCode} online.`,
         link: `/orcamentos/${q.id}`,
         type: "quote_approved",
         read: false,
@@ -103,8 +115,22 @@ export async function submitPublicRating(
   feedback?: string,
 ): Promise<ActionResult<{ recordedAt: string }>> {
   try {
-    const isNumeric = typeof orderIdOrToken === "number" || /^\d+$/.test(String(orderIdOrToken).trim());
+    const raw = String(orderIdOrToken || "").trim();
+    if (!raw) return fail("Identificador de OS inválido.");
+
+    const isNumeric = /^\d+$/.test(raw);
     const { workOrders, followups, workOrderEvents } = await import("@/db/schema");
+
+    let whereClause;
+    if (isNumeric) {
+      const session = await getSession();
+      if (!session?.workshop) {
+        return fail("Acesso não autorizado. Para avaliação pública, utilize o link seguro recebido.");
+      }
+      whereClause = and(eq(workOrders.id, Number(raw)), eq(workOrders.workshopId, session.workshop.id));
+    } else {
+      whereClause = eq(workOrders.publicToken, raw);
+    }
 
     const [order] = await db
       .select({
@@ -115,11 +141,7 @@ export async function submitPublicRating(
         status: workOrders.status,
       })
       .from(workOrders)
-      .where(
-        isNumeric
-          ? or(eq(workOrders.id, Number(orderIdOrToken)), eq(workOrders.publicToken, String(orderIdOrToken).trim()))
-          : eq(workOrders.publicToken, String(orderIdOrToken).trim()),
-      )
+      .where(whereClause)
       .limit(1);
 
     if (!order) {
@@ -182,7 +204,7 @@ export async function submitPublicRating(
       await db.insert(notifications).values({
         workshopId: order.workshopId,
         title: `Nova Avaliação de Cliente (${cleanRating}/10) ⭐`,
-        description: `${clientName} avaliou a ${osCode}${cleanFeedback ? `: "${cleanFeedback.slice(0, 60)}..."` : "."}`,
+        message: `${clientName} avaliou a ${osCode}${cleanFeedback ? `: "${cleanFeedback.slice(0, 60)}..."` : "."}`,
         link: `/pos-atendimento`,
         type: "feedback_received",
         read: false,
@@ -206,8 +228,22 @@ export async function signOrderDelivery(
   signatureBase64?: string,
 ): Promise<ActionResult<{ signedAt: string; signatureUrl?: string }>> {
   try {
-    const isNumeric = typeof orderIdOrToken === "number" || /^\d+$/.test(String(orderIdOrToken).trim());
+    const raw = String(orderIdOrToken || "").trim();
+    if (!raw) return fail("Identificador de OS inválido.");
+
+    const isNumeric = /^\d+$/.test(raw);
     const { workOrders, workOrderEvents, workOrderAttachments } = await import("@/db/schema");
+
+    let whereClause;
+    if (isNumeric) {
+      const session = await getSession();
+      if (!session?.workshop) {
+        return fail("Acesso não autorizado. Para assinatura remota, utilize o link seguro recebido.");
+      }
+      whereClause = and(eq(workOrders.id, Number(raw)), eq(workOrders.workshopId, session.workshop.id));
+    } else {
+      whereClause = eq(workOrders.publicToken, raw);
+    }
 
     const [order] = await db
       .select({
@@ -216,11 +252,7 @@ export async function signOrderDelivery(
         status: workOrders.status,
       })
       .from(workOrders)
-      .where(
-        isNumeric
-          ? or(eq(workOrders.id, Number(orderIdOrToken)), eq(workOrders.publicToken, String(orderIdOrToken).trim()))
-          : eq(workOrders.publicToken, String(orderIdOrToken).trim()),
-      )
+      .where(whereClause)
       .limit(1);
 
     if (!order) {
@@ -287,8 +319,22 @@ export async function approveOrderAdditionalItems(
   orderIdOrToken: number | string,
 ): Promise<ActionResult<{ approvedAt: string }>> {
   try {
-    const isNumeric = typeof orderIdOrToken === "number" || /^\d+$/.test(String(orderIdOrToken).trim());
+    const raw = String(orderIdOrToken || "").trim();
+    if (!raw) return fail("Identificador de OS inválido.");
+
+    const isNumeric = /^\d+$/.test(raw);
     const { workOrders, workOrderEvents } = await import("@/db/schema");
+
+    let whereClause;
+    if (isNumeric) {
+      const session = await getSession();
+      if (!session?.workshop) {
+        return fail("Acesso não autorizado. Para confirmação remota, utilize o link seguro recebido.");
+      }
+      whereClause = and(eq(workOrders.id, Number(raw)), eq(workOrders.workshopId, session.workshop.id));
+    } else {
+      whereClause = eq(workOrders.publicToken, raw);
+    }
 
     const [order] = await db
       .select({
@@ -296,11 +342,7 @@ export async function approveOrderAdditionalItems(
         status: workOrders.status,
       })
       .from(workOrders)
-      .where(
-        isNumeric
-          ? or(eq(workOrders.id, Number(orderIdOrToken)), eq(workOrders.publicToken, String(orderIdOrToken).trim()))
-          : eq(workOrders.publicToken, String(orderIdOrToken).trim()),
-      )
+      .where(whereClause)
       .limit(1);
 
     if (!order) {

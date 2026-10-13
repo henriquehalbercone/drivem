@@ -5,6 +5,13 @@ import { fmtDate, orderNumber } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
+function escapeCsv(val: string | null | undefined): string {
+  if (!val) return '""';
+  let s = String(val).replace(/"/g, '""');
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return `"${s}"`;
+}
+
 export async function GET() {
   await requireAuth();
   const orders = await listWorkOrders({ limit: 1000 });
@@ -31,10 +38,10 @@ export async function GET() {
       o.openedAt ? fmtDate(o.openedAt) : "",
       o.deliveredAt ? fmtDate(o.deliveredAt) : "",
       o.status,
-      `"${(o.customerName || "").replace(/"/g, '""')}"`,
-      `"${(o.vehicle || "").replace(/"/g, '""')}"`,
+      escapeCsv(o.customerName),
+      escapeCsv(o.vehicle),
       o.plate,
-      `"${(o.mechanicName || "").replace(/"/g, '""')}"`,
+      escapeCsv(o.mechanicName),
       ((o.subtotal || 0) / 100).toFixed(2).replace(".", ","),
       ((o.discount || 0) / 100).toFixed(2).replace(".", ","),
       ((o.total || 0) / 100).toFixed(2).replace(".", ","),

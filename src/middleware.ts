@@ -15,7 +15,6 @@ export function middleware(request: NextRequest) {
   const isPublicRoute =
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/health") ||
-    pathname.startsWith("/api/plate-lookup") ||
     pathname.startsWith("/login") ||
     pathname.startsWith("/landing") ||
     pathname.startsWith("/proposta") ||

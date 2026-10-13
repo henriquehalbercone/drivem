@@ -210,7 +210,7 @@ export const vehicles = pgTable(
   },
   (t) => [
     index("vehicles_customer_idx").on(t.customerId),
-    uniqueIndex("vehicles_plate_unique").on(t.plate),
+    index("vehicles_plate_idx").on(t.plate),
   ],
 );
 
@@ -232,6 +232,7 @@ export const catalogItems = pgTable("catalog_items", {
     .notNull()
     .default(1)
     .references(() => workshops.id, { onDelete: "cascade" }),
+  sku: text("sku").notNull().default(""),
   type: text("type").$type<ItemType>().notNull(),
   name: text("name").notNull(),
   unit: text("unit").notNull().default("un"),
@@ -313,7 +314,7 @@ export const workOrders = pgTable(
     mechanicId: integer("mechanic_id").references(() => mechanics.id, {
       onDelete: "set null",
     }),
-    status: text("status").$type<OsStatus>().notNull().default("orcamento"),
+    status: text("status").$type<OsStatus>().notNull().default("aguardando"),
     complaint: text("complaint").notNull().default(""),
     diagnosis: text("diagnosis").notNull().default(""),
     notes: text("notes").notNull().default(""),
@@ -321,6 +322,7 @@ export const workOrders = pgTable(
     fuelLevel: text("fuel_level").notNull().default("1/2"),
     checklist: text("checklist").notNull().default("{}"),
     discount: integer("discount").notNull().default(0),
+    stockDeducted: boolean("stock_deducted").notNull().default(false),
     signatureUrl: text("signature_url"),
     signedAt: timestamp("signed_at"),
     signedBy: text("signed_by"),
@@ -394,17 +396,25 @@ export const workOrderAttachments = pgTable(
   "work_order_attachments",
   {
     id: serial("id").primaryKey(),
+    workshopId: integer("workshop_id")
+      .notNull()
+      .default(1)
+      .references(() => workshops.id, { onDelete: "cascade" }),
     workOrderId: integer("work_order_id")
       .notNull()
       .references(() => workOrders.id, { onDelete: "cascade" }),
     fileUrl: text("file_url").notNull(),
     fileName: text("file_name").notNull(),
-    fileType: text("file_type").notNull().default("image"),
+    fileKey: text("file_key").notNull().default(""),
+    fileType: text("file_type").notNull().default("image/jpeg"),
     fileSize: integer("file_size").notNull().default(0),
-    uploadedBy: text("uploaded_by"),
+    category: text("category").notNull().default("avaria"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (t) => [index("work_order_attachments_order_idx").on(t.workOrderId)],
+  (t) => [
+    index("wo_attachments_os_idx").on(t.workOrderId),
+    index("wo_attachments_workshop_idx").on(t.workshopId),
+  ],
 );
 
 /* ----------------------------- Financeiro --------------------------------- */

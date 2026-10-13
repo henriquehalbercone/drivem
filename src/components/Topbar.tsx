@@ -9,7 +9,7 @@ import { NotificationsDropdown } from "@/components/NotificationsDropdown";
 
 type TopbarProps = {
   user?: {
-    id: number;
+    id: number | string;
     name: string;
     email: string;
     role: string;

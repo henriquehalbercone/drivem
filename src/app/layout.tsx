@@ -30,7 +30,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     pathname.startsWith("/tv");
 
   let counts = { orders: 0, followups: 0, quotes: 0 };
-  let session = null;
+  let session: any = null;
 
   if (!isExplicitCleanRoute) {
     try {

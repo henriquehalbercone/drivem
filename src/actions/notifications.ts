@@ -30,7 +30,7 @@ export async function getNotificationsAction(): Promise<
       .select({
         id: notifications.id,
         title: notifications.title,
-        description: notifications.description,
+        description: notifications.message,
         link: notifications.link,
         type: notifications.type,
         read: notifications.read,

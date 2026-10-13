@@ -162,6 +162,7 @@ export async function getQuote(idOrToken: number | string) {
 
   return {
     id: q.id,
+    workshopId: q.workshopId,
     publicToken: q.publicToken,
     status: q.status,
     complaint: q.complaint || "",

@@ -20,7 +20,8 @@ export const dynamic = "force-dynamic";
 
 function escapeCsvCell(val: string | number | null | undefined): string {
   if (val === null || val === undefined) return "";
-  const s = String(val).replace(/"/g, '""');
+  let s = String(val).replace(/"/g, '""');
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return `"${s}"`;
 }
 

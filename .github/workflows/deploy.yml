@@ -1,16 +1,20 @@
-name: Deploy to Cloudflare Workers
+name: CI Quality Gate
 
 on:
   push:
     branches:
-      - feat/fase-3-features-e-testes
+      - master
+      - main
+      - feat/*
+  pull_request:
+    branches:
       - master
       - main
 
 jobs:
-  deploy:
+  validate:
+    name: Typecheck & Tests
     runs-on: ubuntu-latest
-    name: Deploy
     steps:
       - uses: actions/checkout@v4
 
@@ -18,17 +22,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: 'npm'
+          cache: "npm"
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: npm ci || npm install
 
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
 
-      - name: Build and Deploy to Cloudflare Workers via vinext
-        run: |
-          npm run build:vinext
-          npx vinext-cloudflare deploy --skip-build --config dist/server/wrangler.json
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-
+      - name: Run Vitest test suite
+        run: npm run test

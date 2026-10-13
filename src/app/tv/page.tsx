@@ -14,7 +14,7 @@ export default async function TvPage() {
     getWorkshopConfig(),
   ]);
 
-  const tvOrders: TvOrder[] = orders.map((o) => ({
+  const tvOrders: TvOrder[] = orders.map((o: any) => ({
     id: o.id,
     status: o.status,
     plate: o.plate,

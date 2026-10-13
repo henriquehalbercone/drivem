@@ -29,6 +29,13 @@
       "when": 1791732662709,
       "tag": "0003_lonely_silvermane",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1791732700000,
+      "tag": "0004_fix_multi_tenant_and_notifications",
+      "breakpoints": true
     }
   ]
 }

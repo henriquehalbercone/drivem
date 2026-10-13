@@ -15,10 +15,12 @@ export const getWorkshopConfig = cache(async (explicitWorkshopId?: number): Prom
       workshopId = first?.id || 2;
     }
 
+    const finalWorkshopId: number = Number(workshopId || 2);
+
     let [row] = await db
       .select()
       .from(workshopSettings)
-      .where(eq(workshopSettings.workshopId, workshopId))
+      .where(eq(workshopSettings.workshopId, finalWorkshopId))
       .limit(1);
 
     if (!row) {
@@ -26,7 +28,7 @@ export const getWorkshopConfig = cache(async (explicitWorkshopId?: number): Prom
       const [w] = await db
         .select()
         .from(workshops)
-        .where(eq(workshops.id, workshopId))
+        .where(eq(workshops.id, finalWorkshopId))
         .limit(1);
 
       if (w) {
