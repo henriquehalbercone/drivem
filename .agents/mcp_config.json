@@ -2,6 +2,10 @@
   "mcpServers": {
     "better-auth": {
       "serverUrl": "https://mcp.better-auth.com/mcp"
+    },
+    "codebase-memory-mcp": {
+      "command": "codebase-memory-mcp",
+      "args": []
     }
   }
 }
